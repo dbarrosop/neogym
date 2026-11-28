@@ -66,6 +66,15 @@ public final class NutritionCalorieHistoryViewModel: ObservableObject {
         )
     }
 
+    /// Dates eligible for a complete Net window, not dates with observed Net.
+    /// An older snapshot's then-current partial date remains excluded.
+    public func completeNetRange(today: String, calendar: Calendar = AppClock.calendar) -> ClosedRange<String>? {
+        guard history != nil, let displayedRange, let partialDay else { return nil }
+        let start = displayedRange.visibleFrom(calendar: calendar)
+        let end = min(displayedRange.through, IntakeGrouping.addLocalDateDays(min(today, partialDay), days: -1, calendar: calendar))
+        return start <= end ? start...end : nil
+    }
+
     public func load(
         range: ChartHistoryRange, cacheCandidates: [ChartHistoryRange] = [], today: String = IntakeGrouping.formatLocalDate()
     ) async {

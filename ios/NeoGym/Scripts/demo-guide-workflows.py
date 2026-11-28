@@ -965,6 +965,18 @@ def progress_charts(guide):
     guide.shot("30-overview-body", "Progress Overview: body averages and chart")
     guide.position("Energy", anchor=guide.element("Body", kind="text"))
     guide.shot("30-overview-energy", "Progress Overview: energy and calorie balance summary")
+    guide.step("Inspect one date in the optional weight and logged Net comparison")
+    compare = "Compare weight & logged Net"
+    guide.reveal(compare, direction="down")
+    guide.tap(compare)
+    guide.reveal("Previous comparison date")
+    guide.expect("comparison-selected-date")
+    latest = guide.query("comparison-selected-date", kind="text")[0]["label"]
+    guide.tap("Previous comparison date")
+    guide.require("Earlier selection changes the shared comparison date",
+                  guide.query("comparison-selected-date", kind="text")[0]["label"] != latest)
+    guide.reveal("See all body")
+    guide.reveal("See all energy")
     guide.tap("See all energy")
     guide.expect("Log energy", kind="button")
     guide.launch("progress/muscles")

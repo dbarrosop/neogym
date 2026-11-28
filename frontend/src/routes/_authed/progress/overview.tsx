@@ -1,7 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { PageHeader, PageShell } from "@/components/patterns/page-shell";
-import { OverviewBodyCard } from "@/components/progress/overview-body-card";
-import { OverviewEnergyCard } from "@/components/progress/overview-energy-card";
+import { OverviewBodyEnergy } from "@/components/progress/overview-body-energy";
 import { OverviewMusclesCard } from "@/components/progress/overview-muscles-card";
 import { OverviewStrengthCard } from "@/components/progress/overview-strength-card";
 import { AreaTabs } from "@/components/shell/area-tabs";
@@ -22,8 +21,7 @@ function ProgressOverviewRoute() {
       <div className="grid grid-cols-[repeat(auto-fit,minmax(min(460px,100%),1fr))] items-start gap-5">
         <OverviewMusclesCard />
         <OverviewStrengthCard />
-        <OverviewBodyCard />
-        <OverviewEnergyCard />
+        <OverviewBodyEnergy />
       </div>
     </PageShell>
   );

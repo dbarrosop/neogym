@@ -1,6 +1,11 @@
 import { TrendChart } from "@/components/charts/trend-chart";
 import type { TrendAxisSide, TrendChartSeries } from "@/components/charts/trend-chart-model";
-import type { BodyMetricTrend, BodyTrend, BodyWeeklyChangePoint } from "@/lib/body-trend";
+import {
+  type BodyMetricTrend,
+  type BodyTrend,
+  type BodyWeeklyChangePoint,
+  bodyWeeklyChangeCoverage,
+} from "@/lib/body-trend";
 import { formatChartDate, formatDateRange, metricFormat } from "@/lib/metric-format";
 
 const METRICS = {
@@ -117,10 +122,6 @@ export function BodyLevelChart({ trend, domain }: { trend: BodyTrend; domain: Do
   );
 }
 
-function readingCount(count: number) {
-  return `${count} ${count === 1 ? "reading" : "readings"}`;
-}
-
 export function BodyWeeklyChart({
   kind,
   points,
@@ -155,7 +156,7 @@ export function BodyWeeklyChart({
               color,
               points: points.map((point) => ({
                 ...point,
-                detail: `Recent: ${readingCount(point.currentCount)} · Prior: ${readingCount(point.priorCount)}`,
+                detail: bodyWeeklyChangeCoverage(point),
               })),
               format: change,
             },

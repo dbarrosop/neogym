@@ -8,11 +8,10 @@ import {
   OverviewQueryState,
 } from "@/components/progress/overview-card";
 import { loggedNetCoverage, wholeKcalNetBreakdown } from "@/lib/calorie-trend";
-import { useCalorieHistory } from "@/lib/hooks/use-calorie-history";
+import type { useCalorieHistory } from "@/lib/hooks/use-calorie-history";
 import { formatChartDate, formatKcalNumber, formatNumber, metricFormat } from "@/lib/metric-format";
 import { addLocalDateDays } from "@/lib/nutrition";
-import { chartWindow } from "@/lib/rolling-average";
-import { useLocalToday } from "@/lib/use-local-today";
+import type { ChartWindow } from "@/lib/rolling-average";
 
 /**
  * Overview › Energy: the latest 7-day average net (consumed − burned) with
@@ -20,11 +19,14 @@ import { useLocalToday } from "@/lib/use-local-today";
  * average for the last 30 days. Today is partial, so net ends yesterday.
  * Shares Progress › Energy's 30-day calorie-history query.
  */
-export function OverviewEnergyCard() {
-  const today = useLocalToday();
-  const range = chartWindow(OVERVIEW_WINDOW_DAYS, today);
-  const { query, trend } = useCalorieHistory(range);
-  const yesterday = addLocalDateDays(today, -1);
+export function OverviewEnergyCard({
+  range,
+  history: { query, trend },
+}: {
+  range: ChartWindow;
+  history: ReturnType<typeof useCalorieHistory>;
+}) {
+  const yesterday = addLocalDateDays(range.end, -1);
   const perDay = trend?.latestNetWindow ?? null;
   const breakdown = perDay && wholeKcalNetBreakdown(perDay);
   return (

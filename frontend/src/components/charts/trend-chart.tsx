@@ -24,6 +24,7 @@ import {
   type TrendLineModel,
 } from "@/components/charts/trend-chart-model";
 import { formatChartDate, formatWeekOf } from "@/lib/metric-format";
+import { dayNumber } from "@/lib/rolling-average";
 import { cn } from "@/lib/utils";
 
 export interface TrendChartProps extends TrendChartModelOptions {
@@ -35,6 +36,8 @@ export interface TrendChartProps extends TrendChartModelOptions {
   legend?: boolean;
   /** Draw a dashed reference at zero on this axis. The axis must include zero. */
   zeroLine?: TrendAxisModel["side"];
+  /** A shared date inspector replaces this chart's own pointer/keyboard tooltip. */
+  inspectionDate?: string;
   /** Fill of the open partial dot: the surface the chart sits on (default the card). */
   surface?: string;
   className?: string;
@@ -300,6 +303,7 @@ export function TrendChart({
   yAxis = "labels",
   legend = true,
   zeroLine,
+  inspectionDate,
   surface = "var(--color-card)",
   className,
   ...options
@@ -328,6 +332,7 @@ export function TrendChart({
           <LineChart
             data={model.rows}
             aria-label={model.label}
+            {...(inspectionDate === undefined ? {} : { accessibilityLayer: false, role: "img" })}
             margin={{
               top: 8,
               right: model.axes.right && !baseline ? 0 : 6,
@@ -368,19 +373,28 @@ export function TrendChart({
                 strokeDasharray="3 3"
               />
             ) : null}
-            <Tooltip
-              cursor={{ stroke: "var(--color-border)", strokeDasharray: "3 3" }}
-              isAnimationActive={false}
-              content={(props) => (
-                <TrendTooltip
-                  active={props.active}
-                  payload={props.payload as TooltipPayload}
-                  model={model}
-                  period={options.period}
-                  locale={options.locale}
-                />
-              )}
-            />
+            {inspectionDate === undefined ? (
+              <Tooltip
+                cursor={{ stroke: "var(--color-border)", strokeDasharray: "3 3" }}
+                isAnimationActive={false}
+                content={(props) => (
+                  <TrendTooltip
+                    active={props.active}
+                    payload={props.payload as TooltipPayload}
+                    model={model}
+                    period={options.period}
+                    locale={options.locale}
+                  />
+                )}
+              />
+            ) : (
+              <ReferenceLine
+                className="trend-chart-inspection-date"
+                x={dayNumber(inspectionDate)}
+                yAxisId={gridAxis?.side ?? "left"}
+                stroke="var(--color-muted-foreground)"
+              />
+            )}
             {model.lines.map(renderLine)}
             {model.lines.map((line) => renderPartialLine(line, surface))}
           </LineChart>

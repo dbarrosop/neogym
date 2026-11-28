@@ -69,7 +69,10 @@ struct TimeSeriesChartView: View {
             .frame(height: localDatePlot?.height)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(accessibilityLabel))
-        if localDatePlot != nil {
+        if localDatePlot?.inspectedDay != nil {
+            plot.accessibilityValue(Text(accessibilityValue ?? defaultAccessibilityValue))
+                .accessibilityHint("Use the comparison date control to inspect both plots.")
+        } else if localDatePlot != nil {
             plot.accessibilityValue(Text(selectionText ?? datePlotAccessibilitySummary))
                 .accessibilityHint("Swipe up or down to inspect measurements by date.")
                 .accessibilityAdjustableAction(adjustSelection)
@@ -150,12 +153,21 @@ struct TimeSeriesChartView: View {
             ForEach(effectiveVisibleSeries) { singleSeries in
                 seriesLayer(singleSeries, size: size)
             }
-            if let selectedPointID, let point = plottedPoints(size: size).first(where: { $0.id == selectedPointID }) {
-                selectedPointLayer(point, size: size)
+            if let plot = localDatePlot, let day = plot.inspectedDay {
+                let cursor = plotX(fraction: dateFraction(day, in: plot.days, calendar: AppClock.calendar), width: size.width)
+                Path { path in
+                    path.move(to: CGPoint(x: cursor, y: 0))
+                    path.addLine(to: CGPoint(x: cursor, y: size.height))
+                }
+                .stroke(NeoGymTheme.textSecondary, lineWidth: 1)
+            } else {
+                if let selectedPointID, let point = plottedPoints(size: size).first(where: { $0.id == selectedPointID }) {
+                    selectedPointLayer(point, size: size)
+                }
+                Color.clear
+                    .contentShape(Rectangle())
+                    .gesture(selectionGesture(size: size))
             }
-            Color.clear
-                .contentShape(Rectangle())
-                .gesture(selectionGesture(size: size))
         }
     }
 
@@ -164,6 +176,7 @@ struct TimeSeriesChartView: View {
         let partial = plotted.filter(\.point.isPartial)
         let complete = plotted.filter { !$0.point.isPartial }
         let isReadings = singleSeries.style == .readings
+        let hideAverageDots = localDatePlot != nil && localDatePlot?.inspectedDay == nil && singleSeries.isRollingAverage
         // Every reading gets a dot (missing days are joined with a straight
         // line); dots shrink on long lines.
         let markerSize: CGFloat = plotted.count > maxPointMarkers ? 3.6 : (isReadings ? 5 : 6)
@@ -196,7 +209,7 @@ struct TimeSeriesChartView: View {
                 }
                 .stroke(singleSeries.color.opacity(0.7), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [3, 3]))
             }
-            ForEach(localDatePlot != nil && singleSeries.isRollingAverage && complete.count > 1 ? [] : complete) { plottedPoint in
+            ForEach(hideAverageDots && complete.count > 1 ? [] : complete) { plottedPoint in
                 Circle()
                     .fill(singleSeries.color.opacity(isReadings ? 0.85 : 1))
                     .frame(width: markerSize, height: markerSize)
@@ -309,6 +322,17 @@ struct TimeSeriesChartView: View {
         return dx * dx + dy * dy
     }
 
+    private func dateFraction(_ day: Date, in days: ClosedRange<Date>, calendar: Calendar) -> Double {
+        let first = DateOnly.dayOrdinal(days.lowerBound, calendar: calendar) ?? 0
+        let last = DateOnly.dayOrdinal(days.upperBound, calendar: calendar) ?? first
+        let current = DateOnly.dayOrdinal(day, calendar: calendar) ?? first
+        return first == last ? 0.5 : Double(current - first) / Double(max(last - first, 1))
+    }
+
+    private func plotX(fraction: Double, width: CGFloat) -> CGFloat {
+        Self.plotInset + CGFloat(fraction) * max(width - Self.plotInset * 2, 1)
+    }
+
     private func normalizedPoints(
         _ points: [TimeSeriesChartDataPoint],
         series: TimeSeriesChartSeries,
@@ -317,12 +341,9 @@ struct TimeSeriesChartView: View {
         guard !points.isEmpty else { return [] }
         let dateDomain = localDatePlot?.days
         let calendar = AppClock.calendar
-        func xCoordinate(_ date: Date) -> Double {
-            guard dateDomain != nil else { return date.timeIntervalSince1970 }
-            return Double(DateOnly.dayOrdinal(date, calendar: calendar) ?? 0)
-        }
-        let minX = dateDomain.map { xCoordinate($0.lowerBound) } ?? allPoints.map { xCoordinate($0.date) }.min() ?? 0
-        let maxX = dateDomain.map { xCoordinate($0.upperBound) } ?? allPoints.map { xCoordinate($0.date) }.max() ?? minX
+        let observationTimes = dateDomain == nil ? allPoints.map { $0.date.timeIntervalSince1970 } : []
+        let minX = observationTimes.min() ?? 0
+        let maxX = observationTimes.max() ?? minX
         let scale = axisDescriptor(for: series.axis)?.scale
             ?? ChartAxisScale.rounded(
                 values: series.points.map(\.value), includesZero: series.includesZero, format: series.axisFormat
@@ -331,13 +352,12 @@ struct TimeSeriesChartView: View {
         let horizontalSpan = max(maxX - minX, 1)
         let verticalSpan = max(scale.max - scale.min, 0.000_001)
         let inset = Self.plotInset
-        let width = max(size.width - inset * 2, 1)
         let height = max(size.height - inset * 2, 1)
 
         return points.map { point in
-            let coordinate = xCoordinate(point.date)
-            let fraction = dateDomain != nil && minX == maxX ? 0.5 : (coordinate - minX) / horizontalSpan
-            let xPosition = inset + CGFloat(fraction) * width
+            let fraction = dateDomain.map { dateFraction(point.date, in: $0, calendar: calendar) }
+                ?? (point.date.timeIntervalSince1970 - minX) / horizontalSpan
+            let xPosition = plotX(fraction: fraction, width: size.width)
             let yRatio = (point.value - scale.min) / verticalSpan
             let yPosition = inset + CGFloat(1 - yRatio) * height
             return CGPoint(x: xPosition, y: yPosition)

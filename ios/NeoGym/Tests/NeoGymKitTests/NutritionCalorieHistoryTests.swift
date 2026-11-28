@@ -222,6 +222,7 @@ final class NutritionCalorieHistoryTests: XCTestCase {
         XCTAssertEqual(trend.latestNetWindow?.net, -100)
         XCTAssertNil(trend.consumedToday, "An older snapshot's partial date isn't today's intake or a complete day")
         XCTAssertEqual(viewModel.cachedThrough, "2026-06-19")
+        XCTAssertEqual(viewModel.completeNetRange(today: "2026-06-20"), "2026-06-06"..."2026-06-18")
         XCTAssertNotNil(viewModel.state.errorMessage)
         let cacheReads = await fake.cachedOnlyRequestsSnapshot()
         XCTAssertEqual(cacheReads.count, 2)

@@ -9,10 +9,9 @@ import {
   OverviewQueryState,
 } from "@/components/progress/overview-card";
 import { type BodyMetricTrend, buildBodyTrend } from "@/lib/body-trend";
-import { useBodyMeasurements } from "@/lib/hooks/use-body-measurements";
+import type { useBodyMeasurements } from "@/lib/hooks/use-body-measurements";
 import { formatNumber, formatSignedDelta, metricFormat } from "@/lib/metric-format";
-import { chartWindow } from "@/lib/rolling-average";
-import { useLocalToday } from "@/lib/use-local-today";
+import type { ChartWindow } from "@/lib/rolling-average";
 
 function BodyColumn({
   label,
@@ -53,11 +52,14 @@ function BodyColumn({
  * change against the prior seven days, over one chart pairing the averages
  * on start-aligned left and right axes for the last 30 days.
  */
-export function OverviewBodyCard() {
-  const today = useLocalToday();
-  const range = chartWindow(OVERVIEW_WINDOW_DAYS, today);
-  // Progress › Body's measurement list, so the card and the section share a cache.
-  const query = useBodyMeasurements();
+export function OverviewBodyCard({
+  range,
+  query,
+}: {
+  range: ChartWindow;
+  query: ReturnType<typeof useBodyMeasurements>;
+}) {
+  const today = range.end;
   const body = useMemo(
     () =>
       query.data

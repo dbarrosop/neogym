@@ -49,7 +49,7 @@ export function wholeKcalNetBreakdown({ consumed, net }: CalorieNetWindow) {
 }
 
 /** Coverage, not a claim that the dates were fully logged. */
-export function loggedNetCoverage({ days, end }: CalorieNetWindow): string {
+export function loggedNetCoverage({ days, end }: Pick<CalorieNetWindow, "days" | "end">): string {
   return `${days} of ${ROLLING_WINDOW_DAYS} dates with food and energy · through ${formatChartDate(end)}`;
 }
 
@@ -66,6 +66,8 @@ export interface CalorieTrend {
   net: DatedValue[];
   /** At each net day, the mean of full net days in the 7 dates ending on it. */
   netAverage: DatedValue[];
+  /** Qualifying dates behind each plotted Net average, including warm-up dates. */
+  netDateCounts: ReadonlyMap<string, number>;
   latestConsumedAverage: number | null;
   latestNetAverage: number | null;
   /** Consumed, burned and net per day over the days behind the latest net average (they add up). */
@@ -136,6 +138,19 @@ export function buildCalorieTrend(
   const net = withinWindow(fullNet, start, end);
   const consumedAverage = withinWindow(rollingAverage(fullConsumed), start, end);
   const netAverage = withinWindow(rollingAverage(fullNet), start, end);
+  const netDays = new Set(fullNet.map(({ date }) => dayNumber(date)));
+  const netDateCounts = new Map(
+    netAverage.map(({ date }) => {
+      const endDay = dayNumber(date);
+      let count = 0;
+      for (let offset = 0; offset < ROLLING_WINDOW_DAYS; offset += 1) {
+        if (netDays.has(endDay - offset)) {
+          count += 1;
+        }
+      }
+      return [date, count];
+    }),
+  );
   const todayPoint =
     today >= start && today <= end ? (logged.find((point) => point.date === today) ?? null) : null;
 
@@ -162,6 +177,7 @@ export function buildCalorieTrend(
     consumedPoints: withPartial(consumed, todayPoint),
     net,
     netAverage,
+    netDateCounts,
     latestConsumedAverage: consumedAverage.at(-1)?.value ?? null,
     latestNetAverage: netAverage.at(-1)?.value ?? null,
     latestNetWindow,

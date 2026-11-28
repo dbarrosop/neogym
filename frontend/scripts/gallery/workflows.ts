@@ -330,6 +330,21 @@ export async function captureProgressCalories(guide: GalleryDriver) {
   const seeEnergy = page.getByRole("link", { name: "See all energy", exact: true });
   await seeEnergy.scrollIntoViewIfNeeded();
   await guide.shot("overview-energy", "Progress Overview: Energy card and its See all link");
+  guide.step("Inspect one date in the optional weight and logged Net comparison");
+  const compare = page.getByRole("button", { name: "Compare weight & logged Net" });
+  await expect(compare).toHaveAttribute("aria-pressed", "false");
+  await compare.click();
+  const inspector = page.getByRole("region", { name: "Inspect comparison date" });
+  const inspectedDate = inspector.locator("time");
+  const latest = await inspectedDate.getAttribute("datetime");
+  await inspector.getByRole("slider", { name: "Comparison date" }).press("ArrowLeft");
+  await expect(inspectedDate).not.toHaveAttribute("datetime", latest ?? "");
+  await expect(page.getByRole("link", { name: "See all body", exact: true })).toBeVisible();
+  await expect(seeEnergy).toBeVisible();
+  await compare.click();
+  guide.check(
+    "The optional comparison inspects an earlier date by keyboard and keeps both detail links",
+  );
   guide.step("Follow See all energy to compare consumed and net calories");
   // Activate the link without leaving a pointer over a chart as Energy mounts.
   await seeEnergy.press("Enter");

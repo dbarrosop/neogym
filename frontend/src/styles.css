@@ -169,9 +169,6 @@
   --color-glass: var(--glass);
   --color-carbs: var(--carbs);
   --color-muscle-secondary: var(--muscle-secondary);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-grid: var(--chart-grid);
   --color-chart-muted: var(--chart-muted);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
@@ -183,6 +180,13 @@
   --color-sidebar-ring: var(--sidebar-ring);
 
   --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, sans-serif;
+}
+
+/* SVG strokes/fills reference these aliases at runtime, outside Tailwind's utility scan. */
+@theme static {
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-grid: var(--chart-grid);
 }
 
 @layer base {

@@ -135,11 +135,32 @@ export function buildBodyDetailTrend(
   };
 }
 
+export function buildWeightWeeklyChange(
+  rows: readonly BodyMeasurementRow[],
+  domain: { start: string; end: string },
+) {
+  return buildBodyWeeklyChange(
+    readingsOf(rows, (row) => row.weightKg),
+    domain,
+  );
+}
+
 export interface BodyWeeklyChangePoint extends DatedValue {
   currentCount: number;
   priorCount: number;
   /** Successive readings share a segment if both comparisons have at least two readings per window. */
   segment: number;
+}
+
+function readingCount(count: number) {
+  return `${count} ${count === 1 ? "reading" : "readings"}`;
+}
+
+export function bodyWeeklyChangeCoverage({
+  currentCount,
+  priorCount,
+}: Pick<BodyWeeklyChangePoint, "currentCount" | "priorCount">): string {
+  return `Recent: ${readingCount(currentCount)} · Prior: ${readingCount(priorCount)}`;
 }
 
 /** Two seven-local-date means at each reading (oldest first), with 13 warm-up dates. */

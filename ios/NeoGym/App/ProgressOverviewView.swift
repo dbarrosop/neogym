@@ -18,6 +18,8 @@ struct ProgressOverviewView: View {
 
     @StateObject private var bodyModel: BodyMeasurementsListViewModel
     @StateObject private var calorieModel: NutritionCalorieHistoryViewModel
+    @State private var comparing = false
+    @State private var now = AppClock.now()
     @Environment(\.scenePhase) private var scenePhase
 
     init(
@@ -48,8 +50,20 @@ struct ProgressOverviewView: View {
                 AreaSectionHeader()
                 musclesCard
                 strengthCard
-                bodyCard
-                energyCard
+                Button { comparing.toggle() } label: {
+                    Label("Compare weight & logged Net", systemImage: comparing ? "checkmark.circle.fill" : "chart.xyaxis.line")
+                }
+                .buttonStyle(NeoGymSecondaryButtonStyle())
+                .accessibilityAddTraits(comparing ? .isSelected : [])
+                if comparing {
+                    ProgressWeightNetComparison(
+                        bodyModel: bodyModel, calorieModel: calorieModel, today: DateOnly.formatLocalISO(now),
+                        retryCalories: { await loadCalories(useCache: false) }, onSeeAll: onSeeAll
+                    )
+                } else {
+                    bodyCard
+                    energyCard
+                }
             }
             .frame(maxWidth: NeoGymTheme.contentMaxWidth)
             .padding(.horizontal, NeoGymTheme.screenHorizontalPadding)
@@ -61,7 +75,11 @@ struct ProgressOverviewView: View {
         .task(id: reloadToken) { await loadBodyAndCalories(useCache: true) }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
+            now = AppClock.now()
             Task { await loadBodyAndCalories(useCache: false) }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
+            now = AppClock.now()
         }
         .refreshable {
             async let muscles: Void = muscleModel.load()
@@ -73,11 +91,17 @@ struct ProgressOverviewView: View {
 
     private func loadBodyAndCalories(useCache: Bool) async {
         async let body: Void = bodyModel.load()
-        async let calories: Void = calorieModel.load(
-            range: ChartHistoryRange.recentDays(Self.windowDays),
-            cacheCandidates: useCache ? ChartHistoryRange.recentCacheCandidates(Self.windowDays) : []
-        )
+        async let calories: Void = loadCalories(useCache: useCache)
         _ = await (body, calories)
+    }
+
+    private func loadCalories(useCache: Bool) async {
+        let requestedAt = AppClock.now()
+        await calorieModel.load(
+            range: ChartHistoryRange.recentDays(Self.windowDays, now: requestedAt),
+            cacheCandidates: useCache ? ChartHistoryRange.recentCacheCandidates(Self.windowDays, now: requestedAt) : [],
+            today: DateOnly.formatLocalISO(requestedAt)
+        )
     }
 
     // MARK: - Muscles
@@ -338,7 +362,7 @@ struct ProgressOverviewView: View {
 }
 
 /// A Progress › Overview card: the section title with "See all", then content.
-private struct OverviewCard<Content: View>: View {
+struct OverviewCard<Content: View>: View {
     let title: String
     let onSeeAll: () -> Void
     @ViewBuilder let content: Content

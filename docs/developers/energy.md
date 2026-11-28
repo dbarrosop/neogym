@@ -143,6 +143,22 @@ no Net average to show, even if warm-up rows are available. When the iPhone
 retains an earlier cached range it labels that range and does not treat its
 last partial date as a full date or as today's intake.
 
+In Progress › Overview, **Compare weight & logged Net** switches just the
+Body and Energy cards to stacked plots; both **See all** links stay available.
+Weight's weekly change (kg) and the seven-day average of recorded Net
+(kcal/day) have separate scales and zero lines over the same 30 local dates
+ending yesterday. A shared date control inspects both without snapping to a
+nearby reading. Missing dates break the lines. Net appears only on a date with
+positive logged food and an energy row; inspection reports the qualifying
+count in that date's trailing seven days. Coverage is not proof of complete
+logs, and the charts compare timing and direction, not cause or a prediction.
+The original owner-scoped measurement and calorie history reads are unchanged.
+The current calorie range starts one day too late for the oldest comparison
+point's full lookback, so that date is outside loaded Net history. When iPhone
+shows a saved range, its last eligible date excludes the then-partial date
+and is distinct from the last date with matched data. Each plot retries its
+own read and retains any loaded values.
+
 Today's Balance card first shows logged intake against energy recorded so
 far, labeling the energy row's timestamp **Energy updated**. The end-of-day
 estimate remains separate. `NeoGymKit` owns the host-testable

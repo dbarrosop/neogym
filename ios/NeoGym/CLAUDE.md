@@ -869,7 +869,14 @@ section records how the iPhone app implements it.
   above the separate end-of-day estimate. Overview's Energy figures use the
   same positive-intake + energy dates for Net, consumed and burned. Overview
   and Calories name the qualifying count out of seven and the last qualifying
-  date; Average out counts recorded past energy dates and names their span. Non-empty
+  date; Average out counts recorded past energy dates and names their span. Overview's
+  optional **Compare weight & logged Net** uses the same loaded queries and exact-date
+  slider for both plots. Each comparison line breaks at every local date without a
+  value for its series, an exception to the usual join-across-missing-days rule.
+  The calendar ends yesterday, regardless of the SDK's saved
+  bounds; its last eligible Net date excludes the then-partial day, while the coverage
+  caption names the last qualified date. The Body and Energy cards retry independently
+  and retain their section links. Non-empty
   custom chart plots collapse decorative drawing, axes, markers, and callouts
   into one VoiceOver element with a domain label plus the NeoGymKit
   `ChartAccessibilitySummary` of the visible series: the complete-period date
