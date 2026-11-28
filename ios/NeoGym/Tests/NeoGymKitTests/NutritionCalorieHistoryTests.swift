@@ -163,27 +163,64 @@ final class NutritionCalorieHistoryTests: XCTestCase {
     }
 
     @MainActor
+    func testLiveRangeKeepsItsPartialDayCutoffAfterMidnightWhenRefreshFails() async throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(secondsFromGMT: 0))
+        let beforeMidnight = ChartHistoryRange(from: "2026-05-15", through: "2026-06-19")
+        let afterMidnight = ChartHistoryRange(from: "2026-05-16", through: "2026-06-20")
+        let fake = FakeGraphQLService(replies: [
+            .json(Self.refreshHistoryReply(consumed: [2_000, 200], burned: [2_100, 100])),
+            .failure(GraphQLDomainError.transport("offline"))
+        ])
+        let model = NutritionCalorieHistoryViewModel(repository: NutritionFoodMealRepository(graphQL: fake))
+
+        await model.load(range: beforeMidnight, today: beforeMidnight.through)
+        let live = try XCTUnwrap(model.trend(today: beforeMidnight.through, calendar: calendar))
+        XCTAssertEqual(live.consumedToday?.day, beforeMidnight.through)
+        XCTAssertNil(model.cachedThrough)
+
+        await model.load(
+            range: afterMidnight,
+            cacheCandidates: [afterMidnight, beforeMidnight],
+            today: afterMidnight.through
+        )
+
+        XCTAssertNotNil(model.state.errorMessage)
+        XCTAssertEqual(model.displayedRange, beforeMidnight)
+        XCTAssertEqual(model.cachedThrough, beforeMidnight.through)
+        let retained = try XCTUnwrap(model.trend(today: afterMidnight.through, calendar: calendar))
+        XCTAssertNil(retained.consumedToday)
+        XCTAssertEqual(retained.consumed.map(\.day), ["2026-06-18"])
+        XCTAssertEqual(retained.net.map(\.day), ["2026-06-18"])
+        XCTAssertEqual(retained.consumedAverage, live.consumedAverage)
+        XCTAssertEqual(retained.latestNetWindow, live.latestNetWindow)
+        let cacheReads = await fake.cachedOnlyRequestsSnapshot()
+        XCTAssertTrue(cacheReads.isEmpty, "The retained range came from memory, not a cache-only read")
+        let requests = await fake.requestsSnapshot()
+        XCTAssertEqual(requests.map(\.variables), [beforeMidnight, afterMidnight].map {
+            ["from": .string($0.from), "through": .string($0.through)]
+        })
+    }
+
+    @MainActor
     func testPreviousDayCacheRendersOfflineWithoutRequestingOldRange() async throws {
         let today = ChartHistoryRange(from: "2026-06-01", through: "2026-06-20")
         let yesterday = ChartHistoryRange(from: "2026-05-31", through: "2026-06-19")
+        let oldRows = Self.refreshHistoryReply(consumed: [2000, 200], burned: [2100, 100])
         let fake = FakeGraphQLService(
             replies: [.failure(GraphQLDomainError.transport("offline"))],
-            cachedOnlyReplies: [.missingData, .json(.object([
-                "nutritionDays": .array([.object([
-                    "logDate": .string("2026-06-19"),
-                    "nutritionLogEntries": .array([.object([
-                        "grams": .number(100), "snapshotKcalPer100g": .number(200)
-                    ])]),
-                    "nutritionLogMeals": .array([])
-                ])]),
-                "dailyEnergyEntries": .array([])
-            ]))]
+            cachedOnlyReplies: [.missingData, .json(oldRows)]
         )
         let repository = NutritionFoodMealRepository(graphQL: fake)
         let viewModel = NutritionCalorieHistoryViewModel(repository: repository)
-        await viewModel.load(range: today, cacheCandidates: [today, yesterday])
+        await viewModel.load(range: today, cacheCandidates: [today, yesterday], today: "2026-06-20")
 
-        XCTAssertEqual(viewModel.history?.consumedValues, [DatedCalorieIntake(date: "2026-06-19", calories: 200)])
+        XCTAssertEqual(viewModel.displayedRange, yesterday)
+        let trend = try XCTUnwrap(viewModel.trend(today: "2026-06-20"))
+        XCTAssertEqual(trend.net.map(\.day), ["2026-06-18"])
+        XCTAssertEqual(trend.latestNetWindow?.end, "2026-06-18")
+        XCTAssertEqual(trend.latestNetWindow?.net, -100)
+        XCTAssertNil(trend.consumedToday, "An older snapshot's partial date isn't today's intake or a complete day")
         XCTAssertEqual(viewModel.cachedThrough, "2026-06-19")
         XCTAssertNotNil(viewModel.state.errorMessage)
         let cacheReads = await fake.cachedOnlyRequestsSnapshot()

@@ -85,6 +85,11 @@ points in stacked plots). Focus a weekly plot and use the arrow keys to inspect
 the readings behind each point. The retained Body captures predate this chart
 layout; the published catalog does not show Weekly change.
 
+The retained Today frames show the old card order and per-exercise set rows in
+Training. They predate the 14-day Body window and the **Energy updated** label.
+The retained Progress Overview and Energy frames also predate the recorded-date
+labels.
+
 A section-root screenshot is a visible-viewport overview, not proof of every
 control or everything below the fold. Recorded checks prove only their stated
 outcomes. File validation verifies retained evidence; it does not rerun workflows.

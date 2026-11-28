@@ -496,10 +496,12 @@ changes.
   managed session and purges prior user scopes on sign-out/session replacement.
   The file cache is app-process-only; the widget client has no GraphQL cache because each
   process must own a distinct SDK cache directory. On a cold launch, Today's
-  Body card and the Progress › Energy calorie chart read today's exact range and up to seven prior
+  Body card and the Progress › Energy/Overview calorie summaries read today's exact range and up to seven prior
   daily ranges through the SDK's age-bounded `.cacheOnly` policy before their
-  current-range refresh. Previous-range results are visibly labeled and kept
-  on network failure, never copied into app storage; the SDK enforces scope
+  current-range refresh. Previous-range results keep their own date bounds and
+  labels on network failure. A past snapshot's then-current partial date does
+  not become a complete calorie sample just because the local day changed.
+  Nothing is copied into app storage; the SDK enforces scope
   and age on every read. Do not add weaker app-owned user cache keys.
 - **Private progress photos** do not use `GraphQLServicing`, `AsyncImage`, the
   exercise Storage URL helper or the SDK's persistent cache. The optional
@@ -861,7 +863,13 @@ section records how the iPhone app implements it.
   sparklines and Today's Body chart are a `TimeSeriesChartView` with
   `showsAxes: false` (no grid, axes or legend); Overview's Body chart keeps
   both axes but no legend. Body and Energy charts (Calories included) open on
-  `.last30Days`, as do Overview's Body and Energy cards. Non-empty
+  `.last30Days`, as do Overview's Body and Energy cards. Today's Body chart
+  plots 14 dates ending on the displayed range's last date and keeps six extra
+  fetched dates for warm-up. Balance labels the row timestamp "Energy updated"
+  above the separate end-of-day estimate. Overview's Energy figures use the
+  same positive-intake + energy dates for Net, consumed and burned. Overview
+  and Calories name the qualifying count out of seven and the last qualifying
+  date; Average out counts recorded past energy dates and names their span. Non-empty
   custom chart plots collapse decorative drawing, axes, markers, and callouts
   into one VoiceOver element with a domain label plus the NeoGymKit
   `ChartAccessibilitySummary` of the visible series: the complete-period date

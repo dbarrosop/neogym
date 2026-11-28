@@ -17,6 +17,7 @@ describe("energy trend", () => {
     expect(trend.resting.at(-1)).toEqual({ date: day(12), value: 679, partial: true });
     expect(trend.active.map((point) => point.date)).toEqual([day(9), day(10), day(12)]);
     expect(trend.fullDayCount).toBe(3);
+    expect(trend.fullDayRange).toEqual({ start: day(9), end: day(11) });
     expect(trend.averageOut).toBeCloseTo((2_600 + 2_900 + 1_850) / 3, 10);
     expect(trend.averageResting).toBeCloseTo((1_800 + 1_900 + 1_850) / 3, 10);
     expect(trend.averageActive).toBeCloseTo((800 + 1_000) / 3, 10);

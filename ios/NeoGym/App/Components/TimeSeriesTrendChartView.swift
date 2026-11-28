@@ -45,6 +45,8 @@ struct TimeSeriesTrendChartView: View {
     var maxPointMarkers = 31
     /// Each panel's chart plus its legend.
     var chartHeight: CGFloat = 240
+    /// False if the parent supplies already-clipped points from the last successfully loaded range.
+    var filtersToSelectedRange: Bool
     var onVisibleRangeChange: ((Date, Date) -> Void)?
 
     @State private var selection: TimeSeriesPeriodSelection
@@ -88,12 +90,14 @@ struct TimeSeriesTrendChartView: View {
         initialPeriod: TimeSeriesChartPeriod = .last90Days,
         now: Date = AppClock.now(),
         calendar: Calendar = AppClock.calendar,
+        filtersToSelectedRange: Bool = true,
         onVisibleRangeChange: ((Date, Date) -> Void)? = nil
     ) {
         self.panels = panels
         self.maxRenderedPoints = maxRenderedPoints
         self.maxPointMarkers = maxPointMarkers
         self.chartHeight = chartHeight
+        self.filtersToSelectedRange = filtersToSelectedRange
         self.onVisibleRangeChange = onVisibleRangeChange
         _selection = State(initialValue: TimeSeriesPeriodSelection(period: initialPeriod, now: now, calendar: calendar))
     }
@@ -101,6 +105,7 @@ struct TimeSeriesTrendChartView: View {
     private var dateRange: Range<Date> { selection.range() }
 
     private func filtered(_ series: [TimeSeriesChartSeries]) -> [TimeSeriesChartSeries] {
+        guard filtersToSelectedRange else { return series }
         let range = dateRange
         return series.map { $0.filtered { range.contains($0.date) } }
     }

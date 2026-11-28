@@ -67,10 +67,10 @@ describe("todayBalanceSoFar", () => {
 describe("todayBalanceCaption", () => {
   test("stamps the energy row's last write in local time", () => {
     expect(todayBalanceCaption(new Date(2026, 10, 12, 13, 40), { locale: "en-GB" })).toBe(
-      "Today so far · 13:40",
+      "Today so far · Energy updated 13:40",
     );
     expect(todayBalanceCaption(new Date(2026, 10, 12, 9, 5), { locale: "en-GB" })).toBe(
-      "Today so far · 09:05",
+      "Today so far · Energy updated 09:05",
     );
   });
 

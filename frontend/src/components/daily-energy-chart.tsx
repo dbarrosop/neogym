@@ -1,14 +1,17 @@
 import type { ReactNode } from "react";
 import { TrendChart } from "@/components/charts/trend-chart";
 import type { EnergyTrend } from "@/lib/energy-trend";
-import { formatKcal, formatKcalNumber, metricFormat } from "@/lib/metric-format";
+import { formatChartDate, formatKcal, formatKcalNumber, metricFormat } from "@/lib/metric-format";
 
-/** "Average out · 29 full days"; just "Average out" before any full day. */
-export function averageOutLabel(fullDayCount: number): string {
-  if (fullDayCount === 0) {
+/** The first and last recorded past dates, not the selected period's bounds. */
+function averageOutLabel({ fullDayCount, fullDayRange }: EnergyTrend): string {
+  if (!fullDayRange) {
     return "Average out";
   }
-  return `Average out · ${fullDayCount} full ${fullDayCount === 1 ? "day" : "days"}`;
+  const { start, end } = fullDayRange;
+  const dates =
+    start === end ? formatChartDate(start) : `${formatChartDate(start)}–${formatChartDate(end)}`;
+  return `Average out · ${fullDayCount} recorded ${fullDayCount === 1 ? "day" : "days"} · ${dates}`;
 }
 
 /**
@@ -71,9 +74,7 @@ export function EnergyTrendSummary({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <dl className="m-0 flex flex-wrap gap-x-9 gap-y-3 tabular-nums">
           <div className="flex flex-col gap-0.5">
-            <dt className="text-[13px] text-muted-foreground">
-              {averageOutLabel(trend.fullDayCount)}
-            </dt>
+            <dt className="text-[13px] text-muted-foreground">{averageOutLabel(trend)}</dt>
             <dd className="text-[28px] leading-tight font-semibold">
               {trend.averageOut === null ? "—" : `${formatKcalNumber(trend.averageOut)} kcal`}
               {trend.averageOut === null ? null : (

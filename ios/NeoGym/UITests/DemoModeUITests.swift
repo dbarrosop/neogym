@@ -24,6 +24,42 @@ final class DemoModeUITests: XCTestCase {
         XCTAssertFalse(app.buttons["Change email"].exists)
     }
 
+    func testTodayAndEnergySummaryLabelsInDemo() {
+        launch(screen: "today", reset: false)
+        let actual = summaryText(containing: "Energy updated")
+        for _ in 0..<4 where !actual.isHittable { scrollSummaryPage() }
+        XCTAssertTrue(actual.isHittable)
+        let estimate = summaryText(containing: "By end of day, estimated")
+        XCTAssertTrue(estimate.exists)
+        XCTAssertLessThan(actual.frame.minY, estimate.frame.minY)
+        attachScreenshot("Today — recorded balance and end-of-day estimate")
+
+        app.tabBars.buttons["Progress"].tap()
+        let overviewCoverage = summaryText(containing: "dates with food and energy · through")
+        for _ in 0..<8 where !overviewCoverage.isHittable { scrollSummaryPage() }
+        XCTAssertTrue(overviewCoverage.isHittable)
+        attachScreenshot("Overview — matched logged energy dates")
+        app.buttons["See all energy"].tap()
+
+        let out = summaryText(containing: "recorded days ·")
+        XCTAssertTrue(out.waitForExistence(timeout: 10))
+        XCTAssertTrue(out.label.contains("Average out"))
+        attachScreenshot("Energy — recorded dates behind Average out")
+        let caloriesCoverage = summaryText(containing: "dates with food and energy · through")
+        for _ in 0..<7 where !caloriesCoverage.isHittable { scrollSummaryPage() }
+        XCTAssertTrue(caloriesCoverage.isHittable)
+        attachScreenshot("Calories — logged Net coverage")
+    }
+
+    private func summaryText(containing text: String) -> XCUIElement {
+        app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+    }
+
+    private func scrollSummaryPage() {
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.96, dy: 0.75))
+        start.press(forDuration: 0.02, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.96, dy: 0.30)))
+    }
+
     func testBodyChartModesKeepOnePeriodAndExposeUnits() {
         launch(screen: "progress/body", reset: false)
         let log = app.navigationBars.buttons["Log measurement"]

@@ -195,6 +195,12 @@ percentage points. Tap a plotted reading to see how many readings each week
 contributed. The retained Body screenshots predate the paired card and do not
 show the Weekly change view.
 
+The [retained Today screenshot](screenshots/01-today.png) shows the **Last 7
+days** tile alongside a session's Volume and Sets. The current Training card
+shows the tile once below the sessions. The retained frames also predate the
+14-day Today Body window, the **Energy updated** label, and the recorded-date
+labels on Progress Overview and Energy.
+
 ### Demo progress photos
 
 1. Open **Progress › Body** and scroll below the chart to **Progress photos**.

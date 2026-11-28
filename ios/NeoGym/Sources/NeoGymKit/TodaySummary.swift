@@ -214,16 +214,19 @@ public struct BodyMetricTrend: Sendable, Equatable {
     public let weekAverage: Double?
     public let priorWeekAverage: Double?
 
-    public var latest: BodyReading? { readings.last }
+    public let latest: BodyReading?
 
     public var weekChange: Double? {
         guard let weekAverage, let priorWeekAverage else { return nil }
         return weekAverage - priorWeekAverage
     }
 
-    init(readings: [BodyReading], today: String, calendar: Calendar) {
-        self.readings = readings
+    init(readings: [BodyReading], today: String, visibleFrom: String?, calendar: Calendar) {
+        let readings = readings.filter { $0.day <= today }
+        self.readings = readings.filter { reading in visibleFrom.map { reading.day >= $0 } ?? true }
+        latest = readings.last
         rollingAverage = Self.rollingAverage(readings, calendar: calendar)
+            .filter { reading in visibleFrom.map { reading.day >= $0 } ?? true }
         let weekStart = IntakeGrouping.addLocalDateDays(today, days: -6, calendar: calendar)
         let priorStart = IntakeGrouping.addLocalDateDays(today, days: -13, calendar: calendar)
         weekAverage = Self.average(readings.filter { $0.day >= weekStart && $0.day <= today }.map(\.value))
@@ -270,16 +273,30 @@ public struct BodyTrendSummary: Sendable, Equatable {
     public var priorWeekAverageKg: Double? { weight.priorWeekAverage }
     public var weekChangeKg: Double? { weight.weekChange }
 
-    public init(points: [BodyMeasurementChartPoint], today: String, calendar: Calendar = AppClock.calendar) {
+    public static let todayWindowDays = 14
+
+    public static func todayCard(
+        points: [BodyMeasurementChartPoint], through: String, calendar: Calendar = AppClock.calendar
+    ) -> Self {
+        let start = IntakeGrouping.addLocalDateDays(through, days: 1 - todayWindowDays, calendar: calendar)
+        return Self(points: points, today: through, visibleFrom: start, calendar: calendar)
+    }
+
+    public init(
+        points: [BodyMeasurementChartPoint], today: String, visibleFrom: String? = nil,
+        calendar: Calendar = AppClock.calendar
+    ) {
         let sorted = points.sorted { $0.measuredOn < $1.measuredOn }
         weight = BodyMetricTrend(
             readings: sorted.compactMap { point in point.weightKg.map { BodyReading(day: point.measuredOn, value: $0) } },
             today: today,
+            visibleFrom: visibleFrom,
             calendar: calendar
         )
         bodyFat = BodyMetricTrend(
             readings: sorted.compactMap { point in point.bodyFatPct.map { BodyReading(day: point.measuredOn, value: $0) } },
             today: today,
+            visibleFrom: visibleFrom,
             calendar: calendar
         )
     }

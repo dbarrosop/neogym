@@ -2,7 +2,7 @@ import { type ReactNode, useId } from "react";
 import { TrendChart, type TrendChartProps } from "@/components/charts/trend-chart";
 import { ErrorState } from "@/components/patterns/query-states";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { CalorieTrend } from "@/lib/calorie-trend";
+import { type CalorieTrend, loggedNetCoverage } from "@/lib/calorie-trend";
 import { useCalorieHistory } from "@/lib/hooks/use-calorie-history";
 import { metricFormat } from "@/lib/metric-format";
 import { chartWindow } from "@/lib/rolling-average";
@@ -13,17 +13,20 @@ function CalorieColumn({
   value,
   chart,
   empty,
+  coverage,
 }: {
   label: string;
   value: string;
   chart: TrendChartProps | null;
   empty: string;
+  coverage?: string | undefined;
 }) {
   return (
     <div className="flex min-w-0 flex-col gap-2.5">
       <div className="flex flex-col tabular-nums">
         <span className="text-[13px] text-muted-foreground">{label}</span>
         <strong className="text-2xl leading-tight font-bold">{value}</strong>
+        {coverage ? <span className="text-[13px] text-muted-foreground">{coverage}</span> : null}
       </div>
       {chart ? (
         <TrendChart {...chart} />
@@ -107,6 +110,7 @@ export function CalorieCharts({
       <CalorieColumn
         label="Net (consumed − burned) · 7-day avg"
         value={average(trend.latestNetAverage, metricFormat.netKcal)}
+        coverage={trend.latestNetWindow ? loggedNetCoverage(trend.latestNetWindow) : undefined}
         chart={net}
         empty="No full day with both food and energy logged in this period."
       />

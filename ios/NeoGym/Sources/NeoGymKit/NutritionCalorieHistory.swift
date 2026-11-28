@@ -17,6 +17,10 @@ public struct ChartHistoryRange: Equatable, Sendable {
         through = DateOnly.formatLocalISO(endExclusive.addingTimeInterval(-1), calendar: calendar)
     }
 
+    public func visibleFrom(calendar: Calendar = AppClock.calendar) -> String {
+        IntakeGrouping.addLocalDateDays(from, days: 6, calendar: calendar)
+    }
+
     public static func recentDays(_ count: Int, now: Date = AppClock.now(), calendar: Calendar = AppClock.calendar) -> Self {
         let today = calendar.startOfDay(for: now)
         let start = calendar.date(byAdding: .day, value: -max(count - 1, 0), to: today) ?? today
@@ -41,6 +45,8 @@ public struct ChartHistoryRange: Equatable, Sendable {
 public final class NutritionCalorieHistoryViewModel: ObservableObject {
     @Published public private(set) var state: Loadable<NutritionCalorieHistory> = .idle
     @Published public private(set) var cachedThrough: String?
+    public private(set) var displayedRange: ChartHistoryRange?
+    private var partialDay: String?
     private let repository: any NutritionFoodMealRepositoryProtocol
     private var requestGeneration = 0
 
@@ -50,17 +56,36 @@ public final class NutritionCalorieHistoryViewModel: ObservableObject {
 
     public var history: NutritionCalorieHistory? { state.value }
 
-    public func load(range: ChartHistoryRange, cacheCandidates: [ChartHistoryRange] = []) async {
+    public func trend(
+        today: String = IntakeGrouping.formatLocalDate(), calendar: Calendar = AppClock.calendar
+    ) -> CalorieTrend? {
+        guard let history, let displayedRange, let partialDay else { return nil }
+        return CalorieTrend(
+            history: history, today: partialDay, visibleFrom: displayedRange.visibleFrom(calendar: calendar),
+            visibleThrough: displayedRange.through, showsPartial: partialDay == today, calendar: calendar
+        )
+    }
+
+    public func load(
+        range: ChartHistoryRange, cacheCandidates: [ChartHistoryRange] = [], today: String = IntakeGrouping.formatLocalDate()
+    ) async {
         // Keep the chart mounted, including its selected period, while a wider range loads.
         requestGeneration += 1
         let generation = requestGeneration
+        // A previously displayed live range can also age past midnight in memory.
+        if let displayedRange, partialDay == displayedRange.through, displayedRange.through < today {
+            cachedThrough = displayedRange.through
+        }
         state = .loading(previous: state.value)
         if state.value == nil {
             for candidate in cacheCandidates {
                 guard generation == requestGeneration, !Task.isCancelled else { return }
                 if let cached = try? await repository.cachedNutritionCalorieHistory(range: candidate) {
                     guard generation == requestGeneration, !Task.isCancelled else { return }
+                    displayedRange = candidate
                     cachedThrough = candidate == range ? nil : candidate.through
+                    // Earlier default cache keys ended on the then-current, partial date.
+                    partialDay = cachedThrough ?? today
                     state = .loaded(cached)
                     break
                 }
@@ -69,6 +94,8 @@ public final class NutritionCalorieHistoryViewModel: ObservableObject {
         do {
             for try await history in repository.nutritionCalorieHistoryUpdates(range: range) {
                 guard generation == requestGeneration, !Task.isCancelled else { return }
+                displayedRange = range
+                partialDay = today
                 cachedThrough = nil
                 state = .loaded(history)
             }

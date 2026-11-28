@@ -71,10 +71,11 @@ the Calories card and the day list, with today's estimate and a quick Log
 energy card beside them once the page is wide enough (below them otherwise),
 plus detail, edit and delete pages. Rows carrying the "Imported from Apple
 Health" note show an Apple Health tag instead of the note. The web **Average
-out** summary ("Average out · 29 full days") averages active-plus-resting
-totals over the full days (before today) that have a row in the chart's window,
-counting a missing component as zero; Resting and Active average the same
-days, so they add up to it. The trend reads its own date-bounded range
+out** summary averages active-plus-resting totals over the past dates that
+have a row in the chart's window. It shows the number of recorded dates and
+the first and last of them (one date when only one qualifies), not the start
+and end of the selected period. A missing component counts as zero; Resting
+and Active average the same dates, so they add up to it. The trend reads its own date-bounded range
 (30 d · 90 d · 1 y, default 30), independent of the list, which shows seven
 days at a time with a "7 of 41 days" count from `dailyEnergyEntriesAggregate`
 and Load more over 30-row pages. If a next page fails, the footer offers
@@ -124,8 +125,27 @@ open dot; the averages and net use full days with food logged only
 count from the list query's `dailyEnergyEntriesAggregate` and Load more (the
 first page holds 30 rows for the default 30-day chart, and the next page loads
 when the window passes the loaded rows). Progress ›
-Overview's Energy card repeats the 7-day average net with consumed and burned
-per day over the last 30 days. Energy charts open on the last 30 days. On both platforms, Today's Balance card shows today so far (food logged against energy recorded so far, stamped with the energy row's last update) and then today's end-of-day estimate. `NeoGymKit` owns the host-testable
+Overview's Energy chart opens on the last 30 local dates, as on the web.
+The iPhone **Average out** label lists the count and span of the recorded
+energy dates used from the 29 dates before today.
+
+On both platforms, the Overview Energy card uses one denominator for
+consumed, burned and Net: dates with positive logged food and an energy row in
+the seven local dates ending on the latest plotted qualifying date. An
+unmatched food date still feeds the separate Calories Consumed chart, but
+can't change the matched figures. At whole-kcal display precision the burned
+caption is rounded consumed minus rounded Net, so the visible figures
+reconcile without changing the chart's unrounded averages. Overview and
+Calories name Net's coverage
+(e.g. "4 of 7 dates with food and energy · through 12 May"); coverage is not
+proof those dates were fully logged. No matched visible date means there is
+no Net average to show, even if warm-up rows are available. When the iPhone
+retains an earlier cached range it labels that range and does not treat its
+last partial date as a full date or as today's intake.
+
+Today's Balance card first shows logged intake against energy recorded so
+far, labeling the energy row's timestamp **Energy updated**. The end-of-day
+estimate remains separate. `NeoGymKit` owns the host-testable
 `DailyEnergy*` models, repository, validation, view models, trend builders, and
 pure HealthKit grouping helpers shared with the watch; SwiftUI views under
 `ios/NeoGym/App/` own presentation and navigation. The iPhone **does not read

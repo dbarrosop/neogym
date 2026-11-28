@@ -39,17 +39,21 @@ public struct MuscleSetBar: Sendable, Equatable {
 public struct DailyEnergyOutAverage: Sendable, Equatable {
     public let kcalPerDay: Double
     public let dayCount: Int
+    public let firstDate: String
+    public let lastDate: String
 
     /// Uses entries with any recorded energy from the `days` local dates
     /// before `today`.
-    public init?(entries: [DailyEnergy], today: String, days: Int = 29, calendar: Calendar = .current) {
+    public init?(entries: [DailyEnergy], today: String, days: Int = 29, calendar: Calendar = AppClock.calendar) {
         let firstDay = IntakeGrouping.addLocalDateDays(today, days: -days, calendar: calendar)
-        let totals = entries
-            .filter { $0.energyOn >= firstDay && $0.energyOn < today && ($0.activeKcal != nil || $0.restingKcal != nil) }
-            .map { ($0.activeKcal ?? 0) + ($0.restingKcal ?? 0) }
-        guard !totals.isEmpty else { return nil }
-        kcalPerDay = totals.reduce(0, +) / Double(totals.count)
-        dayCount = totals.count
+        let recorded = entries.filter {
+            $0.energyOn >= firstDay && $0.energyOn < today && ($0.activeKcal != nil || $0.restingKcal != nil)
+        }
+        guard let first = recorded.map(\.energyOn).min(), let last = recorded.map(\.energyOn).max() else { return nil }
+        firstDate = first
+        lastDate = last
+        kcalPerDay = recorded.reduce(0) { $0 + ($1.activeKcal ?? 0) + ($1.restingKcal ?? 0) } / Double(recorded.count)
+        dayCount = recorded.count
     }
 }
 

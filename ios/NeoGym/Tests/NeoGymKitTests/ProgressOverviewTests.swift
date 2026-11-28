@@ -97,7 +97,22 @@ final class ProgressOverviewTests: XCTestCase {
         XCTAssertEqual(trend.net.map(\.day), ["2026-11-01", "2026-11-08", "2026-11-11"])
         XCTAssertEqual(trend.latestNetAverage, -400)
         XCTAssertEqual(trend.latestConsumedAverage, 2_400)
-        XCTAssertEqual(trend.latestBurnedAverage, 2_700)
+        let matched = try XCTUnwrap(trend.latestNetWindow)
+        XCTAssertEqual(matched, CalorieTrend.NetWindow(end: "2026-11-11", days: 2, consumed: 2_300, burned: 2_700, net: -400))
+        XCTAssertEqual(matched.consumed - matched.burned, matched.net)
+
+        // Match on the two dates in the seven-day window, not on the count of plotted dates.
+        let scoped = CalorieTrend(history: history, today: "2026-11-12", visibleFrom: "2026-11-11", calendar: calendar)
+        XCTAssertEqual(scoped.net.map(\.day), ["2026-11-11"])
+        XCTAssertEqual(scoped.latestNetWindow, matched)
+        let partialOnly = CalorieTrend(history: history, today: "2026-11-12", visibleFrom: "2026-11-12", calendar: calendar)
+        XCTAssertNil(partialOnly.latestNetWindow, "Warm-up matches alone do not produce a visible summary")
+    }
+
+    func testOverviewBreakdownReconcilesAtDisplayPrecision() {
+        let window = CalorieTrend.NetWindow(end: "2026-11-11", days: 7, consumed: 1926.5, burned: 2318.9, net: -392.4)
+        XCTAssertEqual(window.wholeKcalBurned, 2318)
+        XCTAssertEqual(window.burned, 2318.9)
     }
 
     func testBodyMetricRollingAverageUsesTheSevenDaysEndingAtEachReading() {

@@ -41,8 +41,9 @@ export interface EnergyTrend {
   averageResting: number | null;
   /** Mean active energy over the same full days. */
   averageActive: number | null;
-  /** Full days behind the averages ("29 full days"). */
+  /** Recorded past dates behind the averages. Unlogged dates are not counted. */
   fullDayCount: number;
+  fullDayRange: { start: string; end: string } | null;
   /** Today's row so far, when today is in the window and has a row. */
   today: EnergyDay | null;
   /** Every day with a row in the window, oldest first. */
@@ -101,6 +102,8 @@ export function buildEnergyTrend(
     left.date.localeCompare(right.date),
   );
   const full = days.filter((day) => day.date < today);
+  const first = full[0];
+  const last = full.at(-1);
   return {
     resting: series(days, today, (day) => day.resting),
     active: series(days, today, (day) => day.active),
@@ -109,6 +112,7 @@ export function buildEnergyTrend(
     averageResting: mean(full.map((day) => day.resting ?? 0)),
     averageActive: mean(full.map((day) => day.active ?? 0)),
     fullDayCount: full.length,
+    fullDayRange: first && last ? { start: first.date, end: last.date } : null,
     today: days.find((day) => day.date === today) ?? null,
     days,
   };

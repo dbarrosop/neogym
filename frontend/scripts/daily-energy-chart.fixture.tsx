@@ -19,7 +19,7 @@ Object.assign(globalThis, {
 
 const { createRoot } = await import("react-dom/client");
 const { ResponsiveContainer } = await import("recharts");
-const { EnergyTrendSummary, averageOutLabel } = await import("@/components/daily-energy-chart");
+const { EnergyTrendSummary } = await import("@/components/daily-energy-chart");
 const { buildEnergyTrend } = await import("@/lib/energy-trend");
 const { formatChartDate } = await import("@/lib/metric-format");
 
@@ -74,9 +74,11 @@ try {
   }
 
   // "Average out" covers the four full days; today stays out.
-  assert.equal(averageOutLabel(1), "Average out · 1 full day");
-  assert.equal(averageOutLabel(0), "Average out");
-  assert.deepEqual(text("dt"), ["Average out · 4 full days", "Resting", "Active"]);
+  assert.deepEqual(text("dt"), [
+    `Average out · 4 recorded days · ${formatChartDate(domain.start)}–${formatChartDate("2026-06-04")}`,
+    "Resting",
+    "Active",
+  ]);
   assert.deepEqual(text("dd"), ["1,565 kcal / day", "1,350 kcal", "215 kcal"]);
 
   // Two lines coloured by metric (active orange, resting blue): no area, no grey outline.

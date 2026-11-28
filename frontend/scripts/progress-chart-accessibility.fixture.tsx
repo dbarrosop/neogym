@@ -295,13 +295,18 @@ try {
   // "Average out" covers the full days in the chart's window, never today.
   const averageOut = () =>
     container.querySelector('section[aria-label="Energy trend"] dt')?.textContent?.trim();
-  assert.equal(averageOut(), "Average out · 2 full days");
+  const coverage = `2 of 7 dates with food and energy · through ${chartDate(middle)}`;
+  assert(container.textContent?.includes(coverage));
+  assert.equal(
+    averageOut(),
+    `Average out · 2 recorded days · ${chartDate(start)}–${chartDate(middle)}`,
+  );
   await settle(() =>
     client.setQueryData(dailyEnergyRangeQueryKey(energyRange.start, today, "test-user"), {
       dailyEnergyEntries: energyRows.slice(0, 1),
     }),
   );
-  assert.equal(averageOut(), "Average out · 1 full day");
+  assert.equal(averageOut(), `Average out · 1 recorded day · ${chartDate(start)}`);
   assert.equal(
     container.querySelector('section[aria-label="Energy days"] [aria-live]')?.textContent,
     "3 of 3 days",
@@ -320,6 +325,11 @@ try {
   });
   client.setQueryData(calorieHistoryQueryKey(overviewRange.fetchFrom, today, "test-user"), {
     nutritionDays: [
+      {
+        id: "food-only",
+        logDate: addLocalDateDays(today, -3),
+        nutritionLogEntries: [{ id: "food-only-entry", grams: 1000, snapshotKcalPer100g: 900 }],
+      },
       {
         id: "day-1",
         logDate: start,
@@ -349,6 +359,8 @@ try {
     `Weight and body fat 7-day averages, ${chartDate(start)} to ${chartDate(today)}. Weight: lowest ${metricFormat.weightAverage(Math.min(...weights))}, highest ${metricFormat.weightAverage(Math.max(...weights))}, latest ${metricFormat.weightAverage(weights[2] ?? 0)} on ${chartDate(today)}. Body fat: lowest ${metricFormat.bodyFat(bodyFat[1] ?? 0)}, highest 18.2 %, latest ${metricFormat.bodyFat(bodyFat[1] ?? 0)} on ${chartDate(today)}. Weight on the left axis, Body fat ${bothAxes}`,
     `Net calories, daily and 7-day average, ${chartDate(start)} to ${chartDate(middle)}. Daily: lowest ${net(-150)}, highest ${net(250)}, average ${net(50)}, latest ${net(250)} on ${chartDate(middle)}. 7-day avg: lowest ${net(-150)}, highest ${net(50)}, latest ${net(50)} on ${chartDate(middle)}.`,
   ]);
+  assert(container.textContent?.includes(coverage));
+  assert(container.textContent?.includes("Consumed 2,250 · burned 2,200 per day"));
   assert.equal(
     container.querySelector('[role="img"][aria-label^="Most trained"]')?.getAttribute("aria-label"),
     "Most trained muscles over the last 7 days: Chest 12.5",

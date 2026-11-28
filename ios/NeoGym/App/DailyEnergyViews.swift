@@ -99,7 +99,7 @@ struct DailyEnergyListView: View {
         VStack(alignment: .leading, spacing: NeoGymTheme.spacingSM) {
             if let average = DailyEnergyOutAverage(entries: viewModel.entries, today: IntakeGrouping.formatLocalDate()) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Average out · \(average.dayCount) full day\(average.dayCount == 1 ? "" : "s")")
+                    Text(averageOutLabel(average))
                         .font(.footnote)
                         .foregroundStyle(NeoGymTheme.textSecondary)
                     MetricValueText(value: MetricFormat.whole(average.kcalPerDay), unit: "kcal / day")
@@ -110,6 +110,12 @@ struct DailyEnergyListView: View {
         }
         .padding(NeoGymTheme.spacingMD)
         .cardSurface()
+    }
+
+    private func averageOutLabel(_ average: DailyEnergyOutAverage) -> String {
+        let first = TodayBodyCard.dayLabel(average.firstDate)
+        let dates = average.firstDate == average.lastDate ? first : "\(first)–\(TodayBodyCard.dayLabel(average.lastDate))"
+        return "Average out · \(average.dayCount) recorded day\(average.dayCount == 1 ? "" : "s") · \(dates)"
     }
 
     /// The latest five entries, a "5 of 41" count and Load more, which reads

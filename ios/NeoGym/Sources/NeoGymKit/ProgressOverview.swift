@@ -115,39 +115,58 @@ public struct CalorieTrend: Sendable, Equatable {
         }
     }
 
-    /// Full days with food logged, oldest first.
+    /// The matched dates in the seven local dates ending at the latest plotted Net point.
+    public struct NetWindow: Sendable, Equatable {
+        public let end: String
+        public let days: Int
+        public let consumed: Double
+        public let burned: Double
+        public let net: Double
+
+        /// Keep the displayed integer breakdown consistent with the plotted Net.
+        public var wholeKcalBurned: Double { consumed.rounded(.toNearestOrEven) - net.rounded() }
+    }
+
+    /// Past dates with food logged, oldest first.
     public let consumed: [Point]
     public let consumedAverage: [Point]
     public let consumedToday: Point?
-    /// Full days with food logged and energy recorded, oldest first.
+    /// Past dates with food logged and energy recorded, oldest first.
     public let net: [Point]
     public let netAverage: [Point]
-    /// Mean energy out per day across the days behind the latest net average.
-    public let latestBurnedAverage: Double?
+    public let latestNetWindow: NetWindow?
 
     public var latestConsumedAverage: Double? { consumedAverage.last?.value }
-    public var latestNetAverage: Double? { netAverage.last?.value }
+    public var latestNetAverage: Double? { latestNetWindow?.net }
     public var isEmpty: Bool { consumed.isEmpty && consumedToday == nil }
 
-    public init(history: NutritionCalorieHistory, today: String, calendar: Calendar = AppClock.calendar) {
+    public init(
+        history: NutritionCalorieHistory, today: String, visibleFrom: String? = nil, visibleThrough: String? = nil,
+        showsPartial: Bool = true, calendar: Calendar = AppClock.calendar
+    ) {
+        let end = visibleThrough ?? today
+        func visible(_ point: Point) -> Bool {
+            point.day <= end && (visibleFrom.map { point.day >= $0 } ?? true)
+        }
         let logged = history.consumedChartPoints.filter { $0.value > 0 }
-        let loggedDays = Set(logged.map(\.logDate))
-        consumed = logged.filter { $0.logDate < today }.map(Point.init)
-        consumedToday = logged.first { $0.logDate == today }.map(Point.init)
-        net = history.dailyNetChartPoints
-            .filter { $0.logDate < today && loggedDays.contains($0.logDate) }
-            .map(Point.init)
-        consumedAverage = Self.rolling(consumed, calendar: calendar)
-        netAverage = Self.rolling(net, calendar: calendar)
+        let fullConsumed = logged.filter { $0.logDate < today && $0.logDate <= end }.map(Point.init)
+        let consumedByDay = Dictionary(fullConsumed.map { ($0.day, $0.value) }, uniquingKeysWith: { first, _ in first })
+        let fullNet = history.dailyNetChartPoints.filter { consumedByDay[$0.logDate] != nil }.map(Point.init)
+        consumed = fullConsumed.filter(visible)
+        let partial = logged.first { $0.logDate == today }.map(Point.init)
+        consumedToday = showsPartial ? partial.flatMap { visible($0) ? $0 : nil } : nil
+        net = fullNet.filter(visible)
+        consumedAverage = Self.rolling(fullConsumed, calendar: calendar).filter(visible)
+        netAverage = Self.rolling(fullNet, calendar: calendar).filter(visible)
 
-        if let last = net.last {
-            let consumedByDay = Dictionary(consumed.map { ($0.day, $0.value) }, uniquingKeysWith: { first, _ in first })
-            let outs = Self.window(net, endingOn: last.day, calendar: calendar).compactMap { point in
-                consumedByDay[point.day].map { $0 - point.value }
-            }
-            latestBurnedAverage = outs.isEmpty ? nil : outs.reduce(0, +) / Double(outs.count)
+        if let last = netAverage.last {
+            let matched = Self.window(fullNet, endingOn: last.day, calendar: calendar)
+            let intake = matched.compactMap { consumedByDay[$0.day] }.reduce(0, +) / Double(matched.count)
+            latestNetWindow = NetWindow(
+                end: last.day, days: matched.count, consumed: intake, burned: intake - last.value, net: last.value
+            )
         } else {
-            latestBurnedAverage = nil
+            latestNetWindow = nil
         }
     }
 

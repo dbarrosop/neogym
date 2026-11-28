@@ -208,7 +208,7 @@ struct ProgressOverviewView: View {
 
     /// The 7-day averages above one chart that pairs them: weight on the left
     /// axis, body fat on the right, both starting at the same height (a
-    /// summary card may pair units; the Body tab keeps one per chart).
+    /// summary keeps its first-value alignment, unlike Body detail).
     private var bodyCard: some View {
         OverviewCard(title: "Body") { onSeeAll(.body) } content: {
             if bodyModel.state.value == nil {
@@ -281,32 +281,26 @@ struct ProgressOverviewView: View {
 
     private var energyCard: some View {
         OverviewCard(title: "Energy") { onSeeAll(.energy) } content: {
-            if let history = calorieModel.history {
-                let today = IntakeGrouping.formatLocalDate()
-                let firstDay = IntakeGrouping.addLocalDateDays(today, days: -(Self.windowDays - 1))
-                let trend = CalorieTrend(history: history, today: today)
-                let net = trend.net.filter { $0.day >= firstDay }
-                let average = trend.netAverage.filter { $0.day >= firstDay }
-                if let latest = trend.latestNetAverage, !net.isEmpty {
+            if let trend = calorieModel.trend() {
+                if let latest = trend.latestNetWindow {
                     VStack(alignment: .leading, spacing: 2) {
-                        MetricValueText(value: MetricFormat.signedWhole(latest), unit: "kcal net · 7-day avg")
-                        if let consumed = trend.latestConsumedAverage, let burned = trend.latestBurnedAverage {
-                            Text("Consumed \(MetricFormat.whole(consumed)) · burned \(MetricFormat.whole(burned)) per day")
-                                .font(.footnote.weight(.semibold))
-                                .monospacedDigit()
-                                .foregroundStyle(NeoGymTheme.textSecondary)
-                        }
+                        MetricValueText(value: MetricFormat.signedWhole(latest.net), unit: "kcal net · 7-day avg")
+                        Text("Consumed \(MetricFormat.whole(latest.consumed)) · burned \(MetricFormat.whole(latest.wholeKcalBurned)) per day")
+                            .font(.footnote.weight(.semibold))
+                            .monospacedDigit()
+                            .foregroundStyle(NeoGymTheme.textSecondary)
+                        LoggedNetCoverage(window: latest)
                     }
                     .accessibilityElement(children: .combine)
                     TimeSeriesChartView(
                         series: [
                             TimeSeriesChartSeries(
                                 id: "overview-net-daily", name: "Daily", color: NeoGymTheme.chart2, style: .readings,
-                                points: net.map(CalorieHistorySection.point), valueFormatter: CalorieHistorySection.signedKcalText
+                                points: trend.net.map(CalorieHistorySection.point), valueFormatter: CalorieHistorySection.signedKcalText
                             ),
                             TimeSeriesChartSeries(
                                 id: "overview-net-average", name: "7-day avg", color: NeoGymTheme.chart2,
-                                points: average.map(CalorieHistorySection.point),
+                                points: trend.netAverage.map(CalorieHistorySection.point),
                                 valueFormatter: CalorieHistorySection.signedKcalText,
                                 isRollingAverage: true
                             )
@@ -316,7 +310,7 @@ struct ProgressOverviewView: View {
                         accessibilityLabel: "Net calories, daily and 7-day average"
                     )
                     .frame(height: 80)
-                    if let first = net.first, let last = net.last {
+                    if let first = trend.net.first, let last = trend.net.last {
                         OverviewDateRange(
                             start: TodayBodyCard.dayLabel(first.day),
                             end: last.day == first.day ? nil : TodayBodyCard.dayLabel(last.day)
@@ -327,6 +321,9 @@ struct ProgressOverviewView: View {
                         state: .empty,
                         emptyMessage: "No full days with food logged and energy recorded in the last 30 days."
                     )
+                }
+                if let through = calorieModel.cachedThrough {
+                    SavedCaloriesThrough(through: through)
                 }
             } else {
                 OverviewPlaceholder(state: placeholderState(calorieModel.state), emptyMessage: "")

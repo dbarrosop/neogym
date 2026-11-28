@@ -45,8 +45,9 @@ struct TodayTrainingCard: View {
                     emptyDay(summary)
                 } else {
                     ForEach(summary.sessions) { session in
-                        sessionBlock(session, recentCount: summary.recentCount)
+                        sessionBlock(session)
                     }
+                    StatTile(label: "Last 7 days", value: sessionsCount(summary.recentCount))
                 }
             } else if let message = state.errorMessage {
                 AppErrorStateView(title: "Couldn't load training", message: message, retry: retry)
@@ -56,7 +57,7 @@ struct TodayTrainingCard: View {
         }
     }
 
-    private func sessionBlock(_ session: TodaySessionSummary, recentCount: Int) -> some View {
+    private func sessionBlock(_ session: TodaySessionSummary) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             Button {
                 openSession(session.id)
@@ -91,7 +92,6 @@ struct TodayTrainingCard: View {
             AdaptiveRow {
                 StatTile(label: "Volume", value: "\(MetricFormat.whole(session.totals.volume)) kg")
                 StatTile(label: "Sets", value: "\(session.totals.sets)")
-                StatTile(label: "Last 7 days", value: sessionsCount(recentCount))
             }
         }
     }
@@ -348,10 +348,10 @@ struct TodayBalanceCard: View {
         }
     }
 
-    /// "Today so far · 13:40": the time today's energy was last recorded.
+    /// Attribute the timestamp to energy, not the food log.
     private func soFarCaption(_ summary: TodayBalanceSummary) -> String {
         guard let updated = summary.energyUpdatedAt else { return "Today so far" }
-        return "Today so far · \(updated.formatted(date: .omitted, time: .shortened))"
+        return "Today so far · Energy updated \(updated.formatted(date: .omitted, time: .shortened))"
     }
 
     private func estimate(_ label: String, _ value: String) -> some View {
@@ -416,7 +416,7 @@ struct TodayBodyCard: View {
     @ViewBuilder
     private func content(_ summary: BodyTrendSummary) -> some View {
         if summary.isEmpty {
-            CardMessage(text: "No measurements in the last three weeks.")
+            CardMessage(text: "No measurements in the last 14 days.")
         } else {
             TodayBodyChart(weight: summary.weight.readings, bodyFat: summary.bodyFat.readings)
             Divider().overlay(NeoGymTheme.separator)
