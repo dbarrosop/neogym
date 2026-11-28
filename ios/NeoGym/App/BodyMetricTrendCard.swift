@@ -145,11 +145,7 @@ struct BodyMetricTrendCard: View {
         let points = metric.weeklyChange(from: DateOnly.formatLocalISO(range.lowerBound), through: DateOnly.formatLocalISO(range.upperBound))
         let series = TimeSeriesChartSeries(
             id: "\(kind)-weekly", name: kind.title, color: kind.color, includesZero: true,
-            points: points.compactMap { point in
-                DateOnly.parse(point.day).map {
-                    TimeSeriesChartDataPoint(id: point.day, date: $0, value: point.value, segment: point.segment, detail: point.coverage)
-                }
-            },
+            points: Self.changePoints(points),
             valueFormatter: kind.change
         )
         return VStack(alignment: .leading, spacing: NeoGymTheme.spacingXXS) {
@@ -160,8 +156,16 @@ struct BodyMetricTrendCard: View {
                 series: [series], maxRenderedPoints: .max, showsLegend: false,
                 emptyMessage: "No comparable weeks in this period.",
                 accessibilityLabel: "\(kind.title) weekly change in \(kind == .weight ? "kilograms" : "percentage points")",
-                localDatePlot: LocalDatePlot(days: range, height: 106, units: [.left: kind.changeUnit], showsZero: true)
+                localDatePlot: LocalDatePlot(days: range, height: 106, units: [.left: kind.changeUnit], zeroAxis: .left)
             )
+        }
+    }
+
+    static func changePoints(_ changes: [BodyWeeklyChangePoint]) -> [TimeSeriesChartDataPoint] {
+        changes.compactMap { point in
+            DateOnly.parse(point.day).map {
+                TimeSeriesChartDataPoint(id: point.day, date: $0, value: point.value, segment: point.segment, detail: point.coverage)
+            }
         }
     }
 

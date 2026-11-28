@@ -5,11 +5,11 @@ import XCTest
 final class WeightNetComparisonTests: XCTestCase {
     private let today = "2026-03-12"
 
-    private func fixture(partialDay: String = "2026-03-12", firstNetDay: String = "2026-02-11") throws -> WeightNetComparison {
+    private func fixture(partialDay: String = "2026-03-12", firstNetDay: String = "2026-02-11") throws -> WeightNetTrend {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "America/Los_Angeles"))
         let measurements: [(String, Double)] = [
-            ("2026-01-28", 80), ("2026-02-10", 82), ("2026-02-28", 80), ("2026-03-01", 80),
+            ("2026-01-28", 84), ("2026-02-05", 80), ("2026-02-10", 82), ("2026-02-28", 80), ("2026-03-01", 80),
             ("2026-03-02", 80), ("2026-03-06", 80), ("2026-03-07", 80), ("2026-03-08", 80),
             ("2026-03-10", 80), ("2026-03-11", 82), (today, 105)
         ]
@@ -36,60 +36,35 @@ final class WeightNetComparisonTests: XCTestCase {
             dailyEnergyEntries: energy.map { DailyEnergy(id: $0.0, energyOn: $0.0, activeKcal: $0.1) },
             calendar: calendar
         )
-        let lastNetDay = IntakeGrouping.addLocalDateDays(partialDay, days: -1, calendar: calendar)
-        return WeightNetComparison(
-            today: today, measurements: points,
-            calories: CalorieTrend(history: history, today: partialDay, visibleFrom: firstNetDay, calendar: calendar),
-            completeNetRange: firstNetDay...lastNetDay, calendar: calendar
+        let calories = CalorieTrend(history: history, today: partialDay, visibleFrom: firstNetDay, calendar: calendar)
+        return WeightNetTrend(
+            today: today, dayCount: 30, measurements: points, netAverage: calories.netAverage, calendar: calendar
         )
     }
 
-    func testOneThirtyDateLocalDomainPreservesZerosWindowCoverageAndGapsIndependently() throws {
-        let comparison = try fixture()
-        XCTAssertEqual(comparison.days.count, 30)
-        XCTAssertEqual(comparison.days.first, "2026-02-10")
-        XCTAssertEqual(comparison.days.last, "2026-03-11")
-        XCTAssertEqual(Array(comparison.days.suffix(5)), (7...11).map { String(format: "2026-03-%02d", $0) })
-        let first = comparison.inspect("2026-02-10")
-        XCTAssertEqual(first.weight?.value, 2)
-        XCTAssertEqual(first.weight?.currentCount, 1)
-        XCTAssertEqual(first.weight?.priorCount, 1)
-        XCTAssertNil(first.net)
-        XCTAssertTrue(first.netOutsideHistory)
-        let next = try XCTUnwrap(comparison.inspect("2026-02-11").net)
-        XCTAssertEqual(next.value, 100 / 3, accuracy: 0.00001)
-        XCTAssertEqual(next.dates, 3)
-        let sunday = comparison.inspect("2026-03-08")
-        XCTAssertEqual(sunday.weight?.value, 0)
-        XCTAssertEqual(sunday.weight?.currentCount, 4)
-        XCTAssertEqual(sunday.weight?.priorCount, 2)
-        XCTAssertEqual(sunday.net?.value, 0)
-        XCTAssertEqual(sunday.net?.dates, 3)
-        let gap = comparison.inspect("2026-03-09")
-        XCTAssertNil(gap.weight)
-        XCTAssertNil(gap.net)
-        XCTAssertFalse(gap.netOutsideHistory)
-        let tuesday = comparison.inspect("2026-03-10")
-        XCTAssertNotEqual(tuesday.weight?.segment, sunday.weight?.segment)
-        XCTAssertNil(tuesday.net)
-        let latest = comparison.inspect("2026-03-11")
-        XCTAssertEqual(try XCTUnwrap(latest.weight?.value), 0.4, accuracy: 0.00001)
-        XCTAssertEqual(latest.weight?.segment, tuesday.weight?.segment)
-        XCTAssertEqual(latest.net?.value, -50)
-        XCTAssertEqual(latest.net?.dates, 4)
-        XCTAssertNotEqual(latest.net?.segment, sunday.net?.segment)
-        XCTAssertNil(comparison.inspect(today).weight)
-        XCTAssertNil(comparison.inspect(today).net)
+    func testPlotsWeeklyWeightChangeAndNetAverageAcrossDST() throws {
+        let trend = try fixture()
+        XCTAssertEqual(trend.days, "2026-02-10"..."2026-03-11")
+        let first = try XCTUnwrap(trend.weight.first)
+        XCTAssertEqual(first.day, "2026-02-10")
+        XCTAssertEqual(first.value, -3)
+        XCTAssertEqual(first.currentCount, 2)
+        XCTAssertEqual(first.priorCount, 1)
+        XCTAssertFalse(trend.weight.contains { $0.day == "2026-02-28" })
+        XCTAssertEqual(trend.weight.first { $0.day == "2026-03-08" }?.value, 0)
+        XCTAssertEqual(try XCTUnwrap(trend.weight.last?.value), 0.4, accuracy: 0.00001)
+        XCTAssertEqual(trend.net.first?.day, "2026-02-11")
+        XCTAssertEqual(try XCTUnwrap(trend.net.first?.value), 100 / 3, accuracy: 0.00001)
+        XCTAssertEqual(trend.net.first { $0.day == "2026-03-08" }?.value, 0)
+        XCTAssertEqual(trend.net.last?.value, -50)
+        XCTAssertFalse(trend.net.contains { $0.day == "2026-03-09" || $0.day == "2026-03-10" })
+        XCTAssertFalse(trend.weight.contains { $0.day == today })
+        XCTAssertFalse(trend.net.contains { $0.day == today })
     }
 
-    func testOlderLoadedBoundsDoNotUseLatestNetPointAsTheCutoffOrHideWeight() throws {
-        let comparison = try fixture(partialDay: "2026-03-10", firstNetDay: "2026-02-09")
-        XCTAssertEqual(comparison.netRange, "2026-02-10"..."2026-03-09")
-        XCTAssertEqual(comparison.net.last?.day, "2026-03-08")
-        XCTAssertFalse(comparison.inspect("2026-03-09").netOutsideHistory)
-        let latest = comparison.inspect("2026-03-11")
-        XCTAssertTrue(latest.netOutsideHistory)
-        XCTAssertNil(latest.net)
-        XCTAssertEqual(try XCTUnwrap(latest.weight?.value), 0.4, accuracy: 0.00001)
+    func testSavedNetDoesNotExtendToItsThenPartialDate() throws {
+        let trend = try fixture(partialDay: "2026-03-08")
+        XCTAssertEqual(trend.net.last?.day, "2026-03-07")
+        XCTAssertEqual(trend.weight.last?.day, "2026-03-11")
     }
 }

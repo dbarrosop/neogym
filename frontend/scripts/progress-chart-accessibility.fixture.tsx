@@ -80,7 +80,7 @@ const { ResponsiveContainer } = await import("recharts");
 const { Route: Muscles } = await import("@/routes/_authed/progress/muscles");
 const { Route: Strength } = await import("@/routes/_authed/progress/strength");
 const { Route: Overview } = await import("@/routes/_authed/progress/overview");
-const { formatChartDate, metricFormat } = await import("@/lib/metric-format");
+const { formatChartDate, formatDateRange, metricFormat } = await import("@/lib/metric-format");
 const { weekStartOf, weeklyVolumeLabel } = await import("@/lib/strength-progress");
 const { chartWindow } = await import("@/lib/rolling-average");
 const { calorieHistoryQueryKey } = await import("@/lib/hooks/use-calorie-history");
@@ -316,11 +316,13 @@ try {
   // 8 weeks, Body's measurement list, Energy's 30-day calorie history);
   // Body and Energy are re-seeded here so the expectations below stay local.
   const overviewRange = chartWindow(30, today);
+  const prior = addLocalDateDays(today, -10);
   client.setQueryData(bodyMeasurementsQueryKey("test-user"), {
     bodyMeasurements: [
       { id: "body-3", measuredOn: today, weightKg: 80.9, bodyFatPct: 17.5 },
       { id: "body-2", measuredOn: middle, weightKg: 81.7, bodyFatPct: 18.2 },
       { id: "body-1", measuredOn: start, weightKg: 82.4, bodyFatPct: null },
+      { id: "body-prior", measuredOn: prior, weightKg: 80, bodyFatPct: null },
     ],
   });
   client.setQueryData(calorieHistoryQueryKey(overviewRange.fetchFrom, today, "test-user"), {
@@ -356,8 +358,9 @@ try {
   const net = metricFormat.netKcal;
   await checkChart(Overview, [
     weeklyVolumeSummary(),
-    `Weight and body fat 7-day averages, ${chartDate(start)} to ${chartDate(today)}. Weight: lowest ${metricFormat.weightAverage(Math.min(...weights))}, highest ${metricFormat.weightAverage(Math.max(...weights))}, latest ${metricFormat.weightAverage(weights[2] ?? 0)} on ${chartDate(today)}. Body fat: lowest ${metricFormat.bodyFat(bodyFat[1] ?? 0)}, highest 18.2 %, latest ${metricFormat.bodyFat(bodyFat[1] ?? 0)} on ${chartDate(today)}. Weight on the left axis, Body fat ${bothAxes}`,
+    `Weight and body fat 7-day averages, ${chartDate(prior)} to ${chartDate(today)}. Weight: lowest ${metricFormat.weightAverage(80)}, highest ${metricFormat.weightAverage(Math.max(...weights))}, latest ${metricFormat.weightAverage(weights[2] ?? 0)} on ${chartDate(today)}. Body fat: lowest ${metricFormat.bodyFat(bodyFat[1] ?? 0)}, highest 18.2 %, latest ${metricFormat.bodyFat(bodyFat[1] ?? 0)} on ${chartDate(today)}. Weight on the left axis, Body fat ${bothAxes} No readings ${formatDateRange(addLocalDateDays(prior, 1), addLocalDateDays(start, -1))}; the lines join across the gap.`,
     `Net calories, daily and 7-day average, ${chartDate(start)} to ${chartDate(middle)}. Daily: lowest ${net(-150)}, highest ${net(250)}, average ${net(50)}, latest ${net(250)} on ${chartDate(middle)}. 7-day avg: lowest ${net(-150)}, highest ${net(50)}, latest ${net(50)} on ${chartDate(middle)}.`,
+    `Weekly weight change and logged Net 7-day average, ${chartDate(start)} to ${chartDate(middle)}. Weight change: lowest ${metricFormat.weightChange((weights[1] ?? 0) - 80)}, highest ${metricFormat.weightChange(2.4)}, average ${metricFormat.weightChange((2.4 + (weights[1] ?? 0) - 80) / 2)}, latest ${metricFormat.weightChange((weights[1] ?? 0) - 80)} on ${chartDate(middle)}. Logged Net: lowest ${net(-150)}, highest ${net(50)}, latest ${net(50)} on ${chartDate(middle)}. Weight change on the left axis (kg): latest seven days versus the preceding seven. Logged Net on the right axis (kcal), with a dashed zero line.`,
   ]);
   assert(container.textContent?.includes(coverage));
   assert(container.textContent?.includes("Consumed 2,250 · burned 2,200 per day"));

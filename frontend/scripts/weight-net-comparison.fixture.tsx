@@ -5,6 +5,7 @@ import { type DocumentNode, getOperationAST } from "graphql";
 import { Window } from "happy-dom";
 import { act, type ReactNode } from "react";
 import type { TrendChartProps } from "@/components/charts/trend-chart";
+import { buildTrendChartModel } from "@/components/charts/trend-chart-model";
 
 const window = new Window({ url: "http://localhost" }) as unknown as typeof globalThis.window;
 Object.assign(globalThis, {
@@ -39,14 +40,21 @@ mock.module("@tanstack/react-router", () => ({
   Link: ({ to, children }: { to: string; children: ReactNode }) => <a href={to}>{children}</a>,
 }));
 mock.module("@/components/charts/trend-chart", () => ({
-  TrendChart: ({ domain, inspectionDate, zeroLine }: TrendChartProps) => (
-    <div
-      data-from={domain?.start}
-      data-through={domain?.end}
-      data-cursor={inspectionDate}
-      data-zero={zeroLine}
-    />
-  ),
+  TrendChart: (props: TrendChartProps) => {
+    const model = buildTrendChartModel(props);
+    return (
+      <div
+        role="img"
+        aria-label={props.title}
+        data-from={props.domain?.start}
+        data-through={props.domain?.end}
+        data-zero={props.zeroLine}
+        data-aligned={String(model.startAligned)}
+        data-axes={JSON.stringify(model.axes)}
+        data-series={JSON.stringify(props.series)}
+      />
+    );
+  },
 }));
 mock.module("@/lib/graphql", () => ({
   gqlRequest: (document: DocumentNode, variables: unknown) => {
@@ -120,11 +128,8 @@ function section(title: string) {
   assert(match, `Missing section: ${title}`);
   return match;
 }
-function status(date: string) {
-  const element = container.querySelector('[role="status"]');
-  assert(element);
-  assert.equal(element.querySelector("time")?.dateTime, date);
-  return element.textContent ?? "";
+function plot() {
+  return section("Weight change & logged Net").querySelector('[role="img"]');
 }
 function assertLinks() {
   for (const path of ["/progress/body", "/progress/energy"]) {
@@ -134,63 +139,66 @@ function assertLinks() {
 
 try {
   await settle(render);
+  const card = section("Weight change & logged Net");
   assertLinks();
-  assert.equal(button("Compare weight & logged Net").getAttribute("aria-pressed"), "false");
+  assert.deepEqual(
+    [...container.querySelectorAll("h2")].map((node) => node.textContent),
+    ["Body", "Energy", "Weight change & logged Net"],
+  );
+  assert.equal(container.querySelector("[aria-pressed], input[type=range]"), null);
   assert.deepEqual(requests.map(({ operation }) => operation).sort(), [
     "BodyMeasurements",
     "CalorieHistory",
   ]);
-  await settle(() => button("Compare weight & logged Net").click());
-  assert.equal(requests.length, 2, "Switching mode must not remount either query");
-  assertLinks();
-  assert.match(status("2026-03-11"), /Weight: Unavailable/);
-  assert.match(status("2026-03-11"), /\+777 kcal\/day · 1 of 7 dates with food and energy/);
-  await settle(() => button("Previous comparison date").click());
-  assert.match(status("2026-03-10"), /No matched food and energy on this date/);
-  assert.doesNotMatch(status("2026-03-10"), /777/);
-  await settle(() => button("Previous comparison date").click());
-  assert.match(status("2026-03-09"), /No matched food and energy on this date/);
+  const chart = plot();
+  assert(chart, "The chart renders immediately with Net even when Weight fails");
+  assert.equal(chart.getAttribute("data-zero"), "right");
+  assert.match(card.textContent ?? "", /Weight unavailable/);
+  let axes = JSON.parse(chart.getAttribute("data-axes") ?? "null");
+  assert.equal(axes.left, null);
+  assert(axes.right.domain[0] <= 0);
 
   bodyFails = false;
   await settle(() => button("Retry", section("Body")).click());
   assert.equal(requests.at(-1)?.operation, "BodyMeasurements");
   assert.equal(requests.filter(({ operation }) => operation === "CalorieHistory").length, 1);
-  await settle(() => button("Next comparison date").click());
-  await settle(() => button("Next comparison date").click());
-  assert.equal(
-    container.querySelector('[role="status"] p')?.textContent,
-    "Weight: +4.0 kg · Recent: 2 readings · Prior: 1 reading",
-  );
-  assert.equal(
-    container.querySelectorAll(
-      '[data-cursor="2026-03-11"][data-from="2026-02-10"][data-through="2026-03-11"][data-zero="left"]',
-    ).length,
-    2,
-  );
-  // A refetch failure on Energy preserves both panels and retries only Energy.
+  assert.equal(chart.getAttribute("data-from"), "2026-02-10");
+  assert.equal(chart.getAttribute("data-through"), "2026-03-11");
+  assert.equal(chart.getAttribute("data-aligned"), "false");
+  axes = JSON.parse(chart.getAttribute("data-axes") ?? "null");
+  assert(axes.left.labels.at(-1).endsWith(" kg"));
+  assert(axes.right.labels.at(-1).endsWith(" kcal"));
+  assert.equal(axes.left.domain[0], 0, "The weight change axis includes zero");
+  const [weight, net] = JSON.parse(chart.getAttribute("data-series") ?? "null");
+  assert.equal(weight.name, "Weight change");
+  assert.equal(net.rollingAverage, true);
+  assert.equal(weight.points.at(-1).value, 4);
+  assert.equal(weight.points.at(-1).detail, "Recent: 2 readings · Prior: 1 reading");
+  assert.equal(net.points.at(-1).value, 777);
+
+  // A failed background refetch leaves both series visible; only Energy retries.
   const exactKey = calorieHistoryQueryKey("2026-02-05", today, owner);
   caloriesFail = true;
   await settle(() => client.refetchQueries({ queryKey: exactKey }));
   assert.match(section("Energy").textContent ?? "", /Unable to read calories/);
-  assert.match(status("2026-03-11"), /777/);
+  assert.equal(
+    JSON.parse(plot()?.getAttribute("data-series") ?? "null")[1].points.at(-1).value,
+    777,
+  );
   caloriesFail = false;
   await settle(() => button("Retry", section("Energy")).click());
   assert.equal(requests.at(-1)?.operation, "CalorieHistory");
   assert.equal(requests.filter(({ operation }) => operation === "BodyMeasurements").length, 2);
-  assert.equal(section("Energy").querySelector('[role="alert"]'), null);
 
   owner = "account-b";
   await settle(render);
-  assert.equal(button("Compare weight & logged Net").getAttribute("aria-pressed"), "false");
-  await settle(() => button("Compare weight & logged Net").click());
   assertLinks();
-  assert.doesNotMatch(container.textContent ?? "", /777|\+4\.0 kg/);
-  assert.match(status("2026-03-11"), /No comparable weight reading.*No matched food and energy/);
-  assert.match(section("Body").textContent ?? "", /No comparable weight readings in this period/);
-  assert.match(section("Energy").textContent ?? "", /No dates with food and energy in this period/);
+  assert.equal(plot(), null, "The new owner cannot see the previous owner's chart");
+  assert.match(card.textContent ?? "", /No comparable weeks for weight/);
+  assert.match(card.textContent ?? "", /No dates with both food and energy/);
   assert.equal(requests.filter(({ owner }) => owner === "account-b").length, 2);
 } finally {
   await act(async () => root.unmount());
   client.clear();
 }
-process.stdout.write("Overview comparison uses exact dates and independent owner-scoped states.\n");
+process.stdout.write("Overview keeps both detail cards and one owner-scoped dual-axis chart.\n");

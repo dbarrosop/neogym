@@ -98,9 +98,7 @@ struct LocalDatePlot {
     let height: CGFloat
     let units: [TimeSeriesChartAxis: String]
     var alignAveragesOnSharedDay = false
-    var showsZero = false
-    /// A shared date control draws a cursor even on a date with no point.
-    var inspectedDay: Date?
+    var zeroAxis: TimeSeriesChartAxis?
 }
 
 /// One value axis: which side, and its rounded `ChartAxisScale`. Labels are

@@ -18,7 +18,6 @@ struct ProgressOverviewView: View {
 
     @StateObject private var bodyModel: BodyMeasurementsListViewModel
     @StateObject private var calorieModel: NutritionCalorieHistoryViewModel
-    @State private var comparing = false
     @State private var now = AppClock.now()
     @Environment(\.scenePhase) private var scenePhase
 
@@ -50,20 +49,12 @@ struct ProgressOverviewView: View {
                 AreaSectionHeader()
                 musclesCard
                 strengthCard
-                Button { comparing.toggle() } label: {
-                    Label("Compare weight & logged Net", systemImage: comparing ? "checkmark.circle.fill" : "chart.xyaxis.line")
-                }
-                .buttonStyle(NeoGymSecondaryButtonStyle())
-                .accessibilityAddTraits(comparing ? .isSelected : [])
-                if comparing {
-                    ProgressWeightNetComparison(
-                        bodyModel: bodyModel, calorieModel: calorieModel, today: DateOnly.formatLocalISO(now),
-                        retryCalories: { await loadCalories(useCache: false) }, onSeeAll: onSeeAll
-                    )
-                } else {
-                    bodyCard
-                    energyCard
-                }
+                bodyCard
+                energyCard
+                ProgressWeightNetCard(
+                    bodyModel: bodyModel, calorieModel: calorieModel,
+                    today: DateOnly.formatLocalISO(now), dayCount: Self.windowDays
+                )
             }
             .frame(maxWidth: NeoGymTheme.contentMaxWidth)
             .padding(.horizontal, NeoGymTheme.screenHorizontalPadding)
@@ -361,10 +352,10 @@ struct ProgressOverviewView: View {
     }
 }
 
-/// A Progress › Overview card: the section title with "See all", then content.
+/// A Progress › Overview card: a title, an optional section link, then content.
 struct OverviewCard<Content: View>: View {
     let title: String
-    let onSeeAll: () -> Void
+    var onSeeAll: (() -> Void)?
     @ViewBuilder let content: Content
 
     var body: some View {
@@ -375,23 +366,25 @@ struct OverviewCard<Content: View>: View {
                     .foregroundStyle(NeoGymTheme.text)
                     .accessibilityAddTraits(.isHeader)
                 Spacer()
-                Button(action: onSeeAll) {
-                    HStack(spacing: 2) {
-                        Text("See all")
-                        Image(systemName: "chevron.right")
-                            .font(.footnote.weight(.semibold))
+                if let onSeeAll {
+                    Button(action: onSeeAll) {
+                        HStack(spacing: 2) {
+                            Text("See all")
+                            Image(systemName: "chevron.right")
+                                .font(.footnote.weight(.semibold))
+                        }
+                        .frame(minHeight: NeoGymTheme.minimumTapTarget)
+                        .contentShape(Rectangle())
                     }
-                    .frame(minHeight: NeoGymTheme.minimumTapTarget)
-                    .contentShape(Rectangle())
+                    .buttonStyle(.plain)
+                    .foregroundStyle(NeoGymTheme.accentText)
+                    .accessibilityLabel("See all \(title.lowercased())")
                 }
-                .buttonStyle(.plain)
-                .foregroundStyle(NeoGymTheme.accentText)
-                .accessibilityLabel("See all \(title.lowercased())")
             }
             content
         }
         .padding(.horizontal, NeoGymTheme.spacingMD)
-        .padding(.top, NeoGymTheme.spacingXXS)
+        .padding(.top, onSeeAll == nil ? NeoGymTheme.spacingMD : NeoGymTheme.spacingXXS)
         .padding(.bottom, NeoGymTheme.spacingMD)
         .frame(maxWidth: .infinity, alignment: .leading)
         .cardSurface()

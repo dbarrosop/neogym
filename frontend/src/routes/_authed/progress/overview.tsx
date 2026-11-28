@@ -10,9 +10,8 @@ export const Route = createFileRoute("/_authed/progress/overview")({
 });
 
 /**
- * The Progress landing: one card per section with "See all". Muscles and
- * Strength share their sections' default 8-week queries; Body and Energy
- * cover the last 30 days.
+ * One card per section with "See all", plus a shared Weight & logged Net
+ * trend using the same Body and Energy reads.
  */
 function ProgressOverviewRoute() {
   return (

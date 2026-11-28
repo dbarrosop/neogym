@@ -201,11 +201,12 @@ shows the tile once below the sessions. The retained frames also predate the
 14-day Today Body window, the **Energy updated** label, and the recorded-date
 labels on Progress Overview and Energy.
 
-In **Progress › Overview**, turn on **Compare weight & logged Net** below
-Strength for two plots over the same 30 dates through yesterday. Use the slider
-or date arrows to read both metrics for one day, including unlogged days.
-**See all body** and **See all energy** still open their own sections. This
-comparison is not a prediction and is not shown in the retained screenshots.
+In **Progress › Overview**, scroll past Energy to **Weight change & logged Net**.
+The card is always visible and shows one 30-day chart through yesterday, with
+weekly weight change (left, kg) and seven-day average logged Net (right, kcal).
+Weight change compares the latest seven-day average with the prior seven days.
+Body and Energy keep their own summaries and **See all** links. This card is
+not shown in the retained screenshots.
 
 ### Demo progress photos
 

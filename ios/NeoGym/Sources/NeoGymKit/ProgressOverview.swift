@@ -134,8 +134,6 @@ public struct CalorieTrend: Sendable, Equatable {
     /// Past dates with food logged and energy recorded, oldest first.
     public let net: [Point]
     public let netAverage: [Point]
-    /// Qualifying dates behind each plotted Net average, including warm-up dates.
-    public let netDateCounts: [String: Int]
     public let latestNetWindow: NetWindow?
 
     public var latestConsumedAverage: Double? { consumedAverage.last?.value }
@@ -159,15 +157,10 @@ public struct CalorieTrend: Sendable, Equatable {
         consumedToday = showsPartial ? partial.flatMap { visible($0) ? $0 : nil } : nil
         net = fullNet.filter(visible)
         consumedAverage = Self.rolling(fullConsumed, calendar: calendar).filter(visible)
-        let netWindows = fullNet.filter(visible).map { point in
-            (point, Self.window(fullNet, endingOn: point.day, calendar: calendar))
-        }
-        netDateCounts = Dictionary(uniqueKeysWithValues: netWindows.map { ($0.0.day, $0.1.count) })
-        netAverage = netWindows.map { point, window in
-            Point(day: point.day, date: point.date, value: window.reduce(0) { $0 + $1.value } / Double(window.count))
-        }
+        netAverage = Self.rolling(fullNet, calendar: calendar).filter(visible)
 
-        if let last = netAverage.last, let (_, matched) = netWindows.last {
+        if let last = netAverage.last {
+            let matched = Self.window(fullNet, endingOn: last.day, calendar: calendar)
             let intake = matched.compactMap { consumedByDay[$0.day] }.reduce(0, +) / Double(matched.count)
             latestNetWindow = NetWindow(
                 end: last.day, days: matched.count, consumed: intake, burned: intake - last.value, net: last.value

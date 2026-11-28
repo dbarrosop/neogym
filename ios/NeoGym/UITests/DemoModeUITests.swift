@@ -51,62 +51,22 @@ final class DemoModeUITests: XCTestCase {
         attachScreenshot("Calories — logged Net coverage")
     }
 
-    func testOverviewComparisonInspectsExactDatesAndKeepsDetailActions() {
+    func testOverviewShowsOneWeightAndNetChartWithBothDetailActions() {
         launch(screen: "progress/overview", reset: false)
-        let now = Date()
 
-        let toggle = app.buttons["Compare weight & logged Net"]
-        revealComparisonElement(toggle)
+        revealOverviewElement(app.buttons["See all body"])
+        revealOverviewElement(app.buttons["See all energy"])
+        let chart = bodyPlot("Weekly weight change and logged Net 7-day average")
+        revealOverviewElement(chart)
+        XCTAssertTrue(app.staticTexts["Weight change & logged Net"].exists)
+        XCTAssertTrue((chart.value as? String)?.contains("Left axis: kg") == true)
+        XCTAssertTrue((chart.value as? String)?.contains("Right axis: kcal") == true)
+        XCTAssertFalse(app.buttons["Compare weight & logged Net"].exists)
         XCTAssertFalse(app.sliders["Comparison date"].exists)
-        toggle.tap()
-
-        let date = app.staticTexts["comparison-selected-date"]
-        let previous = app.buttons["Previous comparison date"]
-        let next = app.buttons["Next comparison date"]
-        revealComparisonElement(previous)
-        XCTAssertEqual(date.label, comparisonDateLabel(daysAgo: 1, now: now))
-        XCTAssertFalse(next.isEnabled)
-        previous.tap()
-        XCTAssertEqual(date.label, comparisonDateLabel(daysAgo: 2, now: now))
-        next.tap()
-        XCTAssertEqual(date.label, comparisonDateLabel(daysAgo: 1, now: now))
-
-        let slider = app.sliders["Comparison date"]
-        slider.adjust(toNormalizedSliderPosition: 0)
-        let net = app.staticTexts["comparison-selected-net"]
-        XCTAssertTrue(net.label.contains("Outside loaded Net history"))
-        XCTAssertEqual(date.label, comparisonDateLabel(daysAgo: 30, now: now))
-        XCTAssertFalse(previous.isEnabled)
-        XCTAssertTrue((slider.value as? String)?.contains("Logged Net: Outside loaded Net history.") == true)
-        attachScreenshot("Overview comparison — exact date outside the loaded Net history")
-
-        let weightTitle = app.staticTexts["Weight · weekly change (kg)"]
-        revealComparisonElement(weightTitle)
-        let body = app.buttons["See all body"]
-        XCTAssertTrue(body.exists)
-        let weightPlot = bodyPlot("Weight weekly change in kilograms")
-        revealComparisonElement(weightPlot)
-        XCTAssertTrue((weightPlot.value as? String)?.contains("kg") == true)
-        let calorieTitle = app.staticTexts["Logged Net · 7-day avg (kcal/day)"]
-        revealComparisonElement(calorieTitle)
-        let energy = app.buttons["See all energy"]
-        let netPlot = bodyPlot("Logged Net 7-day average in kilocalories per day")
-        revealComparisonElement(netPlot)
-        XCTAssertTrue((netPlot.value as? String)?.contains("kcal/day") == true)
-        attachScreenshot("Overview comparison — separate units and Energy link")
-        XCTAssertTrue(energy.isHittable)
-        energy.tap()
-        XCTAssertTrue(app.navigationBars.buttons["Log energy"].waitForExistence(timeout: 10))
+        attachScreenshot("Overview — dual-axis Weight change & logged Net chart")
     }
 
-    private func comparisonDateLabel(daysAgo: Int, now: Date) -> String? {
-        let calendar = Calendar.current
-        let formatter = DateFormatter()
-        formatter.setLocalizedDateFormatFromTemplate("EEE d MMM yyyy")
-        return calendar.date(byAdding: .day, value: -daysAgo, to: now).map(formatter.string(from:))
-    }
-
-    private func revealComparisonElement(_ element: XCUIElement) {
+    private func revealOverviewElement(_ element: XCUIElement) {
         for _ in 0..<10 where !element.isHittable { scrollSummaryPage() }
         XCTAssertTrue(element.isHittable)
     }

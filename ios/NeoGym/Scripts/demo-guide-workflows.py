@@ -958,24 +958,17 @@ def energy_crud(guide):
 
 def progress_charts(guide):
     guide.launch("progress/overview")
-    guide.step("Inspect every overview card and use its See all shortcut")
+    guide.step("Inspect the Overview cards and open Energy from its See all link")
     guide.position("Strength", anchor=guide.element("Muscles", kind="text"))
     guide.shot("30-overview-strength", "Progress Overview: weekly strength summary")
     guide.position("Body")
     guide.shot("30-overview-body", "Progress Overview: body averages and chart")
     guide.position("Energy", anchor=guide.element("Body", kind="text"))
     guide.shot("30-overview-energy", "Progress Overview: energy and calorie balance summary")
-    guide.step("Inspect one date in the optional weight and logged Net comparison")
-    compare = "Compare weight & logged Net"
-    guide.reveal(compare, direction="down")
-    guide.tap(compare)
-    guide.reveal("Previous comparison date")
-    guide.expect("comparison-selected-date")
-    latest = guide.query("comparison-selected-date", kind="text")[0]["label"]
-    guide.tap("Previous comparison date")
-    guide.require("Earlier selection changes the shared comparison date",
-                  guide.query("comparison-selected-date", kind="text")[0]["label"] != latest)
-    guide.reveal("See all body")
+    guide.step("View the always-visible Weight change & logged Net card")
+    guide.reveal("Weight change & logged Net", kind="text")
+    guide.reveal("Weekly weight change and logged Net 7-day average", kind="any")
+    guide.reveal("See all body", direction="down")
     guide.reveal("See all energy")
     guide.tap("See all energy")
     guide.expect("Log energy", kind="button")

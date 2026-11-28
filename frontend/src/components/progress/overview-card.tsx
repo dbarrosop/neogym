@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { type ReactNode, useId } from "react";
 import { ErrorState, SkeletonState } from "@/components/patterns/query-states";
 import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 
 /** Body and Energy cover the same 30 days as their sections' default charts. */
 export const OVERVIEW_WINDOW_DAYS = 30;
@@ -12,32 +13,36 @@ type SectionPath =
   | "/progress/body"
   | "/progress/energy";
 
-/** A Progress › Overview card: the section title with "See all", then its summary. */
+/** A Progress › Overview card: a title, an optional section link, then content. */
 export function OverviewCard({
   title,
   to,
+  className,
   children,
 }: {
   title: string;
-  to: SectionPath;
+  to?: SectionPath;
+  className?: string;
   children: ReactNode;
 }) {
   const id = useId();
   return (
     <section
       aria-labelledby={id}
-      className="flex min-w-0 flex-col gap-3 rounded-xl border bg-card p-5"
+      className={cn("flex min-w-0 flex-col gap-3 rounded-xl border bg-card p-5", className)}
     >
       <div className="flex items-center justify-between gap-3">
         <h2 id={id} className="text-[15px] font-semibold">
           {title}
         </h2>
-        <Link
-          to={to}
-          className="-my-2 inline-flex min-h-11 items-center text-sm font-medium text-link underline-offset-4 hover:underline"
-        >
-          See all<span className="sr-only"> {title.toLowerCase()}</span>
-        </Link>
+        {to ? (
+          <Link
+            to={to}
+            className="-my-2 inline-flex min-h-11 items-center text-sm font-medium text-link underline-offset-4 hover:underline"
+          >
+            See all<span className="sr-only"> {title.toLowerCase()}</span>
+          </Link>
+        ) : null}
       </div>
       {children}
     </section>

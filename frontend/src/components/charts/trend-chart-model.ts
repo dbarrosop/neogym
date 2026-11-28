@@ -82,6 +82,8 @@ export interface TrendChartModelOptions {
   xScale?: "time" | "index";
   xTicks?: "first-middle-last" | "first-last" | "none";
   axes?: { left?: TrendChartAxisOptions; right?: TrendChartAxisOptions };
+  /** Keep both value scales independent instead of aligning their starts. */
+  alignAxes?: boolean;
   /** Align the averages only on their earliest shared date, not their separate starts. */
   sharedAverageAlignment?: { minimumStep: number };
   /** Replaces the generated spoken summary. */
@@ -259,7 +261,7 @@ function buildAxes(
   const shared = options.sharedAverageAlignment;
   const anchor = shared ? sharedAverageAnchors(options.series, split) : null;
   const aligned =
-    !shared || anchor
+    options.alignAxes !== false && (!shared || anchor)
       ? startAlignedAxisScales(left, right, anchor?.values, shared?.minimumStep)
       : null;
   if (aligned) {

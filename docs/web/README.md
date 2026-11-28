@@ -90,7 +90,8 @@ layout; the published catalog does not show Weekly change.
 The retained Today frames show the old card order and per-exercise set rows in
 Training. They predate the 14-day Body window and the **Energy updated** label.
 The retained Progress Overview and Energy frames also predate the recorded-date
-labels and do not show the optional comparison.
+labels. The permanent **Weight change & logged Net** card is below Energy in the
+current app; it is not shown in the retained frames.
 
 A section-root screenshot is a visible-viewport overview, not proof of every
 control or everything below the fold. Recorded checks prove only their stated
