@@ -45,7 +45,9 @@ struct ProgressOverviewView: View {
 
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: NeoGymTheme.spacingSM) {
+            // Five cards only. Keep their accessibility elements available when a tall
+            // card's heading has scrolled behind the navigation bar.
+            VStack(alignment: .leading, spacing: NeoGymTheme.spacingSM) {
                 AreaSectionHeader()
                 musclesCard
                 strengthCard

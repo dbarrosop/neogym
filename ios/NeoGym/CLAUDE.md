@@ -874,8 +874,11 @@ section records how the iPhone app implements it.
   to plot weekly weight change (kg, left; the 7-day average minus the previous
   7-day average) and 7-day average logged Net (kcal, right) on one calendar ending
   yesterday. Net has its own scale and zero line. An older saved range still excludes its then-partial Net date.
-  The separate Body and Energy summaries retain their section links. Non-empty
-  custom chart plots collapse decorative drawing, axes, markers, and callouts
+  The separate Body and Energy summaries retain their section links. At accessibility
+  text sizes, local-date plots place the dates below the full chart and grow the
+  plot to make room for value ticks; interactive legend items stack vertically.
+  Non-empty custom chart plots collapse
+  decorative drawing, axes, markers, and callouts
   into one VoiceOver element with a domain label plus the NeoGymKit
   `ChartAccessibilitySummary` of the visible series: the complete-period date
   range, then lowest, highest, average and latest per series (no average for

@@ -18,7 +18,9 @@ struct TimeSeriesChartView: View {
     var accessibilityValue: String?
     var localDatePlot: LocalDatePlot?
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ScaledMetric(relativeTo: .caption2) private var dateAxisWidth = 54.0
+    @ScaledMetric(relativeTo: .caption2) private var scaledPlotInset = 10.0
     @State private var selectedPointID: String?
     @State private var visibilityState = ChartSeriesVisibilityState()
 
@@ -67,8 +69,13 @@ struct TimeSeriesChartView: View {
 
     @ViewBuilder
     private var accessiblePlot: some View {
-        let plot = GeometryReader { proxy in chartBody(size: proxy.size) }
-            .frame(height: localDatePlot?.height)
+        let plot = VStack(spacing: 4) {
+            GeometryReader { proxy in chartBody(size: proxy.size) }
+                .frame(height: localDatePlot.map { $0.height + 3 * (verticalPlotInset - Self.plotInset) })
+            if usesExpandedDateLabels, let days = localDatePlot?.days {
+                expandedDateLabels(days)
+            }
+        }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(accessibilityLabel))
         if localDatePlot != nil {
@@ -86,12 +93,13 @@ struct TimeSeriesChartView: View {
         let axisWidth = localDatePlot == nil ? 42 : min(dateAxisWidth, size.width * 0.27)
         let leftAxisWidth = showsAxes && leftAxis != nil ? axisWidth : 0
         let rightAxisWidth = showsAxes && rightAxis != nil ? axisWidth : 0
-        let xAxisHeight: CGFloat = showsAxes ? 24 : 0
+        let showsInlineDates = showsAxes && !usesExpandedDateLabels
+        let xAxisHeight: CGFloat = showsInlineDates ? 24 : 0
         let axisSpacing: CGFloat = showsAxes ? 8 : 0
         let axisCount = [leftAxis, rightAxis].compactMap { $0 }.count
         let horizontalAxisSpacing = axisSpacing * CGFloat(axisCount)
         let plotWidth = max(size.width - leftAxisWidth - rightAxisWidth - horizontalAxisSpacing, 1)
-        let plotHeight = max(size.height - xAxisHeight - (localDatePlot != nil && showsAxes ? 4 : 0), 1)
+        let plotHeight = max(size.height - xAxisHeight - (localDatePlot != nil && showsInlineDates ? 4 : 0), 1)
 
         return HStack(alignment: .top, spacing: axisSpacing) {
             if showsAxes, let leftAxis {
@@ -105,7 +113,7 @@ struct TimeSeriesChartView: View {
                     zeroScale: localDatePlot?.zeroAxis == .right ? rightAxis?.scale : leftAxis?.scale
                 )
                     .frame(width: plotWidth, height: plotHeight)
-                if showsAxes {
+                if showsInlineDates {
                     xAxisLabels
                         .frame(width: plotWidth, height: xAxisHeight)
                 }
@@ -122,21 +130,30 @@ struct TimeSeriesChartView: View {
     /// values (and their grid lines) are not clipped.
     private static let plotInset: CGFloat = 10
 
+    private var usesExpandedDateLabels: Bool {
+        showsAxes && localDatePlot != nil && dynamicTypeSize.isAccessibilitySize
+    }
+
+    /// Give large tick labels room above/below their grid lines and grow the plot with the font.
+    private var verticalPlotInset: CGFloat {
+        usesExpandedDateLabels ? max(Self.plotInset, scaledPlotInset) : Self.plotInset
+    }
+
     /// No chart border: one separator-colour grid line per axis label
     /// (bottom, middle, top).
     private func chartGrid(size: CGSize) -> some View {
         Path { path in
-            let inset = Self.plotInset
-            for y in [inset, size.height / 2, size.height - inset] {
-                path.move(to: CGPoint(x: 0, y: y))
-                path.addLine(to: CGPoint(x: size.width, y: y))
+            let inset = verticalPlotInset
+            for position in [inset, size.height / 2, size.height - inset] {
+                path.move(to: CGPoint(x: 0, y: position))
+                path.addLine(to: CGPoint(x: size.width, y: position))
             }
         }
         .stroke(NeoGymTheme.separator, lineWidth: NeoGymTheme.hairline)
     }
 
     private func zeroLine(scale: ChartAxisScale, size: CGSize) -> some View {
-        let zeroY = Self.plotInset + CGFloat(1 + scale.min / (scale.max - scale.min)) * (size.height - 2 * Self.plotInset)
+        let zeroY = verticalPlotInset + CGFloat(1 + scale.min / (scale.max - scale.min)) * (size.height - 2 * verticalPlotInset)
         return Path { path in
             path.move(to: CGPoint(x: 0, y: zeroY))
             path.addLine(to: CGPoint(x: size.width, y: zeroY))
@@ -337,14 +354,14 @@ struct TimeSeriesChartView: View {
         let verticalSpan = max(scale.max - scale.min, 0.000_001)
         let inset = Self.plotInset
         let width = max(size.width - inset * 2, 1)
-        let height = max(size.height - inset * 2, 1)
+        let height = max(size.height - verticalPlotInset * 2, 1)
 
         return points.map { point in
             let coordinate = xCoordinate(point.date)
             let fraction = dateDomain != nil && minX == maxX ? 0.5 : (coordinate - minX) / horizontalSpan
             let xPosition = inset + CGFloat(fraction) * width
             let yRatio = (point.value - scale.min) / verticalSpan
-            let yPosition = inset + CGFloat(1 - yRatio) * height
+            let yPosition = verticalPlotInset + CGFloat(1 - yRatio) * height
             return CGPoint(x: xPosition, y: yPosition)
         }
     }
@@ -372,20 +389,20 @@ struct TimeSeriesChartView: View {
     private func yAxisLabels(for axis: ChartAxisDescriptor) -> some View {
         // Each label is centred on its grid line (see `chartGrid`).
         GeometryReader { proxy in
-            let inset = Self.plotInset
+            let inset = verticalPlotInset
             let rows: [(Double, CGFloat)] = [
                 (axis.scale.max, inset),
                 (axis.scale.mid, proxy.size.height / 2),
                 (axis.scale.min, proxy.size.height - inset)
             ]
-            ForEach(rows, id: \.1) { value, y in
+            ForEach(rows, id: \.1) { value, position in
                 let label = axis.scale.label(value, distinguishesTicks: localDatePlot != nil)
                 let unit = localDatePlot?.units[axis.axis]
                 Text(value == axis.scale.max && unit != nil ? "\(label) \(unit ?? "")" : label)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+                    .minimumScaleFactor(usesExpandedDateLabels ? 0.55 : 0.8)
                     .frame(width: proxy.size.width, alignment: axis.axis == .left ? .trailing : .leading)
-                    .position(x: proxy.size.width / 2, y: y)
+                    .position(x: proxy.size.width / 2, y: position)
             }
         }
         .font(.caption2.monospacedDigit())
@@ -395,17 +412,38 @@ struct TimeSeriesChartView: View {
     @ViewBuilder
     private var xAxisLabels: some View {
         if let days = localDatePlot?.days {
-            HStack {
-                if days.lowerBound == days.upperBound { Spacer() }
-                Text(dateLabel(days.lowerBound))
-                Spacer(minLength: 4)
-                if days.lowerBound != days.upperBound { Text(dateLabel(days.upperBound)) }
-            }
-            .padding(.horizontal, Self.plotInset)
-            .font(.caption2)
-            .foregroundStyle(NeoGymTheme.textSecondary)
+            localDateLabels(days)
         } else {
             observationDateLabels
+        }
+    }
+
+    private func localDateLabels(_ days: ClosedRange<Date>, fixedLabels: Bool = false) -> some View {
+        HStack {
+            if days.lowerBound == days.upperBound { Spacer() }
+            Text(dateLabel(days.lowerBound)).fixedSize(horizontal: fixedLabels, vertical: fixedLabels)
+            Spacer(minLength: 4)
+            if days.lowerBound != days.upperBound {
+                Text(dateLabel(days.upperBound)).fixedSize(horizontal: fixedLabels, vertical: fixedLabels)
+            }
+        }
+        .padding(.horizontal, Self.plotInset)
+        .font(.caption2)
+        .foregroundStyle(NeoGymTheme.textSecondary)
+    }
+
+    /// Use the full card width at accessibility sizes; stack dates when even that is too narrow.
+    private func expandedDateLabels(_ days: ClosedRange<Date>) -> some View {
+        ViewThatFits(in: .horizontal) {
+            localDateLabels(days, fixedLabels: true)
+            VStack(spacing: 4) {
+                Text(dateLabel(days.lowerBound))
+                if days.lowerBound != days.upperBound { Text(dateLabel(days.upperBound)) }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity)
+            .font(.caption2)
+            .foregroundStyle(NeoGymTheme.textSecondary)
         }
     }
 
@@ -426,16 +464,24 @@ struct TimeSeriesChartView: View {
     }
 
     private var legend: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 10) {
-                ForEach(candidateSeries) { singleSeries in
-                    legendButton(for: singleSeries)
+        Group {
+            if usesExpandedDateLabels {
+                VStack(alignment: .leading, spacing: 2) { legendItems }
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 10) { legendItems }
+                        .padding(.horizontal, 8)
+                        .padding(.top, 2)
                 }
             }
-            .padding(.horizontal, 8)
-            .padding(.top, 2)
         }
         .accessibilityElement(children: .contain)
+    }
+
+    private var legendItems: some View {
+        ForEach(candidateSeries) { singleSeries in
+            legendButton(for: singleSeries)
+        }
     }
 
     private func legendButton(for singleSeries: TimeSeriesChartSeries) -> some View {
@@ -449,7 +495,7 @@ struct TimeSeriesChartView: View {
                 LegendSwatch(color: singleSeries.color, style: singleSeries.style)
                     .opacity(isEffectivelyVisible ? 1 : 0.35)
                 Text(singleSeries.name)
-                    .lineLimit(1)
+                    .lineLimit(usesExpandedDateLabels ? nil : 1)
             }
             .font(.caption)
             .foregroundColor(isEffectivelyVisible ? NeoGymTheme.textSecondary : NeoGymTheme.textSecondary.opacity(0.55))
