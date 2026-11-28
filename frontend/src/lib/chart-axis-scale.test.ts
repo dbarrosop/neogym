@@ -84,6 +84,15 @@ describe("chart axis scale", () => {
     expect(axisLabel(fractional, 5, enGB)).toBe("5");
   });
 
+  test("rounded quarter-step axes label the actual tick values", () => {
+    const positive = required(roundedAxisScale([0.05, 0.45], { includeZero: true }));
+    const signed = required(roundedAxisScale([-0.25, 0.2], { includeZero: true }));
+    const small = required(roundedAxisScale([0.005, 0.045], { includeZero: true }));
+    expect(axisLabels(positive, enGB)).toEqual(["0", "0.25", "0.5"]);
+    expect(axisLabels(signed, enGB)).toEqual(["−0.25", "0", "+0.25"]);
+    expect(axisLabels(small, enGB)).toEqual(["0", "0.025", "0.05"]);
+  });
+
   test("close ticks keep distinct labels, including compact-range and start-aligned axes", () => {
     const volume = required(roundedAxisScale([12_000, 12_025, 12_050]));
     expect(axisLabels(volume, enGB)).toEqual(["12,000", "12,025", "12,050"]);

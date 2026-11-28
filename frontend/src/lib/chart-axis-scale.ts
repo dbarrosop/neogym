@@ -166,6 +166,13 @@ export function startAlignedAxisScales(
   return [scale(firstStart, firstSpread), scale(secondStart, secondSpread)];
 }
 
+/** Exactly label the 2.5 family of rounded steps, e.g. 0.25 or 0.025. */
+function roundedStepDecimals(step: number): number {
+  const exponent = Math.floor(Math.log10(step));
+  const mantissa = step / 10 ** exponent;
+  return Math.abs(mantissa - 2.5) < 1e-9 ? 1 - exponent : 0;
+}
+
 const labelFormats = new Map<string, Intl.NumberFormat>();
 
 function labelFormat(
@@ -225,7 +232,11 @@ export function axisLabel(
     }
     // Compact steps smaller than 0.1k use full values. For very close
     // readings, keep enough decimal places to distinguish adjacent ticks.
-    const precision = Math.min(20, Math.max(decimals, Math.ceil(-Math.log10(scale.step))));
+    const roundedDecimals = scale.fixedDecimals ? 0 : roundedStepDecimals(scale.step);
+    const precision = Math.min(
+      20,
+      Math.max(decimals, roundedDecimals, Math.ceil(-Math.log10(scale.step))),
+    );
     digits = labelFormat(locale, precision, true, scale.fixedDecimals).format(Math.abs(snapped));
   }
   if (snapped < 0 && digits !== "0") {

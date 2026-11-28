@@ -30,7 +30,7 @@ export function OverviewWeightNetCard({
   const netStatus = calories.query.error ? "Logged Net unavailable." : "Loading logged Net…";
   const axisNotes = [
     weight.length > 0
-      ? "Weight change on the left axis (kg): latest seven days versus the preceding seven."
+      ? "Weight change on the left axis (kg): latest seven days versus the preceding seven. Gaps in weight change mean no comparison; isolated points can use a single reading in a week."
       : "",
     net.length > 0 ? "Logged Net on the right axis (kcal), with a dashed zero line." : "",
   ].filter(Boolean);
@@ -44,6 +44,7 @@ export function OverviewWeightNetCard({
           domain={domain}
           xTicks="first-last"
           alignAxes={false}
+          minGapDays={0}
           summaryNote={axisNotes.join(" ")}
           axes={{
             left: { includeZero: true, unit: "kg" },

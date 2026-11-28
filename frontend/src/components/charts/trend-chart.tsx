@@ -146,12 +146,12 @@ function segmentedCurve({ points = [], ...props }: CurveProps, line: TrendLineMo
   for (const point of points) {
     const row = (point as typeof point & { payload?: TrendChartRow }).payload;
     const segment = row?.entries.find((entry) => entry.seriesIndex === line.seriesIndex)?.segment;
+    // Rows from another series are not breaks in this series' geometry.
     if (segment === undefined || point.x === null || point.y === null) {
-      previous = undefined;
-    } else {
-      path += `${segment === previous ? "L" : "M"}${point.x},${point.y}`;
-      previous = segment;
+      continue;
     }
+    path += `${segment === previous ? "L" : "M"}${point.x},${point.y}`;
+    previous = segment;
   }
   return <Curve {...props} path={path} />;
 }

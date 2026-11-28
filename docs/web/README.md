@@ -66,10 +66,10 @@ The following representative workflows add intermediate states and assertions:
 - **Nutrition editors:** move a food into an existing plan slot and verify both
   items' saved time and position. Change an ingredient in a meal, inspect live
   totals, and check that the plan reference prevents deletion.
-- **Progress Overview and Calories:** the current driver opens **Compare
-  weight & logged Net**, inspects a shared date by keyboard, and checks both
-  detail links. It returns to the default summaries, follows the Energy
-  shortcut, and changes only the Calories period.
+- **Progress Overview and Calories:** the current driver scrolls to the
+  permanent **Weight change & logged Net** card, checks the dual-axis chart and
+  both detail links, then follows the Energy shortcut and changes only the
+  Calories period.
 - **Private progress photos:** open the gallery from the Body photo card, check
   in generated Front A and Back A illustrations on an earlier date, then a later
   Front A, and read the contact sheet with its Add slot. Step between the Front A

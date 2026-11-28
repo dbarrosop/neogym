@@ -63,6 +63,22 @@ final class ChartAxisScaleTests: XCTestCase {
         XCTAssertEqual(fractional.label(5, locale: enUS), "5")
     }
 
+    func testRoundedQuarterStepAxesLabelActualTickValues() throws {
+        for (values, labels) in [
+            ([0.05, 0.45], ["0", "0.25", "0.5"]),
+            ([-0.25, 0.2], ["−0.25", "0", "+0.25"]),
+            ([0.005, 0.045], ["0", "0.025", "0.05"])
+        ] {
+            let scale = try XCTUnwrap(ChartAxisScale.rounded(values: values, includesZero: true))
+            for distinguishesTicks in [false, true] {
+                let actual = [scale.min, scale.mid, scale.max].map {
+                    scale.label($0, locale: enUS, distinguishesTicks: distinguishesTicks)
+                }
+                XCTAssertEqual(actual, labels)
+            }
+        }
+    }
+
     func testDurationAxesUseWholeMinuteTicksInTheValuesNotation() throws {
         // 26:30 to 35:00 per session, stored in seconds.
         let rowing = try XCTUnwrap(ChartAxisScale.rounded(values: [1_590, 1_800, 2_100], format: .durationSeconds))

@@ -360,13 +360,49 @@ try {
     weeklyVolumeSummary(),
     `Weight and body fat 7-day averages, ${chartDate(prior)} to ${chartDate(today)}. Weight: lowest ${metricFormat.weightAverage(80)}, highest ${metricFormat.weightAverage(Math.max(...weights))}, latest ${metricFormat.weightAverage(weights[2] ?? 0)} on ${chartDate(today)}. Body fat: lowest ${metricFormat.bodyFat(bodyFat[1] ?? 0)}, highest 18.2 %, latest ${metricFormat.bodyFat(bodyFat[1] ?? 0)} on ${chartDate(today)}. Weight on the left axis, Body fat ${bothAxes} No readings ${formatDateRange(addLocalDateDays(prior, 1), addLocalDateDays(start, -1))}; the lines join across the gap.`,
     `Net calories, daily and 7-day average, ${chartDate(start)} to ${chartDate(middle)}. Daily: lowest ${net(-150)}, highest ${net(250)}, average ${net(50)}, latest ${net(250)} on ${chartDate(middle)}. 7-day avg: lowest ${net(-150)}, highest ${net(50)}, latest ${net(50)} on ${chartDate(middle)}.`,
-    `Weekly weight change and logged Net 7-day average, ${chartDate(start)} to ${chartDate(middle)}. Weight change: lowest ${metricFormat.weightChange((weights[1] ?? 0) - 80)}, highest ${metricFormat.weightChange(2.4)}, average ${metricFormat.weightChange((2.4 + (weights[1] ?? 0) - 80) / 2)}, latest ${metricFormat.weightChange((weights[1] ?? 0) - 80)} on ${chartDate(middle)}. Logged Net: lowest ${net(-150)}, highest ${net(50)}, latest ${net(50)} on ${chartDate(middle)}. Weight change on the left axis (kg): latest seven days versus the preceding seven. Logged Net on the right axis (kcal), with a dashed zero line.`,
+    `Weekly weight change and logged Net 7-day average, ${chartDate(start)} to ${chartDate(middle)}. Weight change: lowest ${metricFormat.weightChange((weights[1] ?? 0) - 80)}, highest ${metricFormat.weightChange(2.4)}, average ${metricFormat.weightChange((2.4 + (weights[1] ?? 0) - 80) / 2)}, latest ${metricFormat.weightChange((weights[1] ?? 0) - 80)} on ${chartDate(middle)}. Logged Net: lowest ${net(-150)}, highest ${net(50)}, latest ${net(50)} on ${chartDate(middle)}. Weight change on the left axis (kg): latest seven days versus the preceding seven. Gaps in weight change mean no comparison; isolated points can use a single reading in a week. Logged Net on the right axis (kcal), with a dashed zero line.`,
   ]);
   assert(container.textContent?.includes(coverage));
   assert(container.textContent?.includes("Consumed 2,250 · burned 2,200 per day"));
   assert.equal(
     container.querySelector('[role="img"][aria-label^="Most trained"]')?.getAttribute("aria-label"),
     "Most trained muscles over the last 7 days: Chest 12.5",
+  );
+
+  // A pause in weigh-ins can break the weight line even when logged Net continues.
+  const observations = Array.from({ length: 28 }, (_, i) => ({
+    offset: i + 1,
+    date: addLocalDateDays(today, -(i + 1)),
+  }));
+  await settle(() => {
+    client.setQueryData(bodyMeasurementsQueryKey("test-user"), {
+      bodyMeasurements: observations
+        .filter(({ offset }) => offset < 8 || offset > 18)
+        .map(({ date, offset }) => ({ id: date, measuredOn: date, weightKg: 80 + offset / 20 })),
+    });
+    client.setQueryData(calorieHistoryQueryKey(overviewRange.fetchFrom, today, "test-user"), {
+      nutritionDays: observations.map(({ date }) => ({
+        id: date,
+        logDate: date,
+        nutritionLogEntries: [{ grams: 100, snapshotKcalPer100g: 1700 }],
+      })),
+      dailyEnergyEntries: observations.map(({ date }) => ({
+        id: date,
+        energyOn: date,
+        activeKcal: 450,
+        restingKcal: 1450,
+      })),
+    });
+  });
+  const comparison = container.querySelector(
+    'svg[aria-label^="Weekly weight change and logged Net"]',
+  );
+  const comparisonLabel = comparison?.getAttribute("aria-label") ?? "";
+  assert(comparisonLabel.includes("Gaps in weight change mean no comparison"), comparisonLabel);
+  assert(comparisonLabel.includes("Logged Net: lowest −200 kcal"), comparisonLabel);
+  assert(
+    !comparisonLabel.includes("No readings") && !comparisonLabel.includes("join across"),
+    comparisonLabel,
   );
 } finally {
   act(() => root.unmount());

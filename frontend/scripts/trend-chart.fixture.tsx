@@ -317,6 +317,38 @@ try {
   assert(sameDayTooltip.textContent?.includes("Thu 12 Nov · 16:00"));
   assert(sameDayTooltip.textContent?.includes("Volume200 kg"));
 
+  // In a segmented line, rows with only the other series must not restart the curve.
+  await render({
+    title: "Weekly weight change and Net with different observation dates",
+    alignAxes: false,
+    locale,
+    series: [
+      {
+        id: "weight",
+        name: "Weight change",
+        color: "chart-1",
+        format: metricFormat.weightChange,
+        points: [
+          { date: day(6), value: -0.2, segment: 0 },
+          { date: day(8), value: 0, segment: 0 },
+          { date: day(10), value: 0.2, segment: 0 },
+          { date: day(12), value: 0.5, segment: 1 },
+        ],
+      },
+      {
+        id: "net",
+        name: "Net",
+        color: "chart-2",
+        axis: "right",
+        format: metricFormat.netKcal,
+        points: [7, 9, 11].map((date) => ({ date: day(date), value: -date * 20 })),
+      },
+    ],
+  });
+  const weightCurve = one('.recharts-line-curve[stroke="var(--color-chart-1)"]');
+  const weightPath = weightCurve.getAttribute("d") ?? "";
+  assert.deepEqual(weightPath.match(/[ML]/g), ["M", "L", "L", "M"], weightPath);
+
   // 4. Weekly volume, dense daily history and baseline-only minis.
   const dense = Array.from({ length: 40 }, (_, index) => ({
     date: new Date(Date.UTC(2026, 9, 1 + index)).toISOString().slice(0, 10),
