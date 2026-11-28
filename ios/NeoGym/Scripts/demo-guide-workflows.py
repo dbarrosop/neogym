@@ -839,12 +839,15 @@ def choose_tomorrow(guide, screenshot):
 
 def body_history(guide):
     guide.launch("progress/body")
-    guide.step("Inspect both daily-reading and 7-day-average charts")
-    guide.position("Body fat")
-    guide.shot("33-body-fat-chart", "Body: body-fat readings and rolling average")
+    guide.step("Switch from the paired Trend to Weekly change in the same period")
+    guide.tap("Weekly change")
+    guide.position("Weight · kg")
+    guide.expect("Body fat weekly change in percentage points", kind="any")
+    # Retain the frame ID; the next reviewed capture records the new content.
+    guide.shot("33-body-fat-chart", "Body: weekly changes in weight and body fat")
     guide.step("Open a measurement, return, then load more than the initial five entries")
     guide.reveal(".*kg.*", match="regex")
-    guide.shot("33-body-history", "Body: Apple Health source and latest five measurements")
+    guide.shot("33-body-history", "Body: latest five measurements")
     guide.tap(".*kg.*", match="regex")
     guide.expect("Edit measurement", kind="button")
     guide.shot("33-body-detail", "Measurement: recorded weight, body fat and source note")

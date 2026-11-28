@@ -178,7 +178,7 @@ provenance. The walkthrough checks these outcomes against the isolated demo file
 | Muscles | Inspect direct/half-secondary bars, select Quadriceps and view its history | [Muscle selection](workflows.md#progress-charts) |
 | Strength | Weekly volume, exercise volume/e1RM, nearest-point callout and exercise-detail drill-down | [Strength charts](workflows.md#progress-charts) |
 | Shared chart controls | Period presets, Custom From/To dates, calendar popover and series visibility | [Chart controls](workflows.md#progress-charts) |
-| Body history | Separate weight/body-fat daily and rolling-average charts, latest-five list, detail and Load more | [Body browsing](workflows.md#body-history) |
+| Body history | Paired weight/body-fat Trend or stacked Weekly change under one Period; latest-five list, detail and Load more | [Body browsing (earlier layout)](workflows.md#body-history) |
 | Body entries | Create a manual reading; observe the duplicate-date error; choose a new date; edit/delete | [Body CRUD](workflows.md#body-crud) |
 | Progress photos | Browse, open full screen and compare bundled illustrations without signing in | [Demo photo walkthrough](#demo-progress-photos) |
 | Energy history | Active/resting chart, today's estimate, consumed/net charts, latest-five list, detail and Load more | [Energy browsing](workflows.md#energy-history) |
@@ -188,9 +188,16 @@ These are fictional recorded measurements and calculated reports. Demo does not
 import Apple Health or Watch data. The Account connection disclosure remains
 visible even though the ordinary data/chart/editor views are shared with live mode.
 
+In **Progress › Body**, **Trend** shows recorded readings and trailing
+seven-day averages on separate kg and % scales. **Weekly change** keeps the
+same Period and shows the difference between two seven-day averages in kg and
+percentage points. Tap a plotted reading to see how many readings each week
+contributed. The retained Body screenshots predate the paired card and do not
+show the Weekly change view.
+
 ### Demo progress photos
 
-1. Open **Progress › Body** and scroll below **Body fat** to **Progress photos**.
+1. Open **Progress › Body** and scroll below the chart to **Progress photos**.
    Tap **View all** to see five fictional illustrations grouped across three
    check-in dates. Use the **Front A** and **Back A** chips to filter by angle.
 2. Tap a **Front A** thumbnail. Use **Older** and **Newer** below the photo,

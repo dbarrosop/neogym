@@ -28,11 +28,25 @@ const stamp = (day: string) => {
   return date.getTime();
 };
 
+let search: { days?: number } = {};
 mock.module("@tanstack/react-router", () => ({
   createFileRoute: () => (options: unknown) => ({
     options,
-    useSearch: () => ({}),
-    useNavigate: () => () => undefined,
+    useSearch: () => search,
+    useNavigate:
+      () =>
+      ({
+        search: update,
+        replace,
+      }: {
+        search?: (previous: typeof search) => typeof search;
+        replace?: boolean;
+      } = {}) => {
+        if (update) {
+          assert.equal(replace, true);
+          search = update(search);
+        }
+      },
   }),
   Link: ({ to, children, className }: { to: string; children: ReactNode; className?: string }) => (
     <a href={to} className={className}>
@@ -246,14 +260,30 @@ try {
     `Bench Press volume and estimated one-rep max, ${chartDate(start)} to ${chartDate(today)}. Volume: lowest 500 kg, highest 500 kg, average 500 kg, latest 500 kg on ${chartDate(today)}. Est. 1RM: lowest 92.5 kg, highest 100 kg, average ${metricFormat.estimatedOneRepMax(96.25)}, latest 100 kg on ${chartDate(middle)}. Volume on the left axis, Est. 1RM ${bothAxes}`,
     `Row volume, ${chartDate(start)} to ${chartDate(today)}: lowest 0 kg, highest 100 kg, average 50 kg, latest 100 kg on ${chartDate(today)}.`,
   ]);
-  // Body: one chart per metric, daily readings under the 7-day average.
+  // Body: one paired plot, not two independent first-value alignments.
   const { weight, weightAverage, bodyFat: fat, kcal } = metricFormat;
   const weightMean = (82.4 + 81.7 + 80.9) / 3;
   const fatMean = (18.2 + 17.5) / 2;
-  await checkChart(Body, [
-    `Weight, daily readings and 7-day average, ${chartDate(start)} to ${chartDate(today)}. Daily: lowest 80.9 kg, highest 82.4 kg, average ${weight(weightMean)}, latest 80.9 kg on ${chartDate(today)}. 7-day avg: lowest ${weightAverage(weightMean)}, highest 82.4 kg, latest ${weightAverage(weightMean)} on ${chartDate(today)}.`,
-    `Body fat, daily readings and 7-day average, ${chartDate(middle)} to ${chartDate(today)}. Daily: lowest 17.5 %, highest 18.2 %, average ${fat(fatMean)}, latest 17.5 % on ${chartDate(today)}. 7-day avg: lowest ${fat(fatMean)}, highest 18.2 %, latest ${fat(fatMean)} on ${chartDate(today)}.`,
-  ]);
+  const bodyLabel = `Weight and body fat trend, ${chartDate(start)} to ${chartDate(today)}. Weight · Daily: lowest 80.9 kg, highest 82.4 kg, average ${weight(weightMean)}, latest 80.9 kg on ${chartDate(today)}. Weight · 7-day avg: lowest ${weightAverage(weightMean)}, highest 82.4 kg, latest ${weightAverage(weightMean)} on ${chartDate(today)}. Body fat · Daily: lowest 17.5 %, highest 18.2 %, average ${fat(fatMean)}, latest 17.5 % on ${chartDate(today)}. Body fat · 7-day avg: lowest ${fat(fatMean)}, highest 18.2 %, latest ${fat(fatMean)} on ${chartDate(today)}. Weight in kg on the left, body fat in percent on the right. Separate scales; similar slopes don’t mean equal changes. The averages align on ${chartDate(middle)}.`;
+  await checkChart(Body, [bodyLabel]);
+  function bodyRadio(value: string) {
+    const input = container.querySelector<HTMLInputElement>(
+      `input[type="radio"][value="${value}"]`,
+    );
+    assert(input);
+    return input;
+  }
+  assert.equal(bodyRadio("30").checked, true);
+  await settle(() => bodyRadio("90").click());
+  assert.equal(search.days, 90);
+  await settle(() => bodyRadio("weekly").click());
+  assert.equal(bodyRadio("90").checked, true, "Changing modes preserves the selected period");
+  assert.equal(container.querySelectorAll('svg[role="application"]').length, 0);
+  assert.equal(container.querySelectorAll('section[aria-label="Measurements"] tbody tr').length, 3);
+  assert.match(container.textContent ?? "", /No comparable weeks in this period/);
+  await settle(() => bodyRadio("trend").click());
+  await checkChart(Body, [bodyLabel]);
+  search = {};
   // Energy: today's partial row closes the energy-out summary; Calories
   // consumed adds today's intake so far, net uses full days only.
   const signed = metricFormat.netKcal;

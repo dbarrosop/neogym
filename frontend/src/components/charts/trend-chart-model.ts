@@ -30,6 +30,10 @@ export type TrendAxisSide = "left" | "right";
 export interface TrendChartPoint extends TrendPoint {
   /** Optional observation identity for indexed session charts. */
   session?: { id: string; startedAt: number };
+  /** A discontinuous series only joins points in the same segment. */
+  segment?: number;
+  /** Extra context for an inspected point, such as its comparison counts. */
+  detail?: string;
 }
 
 export interface TrendChartSeries {
@@ -62,6 +66,8 @@ export interface TrendChartAxisOptions {
   unit?: string;
   /** Label notation (default `number`; `duration` for seconds). */
   format?: AxisValueFormat;
+  /** Reserve equal label gutters across stacked charts. */
+  width?: number;
 }
 
 export interface TrendChartModelOptions {
@@ -76,6 +82,8 @@ export interface TrendChartModelOptions {
   xScale?: "time" | "index";
   xTicks?: "first-middle-last" | "first-last" | "none";
   axes?: { left?: TrendChartAxisOptions; right?: TrendChartAxisOptions };
+  /** Align the averages only on their earliest shared date, not their separate starts. */
+  sharedAverageAlignment?: { minimumStep: number };
   /** Replaces the generated spoken summary. */
   ariaLabel?: string;
   /** Sentence after the statistics; start-aligned charts get one by default. */
@@ -89,6 +97,8 @@ export interface TrendChartEntry {
   seriesIndex: number;
   value: number;
   partial: boolean;
+  segment?: number;
+  detail?: string;
 }
 
 export interface TrendChartRow {
@@ -205,7 +215,7 @@ function buildAxis(
     domain: [scale.min, axisMax(scale)],
     ticks: axisTicks(scale),
     labels,
-    width: labelWidth(labels),
+    width: options?.width ?? labelWidth(labels),
   };
 }
 
@@ -220,19 +230,44 @@ function axisValues(split: SplitSeries[], lines: readonly TrendChartSeries[], si
     .map((point) => point.value);
 }
 
+function sharedAverageAnchors(series: readonly TrendChartSeries[], split: SplitSeries[]) {
+  const average = (side: TrendAxisSide) =>
+    split[series.findIndex((line) => (line.axis ?? "left") === side && line.style === "average")]
+      ?.complete ?? [];
+  const rightByDate = new Map(average("right").map((point) => [point.date, point.value]));
+  for (const point of average("left")) {
+    const right = rightByDate.get(point.date);
+    if (right !== undefined) {
+      return { date: point.date, values: [point.value, right] as const };
+    }
+  }
+  return null;
+}
+
 function buildAxes(
   options: TrendChartModelOptions,
   split: SplitSeries[],
-): { left: TrendAxisModel | null; right: TrendAxisModel | null; startAligned: boolean } {
+): {
+  left: TrendAxisModel | null;
+  right: TrendAxisModel | null;
+  startAligned: boolean;
+  alignmentDate?: string;
+} {
   const left = axisValues(split, options.series, "left");
   const right = axisValues(split, options.series, "right");
   const { locale } = options;
-  const aligned = startAlignedAxisScales(left, right);
+  const shared = options.sharedAverageAlignment;
+  const anchor = shared ? sharedAverageAnchors(options.series, split) : null;
+  const aligned =
+    !shared || anchor
+      ? startAlignedAxisScales(left, right, anchor?.values, shared?.minimumStep)
+      : null;
   if (aligned) {
     return {
       left: buildAxis("left", aligned[0], options.axes?.left, locale),
       right: buildAxis("right", aligned[1], options.axes?.right, locale),
       startAligned: true,
+      ...(anchor ? { alignmentDate: anchor.date } : {}),
     };
   }
   const scaleFor = (values: number[], axis: TrendChartAxisOptions | undefined) =>
@@ -289,8 +324,18 @@ function buildTicks(
   });
 }
 
-function summaryNote(options: TrendChartModelOptions, startAligned: boolean): string | undefined {
-  if (options.summaryNote !== undefined || !startAligned) {
+function summaryNote(
+  options: TrendChartModelOptions,
+  axes: ReturnType<typeof buildAxes>,
+): string | undefined {
+  if (options.sharedAverageAlignment && axes.left && axes.right) {
+    const date = axes.alignmentDate;
+    const alignment = date
+      ? `The averages align on ${formatChartDate(date, { locale: options.locale })}.`
+      : "No shared observation date.";
+    return [options.summaryNote, alignment].filter(Boolean).join(" ");
+  }
+  if (options.summaryNote !== undefined || !axes.startAligned) {
     return options.summaryNote;
   }
   const names = (side: TrendAxisSide) =>
@@ -356,7 +401,13 @@ function buildLine(
     const row = rows.get(keyFor(point));
     if (row) {
       row.values[key] = point.value;
-      row.entries.push({ seriesIndex, value: point.value, partial: false });
+      row.entries.push({
+        seriesIndex,
+        value: point.value,
+        partial: false,
+        ...(point.segment === undefined ? {} : { segment: point.segment }),
+        ...(point.detail === undefined ? {} : { detail: point.detail }),
+      });
     }
   }
   const partialRow = partial ? rows.get(keyFor(partial)) : undefined;
@@ -388,11 +439,15 @@ function buildLine(
   };
 }
 
-function chartLabel(options: TrendChartModelOptions, split: SplitSeries[], startAligned: boolean) {
+function chartLabel(
+  options: TrendChartModelOptions,
+  split: SplitSeries[],
+  axes: ReturnType<typeof buildAxes>,
+) {
   if (options.ariaLabel !== undefined) {
     return options.ariaLabel;
   }
-  const note = summaryNote(options, startAligned);
+  const note = summaryNote(options, axes);
   return summarizeChart({
     title: options.title,
     period: options.period ?? "day",
@@ -434,7 +489,7 @@ export function buildTrendChartModel(options: TrendChartModelOptions): TrendChar
     startAligned: axes.startAligned,
     xDomain: layout.xDomain,
     xTicks: buildTicks(options, layout.xDomain, layout.dateAt),
-    label: chartLabel(options, split, axes.startAligned),
+    label: chartLabel(options, split, axes),
     isEmpty: rows.size === 0,
   };
 }

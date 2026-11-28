@@ -2,7 +2,11 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Plus, Scale } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import { z } from "zod";
-import { BodyMetricTrendColumn } from "@/components/body-metrics-chart";
+import {
+  BodyLevelChart,
+  BodyMetricSummaries,
+  BodyWeeklyChart,
+} from "@/components/body-metrics-chart";
 import { HealthSourceTag, isHealthImport, visibleNotes } from "@/components/health-source-tag";
 import { ListFooter } from "@/components/patterns/list-footer";
 import { ActionLabel, PageHeader, PageShell } from "@/components/patterns/page-shell";
@@ -14,7 +18,7 @@ import { AreaTabs } from "@/components/shell/area-tabs";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { BodyMeasurementsQuery } from "@/gql/graphql";
-import { buildBodyTrend } from "@/lib/body-trend";
+import { buildBodyDetailTrend } from "@/lib/body-trend";
 import { formatDateShort } from "@/lib/dates";
 import { useBodyMeasurements } from "@/lib/hooks/use-body-measurements";
 import { metricFormat } from "@/lib/metric-format";
@@ -33,6 +37,10 @@ const PERIODS = [
   { value: 0, label: "All" },
 ] as const;
 type PeriodDays = (typeof PERIODS)[number]["value"];
+const MODES = [
+  { value: "trend", label: "Trend" },
+  { value: "weekly", label: "Weekly change" },
+] as const;
 
 const searchSchema = z.object({
   days: z.union([z.literal(30), z.literal(90), z.literal(365), z.literal(0)]).optional(),
@@ -126,6 +134,7 @@ function BodyTrendCard({ measurements }: { measurements: Measurement[] }) {
   const navigate = Route.useNavigate();
   const titleId = useId();
   const today = useLocalToday();
+  const [mode, setMode] = useState<(typeof MODES)[number]["value"]>("trend");
   const days: PeriodDays = search.days ?? 30;
   // "All" starts at the oldest measurement (newest first, so the last row).
   const oldest = measurements.at(-1)?.measuredOn ?? today;
@@ -134,7 +143,7 @@ function BodyTrendCard({ measurements }: { measurements: Measurement[] }) {
       ? chartWindowFrom(oldest.localeCompare(today) < 0 ? oldest : today, today)
       : chartWindow(days, today);
   const trend = useMemo(
-    () => buildBodyTrend(measurements, { today, start: range.start, end: range.end }),
+    () => buildBodyDetailTrend(measurements, { today, start: range.start, end: range.end }),
     [measurements, today, range.start, range.end],
   );
   return (
@@ -155,10 +164,20 @@ function BodyTrendCard({ measurements }: { measurements: Measurement[] }) {
           }
         />
       </div>
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(300px,100%),1fr))] gap-7">
-        <BodyMetricTrendColumn kind="weight" metric={trend.weight} domain={range} />
-        <BodyMetricTrendColumn kind="bodyFat" metric={trend.bodyFat} domain={range} />
-      </div>
+      <Segmented label="Body chart view" options={MODES} value={mode} onChange={setMode} />
+      <BodyMetricSummaries trend={trend} />
+      {mode === "trend" ? (
+        <BodyLevelChart trend={trend} domain={range} />
+      ) : (
+        <div className="flex flex-col gap-4">
+          <p className="text-[13px] text-muted-foreground">
+            Recent 7-day average minus the prior 7-day average, using recorded readings only. Gaps
+            mean no comparison; dots can show weeks with just one reading.
+          </p>
+          <BodyWeeklyChart kind="weight" points={trend.weeklyChange.weight} domain={range} />
+          <BodyWeeklyChart kind="bodyFat" points={trend.weeklyChange.bodyFat} domain={range} />
+        </div>
+      )}
     </section>
   );
 }

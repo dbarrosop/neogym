@@ -24,6 +24,58 @@ final class DemoModeUITests: XCTestCase {
         XCTAssertFalse(app.buttons["Change email"].exists)
     }
 
+    func testBodyChartModesKeepOnePeriodAndExposeUnits() {
+        launch(screen: "progress/body", reset: false)
+        let log = app.navigationBars.buttons["Log measurement"]
+        XCTAssertTrue(log.waitForExistence(timeout: 10))
+        log.tap()
+        let cancel = app.navigationBars.buttons["Cancel"]
+        XCTAssertTrue(cancel.waitForExistence(timeout: 10))
+        cancel.tap()
+
+        let trend = bodyPlot("Weight and body fat trend")
+        XCTAssertTrue(trend.waitForExistence(timeout: 10))
+        let trendSummary = trend.value as? String
+        XCTAssertTrue(trendSummary?.contains("Left axis: kg. Right axis: percent.") == true)
+        XCTAssertTrue(trendSummary?.contains("The averages align on") == true)
+        attachScreenshot("Body trend, shared-date weight and body-fat axes")
+
+        let period = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Period, ")).firstMatch
+        XCTAssertEqual(period.label, "Period, Last 30d")
+        period.tap()
+        app.buttons["Last 90d"].tap()
+        app.buttons["Weekly change"].tap()
+        XCTAssertEqual(period.label, "Period, Last 90d")
+        XCTAssertFalse(trend.exists)
+        for unit in ["Weight weekly change in kilograms", "Body fat weekly change in percentage points"] {
+            let chart = bodyPlot(unit)
+            XCTAssertTrue(chart.waitForExistence(timeout: 5))
+            XCTAssertTrue((chart.value as? String)?.contains("Dashed zero line. Gaps mean no comparison") == true)
+        }
+        scrollPhotoPage(end: 0.50)
+        attachScreenshot("Body weekly changes, common date window")
+        let weight = bodyPlot("Weight weekly change in kilograms")
+        XCTAssertTrue(weight.isHittable)
+        weight.coordinate(withNormalizedOffset: CGVector(dx: 0.96, dy: 0.45)).tap()
+        XCTAssertTrue((weight.value as? String)?.contains("Recent:") == true)
+        XCTAssertTrue((weight.value as? String)?.contains("Prior:") == true)
+        attachScreenshot("Body weekly-change point counts")
+        if !app.buttons["Trend"].isHittable { app.swipeDown() }
+        app.buttons["Trend"].tap()
+        XCTAssertTrue(trend.waitForExistence(timeout: 5))
+        XCTAssertEqual(period.label, "Period, Last 90d")
+
+        let photos = app.buttons["progressPhotos.open"]
+        for _ in 0..<5 where !photos.isHittable { scrollPhotoPage() }
+        XCTAssertTrue(photos.isHittable)
+        photos.tap()
+        XCTAssertTrue(app.navigationBars["Progress photos"].waitForExistence(timeout: 5))
+    }
+
+    private func bodyPlot(_ label: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch
+    }
+
     func testBodyKeepsMeasurementLoggingAndShowsReadOnlyProgressPhotos() {
         launch(screen: "progress/body", reset: true)
         let measurement = app.navigationBars.buttons["Log measurement"]

@@ -892,9 +892,21 @@ section records how the iPhone app implements it.
   `chart2` (orange) for body fat, active energy, net and Est. 1RM, for lines,
   bars and split bars alike; no grey series and no `accentText` lines. A
   `.readings` series (daily values: 1.5 pt line at half opacity with dots)
-  sits under its `.line` 7-day average in the same colour, and one chart holds
-  one unit on detail tabs (Body has a card per metric); summary cards may pair
-  weight and body fat on two axes. A point with `isPartial` (today's intake or
+  sits under its `.line` 7-day average in the same colour. Progress › Body
+  pairs these averages on kg/% axes in `BodyMetricTrendCard`, aligning on the
+  earliest **visible shared reading date**, with independent scales if there
+  is none. This does not replace `startAligned` for other cards. Body reuses
+  one `TimeSeriesPeriodPicker` for Trend and Weekly change; its explicit
+  `LocalDatePlot` spaces local calendar dates evenly (including DST) and lets
+  VoiceOver adjust through real readings. Weekly change shows two plots with
+  zero references, in kg and percentage points, with gaps and point counts from
+  `BodyMetricTrend.weeklyChange`. Lines join successive readings when both
+  comparisons have at least two readings per window, including nonconsecutive
+  dates; empty windows break the line and single-reading comparisons are
+  isolated. The owner-scoped measurement list supplies up to 13 warm-up dates;
+  no new cache or query. The rest of the Body surface
+  (Photos, source labels, history and editing) is outside the chart. A point
+  with `isPartial` (today's intake or
   energy, this week's volume) joins the line with a dashed segment to an open
   dot, and the NeoGymKit averages leave it out. Callouts name the series in
   `textSecondary` beside a colour dot. Day summaries use `MeterBar`/`MeterTrack` (protein

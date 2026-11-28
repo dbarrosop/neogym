@@ -79,6 +79,12 @@ The following representative workflows add intermediate states and assertions:
   and return to the list. Fresh backend reads confirm each outcome.
 - **Appearance:** select Light, navigate to Today, then restore Dark.
 
+The current **Progress › Body** card keeps one Period when switching between
+**Trend** (kg and % on separate axes) and **Weekly change** (kg and percentage
+points in stacked plots). Focus a weekly plot and use the arrow keys to inspect
+the readings behind each point. The retained Body captures predate this chart
+layout; the published catalog does not show Weekly change.
+
 A section-root screenshot is a visible-viewport overview, not proof of every
 control or everything below the fold. Recorded checks prove only their stated
 outcomes. File validation verifies retained evidence; it does not rerun workflows.

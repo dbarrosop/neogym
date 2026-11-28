@@ -1,8 +1,11 @@
 import {
   CartesianGrid,
+  Curve,
+  type CurveProps,
   type DotItemDotProps,
   Line,
   LineChart,
+  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   type TooltipContentProps,
@@ -30,6 +33,8 @@ export interface TrendChartProps extends TrendChartModelOptions {
   yAxis?: "labels" | "baseline";
   /** Show the legend under the chart (default true). */
   legend?: boolean;
+  /** Draw a dashed reference at zero on this axis. The axis must include zero. */
+  zeroLine?: TrendAxisModel["side"];
   /** Fill of the open partial dot: the surface the chart sits on (default the card). */
   surface?: string;
   className?: string;
@@ -83,7 +88,10 @@ function TrendTooltip({
           minute: "2-digit",
         });
   return (
-    <div className="space-y-0.5 rounded-md border border-border bg-popover/95 px-2.5 py-1.5 text-xs shadow-md">
+    <div
+      role="status"
+      className="space-y-0.5 rounded-md border border-border bg-popover/95 px-2.5 py-1.5 text-xs shadow-md"
+    >
       <p className="text-muted-foreground">
         {date}
         {time ? ` · ${time}` : ""}
@@ -95,14 +103,14 @@ function TrendTooltip({
           return null;
         }
         return (
-          <p
-            key={`${line.key}-${entry.partial}`}
-            className="flex items-center gap-1.5 font-medium text-popover-foreground tabular-nums"
-          >
-            <ChartSwatch color={line.series.color} style={line.style} />
-            <span className="text-muted-foreground">{line.series.name}</span>
-            {line.series.format(entry.value)}
-          </p>
+          <div key={`${line.key}-${entry.partial}`}>
+            <p className="flex items-center gap-1.5 font-medium text-popover-foreground tabular-nums">
+              <ChartSwatch color={line.series.color} style={line.style} />
+              <span className="text-muted-foreground">{line.series.name}</span>
+              {line.series.format(entry.value)}
+            </p>
+            {entry.detail ? <p className="text-muted-foreground">{entry.detail}</p> : null}
+          </div>
         );
       })}
     </div>
@@ -129,6 +137,23 @@ function OpenDot({
       strokeWidth={1.5}
     />
   );
+}
+
+/** Keep each reading in Recharts' navigation/dot layer, but draw only within a segment. */
+function segmentedCurve({ points = [], ...props }: CurveProps, line: TrendLineModel) {
+  let path = "";
+  let previous: number | undefined;
+  for (const point of points) {
+    const row = (point as typeof point & { payload?: TrendChartRow }).payload;
+    const segment = row?.entries.find((entry) => entry.seriesIndex === line.seriesIndex)?.segment;
+    if (segment === undefined || point.x === null || point.y === null) {
+      previous = undefined;
+    } else {
+      path += `${segment === previous ? "L" : "M"}${point.x},${point.y}`;
+      previous = segment;
+    }
+  }
+  return <Curve {...props} path={path} />;
 }
 
 function renderLine(line: TrendLineModel) {
@@ -159,6 +184,9 @@ function renderLine(line: TrendLineModel) {
           : false
       }
       activeDot={{ r: 4, fill: line.color, stroke: "var(--color-card)", strokeWidth: 2 }}
+      {...(line.series.points.some((point) => point.segment !== undefined)
+        ? { shape: (props: CurveProps) => segmentedCurve(props, line) }
+        : {})}
       connectNulls
       isAnimationActive={false}
     />
@@ -271,6 +299,7 @@ export function TrendChart({
   height = 180,
   yAxis = "labels",
   legend = true,
+  zeroLine,
   surface = "var(--color-card)",
   className,
   ...options
@@ -331,6 +360,14 @@ export function TrendChart({
             />
             {renderYAxis(model.axes.left, baseline)}
             {renderYAxis(model.axes.right, baseline)}
+            {zeroLine ? (
+              <ReferenceLine
+                y={0}
+                yAxisId={zeroLine}
+                stroke="var(--color-tertiary-foreground)"
+                strokeDasharray="3 3"
+              />
+            ) : null}
             <Tooltip
               cursor={{ stroke: "var(--color-border)", strokeDasharray: "3 3" }}
               isAnimationActive={false}

@@ -135,11 +135,13 @@ function spread(values: readonly number[], start: number) {
 export function startAlignedAxisScales(
   first: readonly number[],
   second: readonly number[],
+  anchors?: readonly [number, number],
+  minimumStep = 0,
 ): [ChartAxisScale, ChartAxisScale] | null {
   const firstValues = first.filter((value) => Number.isFinite(value));
   const secondValues = second.filter((value) => Number.isFinite(value));
-  const firstStart = firstValues[0];
-  const secondStart = secondValues[0];
+  const firstStart = anchors?.[0] ?? firstValues[0];
+  const secondStart = anchors?.[1] ?? secondValues[0];
   if (firstStart === undefined || secondStart === undefined) {
     return null;
   }
@@ -158,6 +160,7 @@ export function startAlignedAxisScales(
     if (range <= 0) {
       range = Math.max(Math.abs(start) * 0.1, 1);
     }
+    range = Math.max(range, 2 * minimumStep);
     return { ...axisScale(start - fraction * range, range / 2), fixedDecimals: true };
   };
   return [scale(firstStart, firstSpread), scale(secondStart, secondSpread)];

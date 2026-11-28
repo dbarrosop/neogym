@@ -24,10 +24,10 @@ Object.assign(globalThis, {
 
 const { createRoot } = await import("react-dom/client");
 const { ResponsiveContainer } = await import("recharts");
-const { BodyMetricTrendColumn } = await import("@/components/body-metrics-chart");
+const { BodyLevelChart, BodyWeeklyChart } = await import("@/components/body-metrics-chart");
 const { EnergyTrendSummary } = await import("@/components/daily-energy-chart");
 const { CalorieCharts } = await import("@/components/calories-card");
-const { buildBodyTrend } = await import("@/lib/body-trend");
+const { buildBodyDetailTrend } = await import("@/lib/body-trend");
 const { buildEnergyTrend } = await import("@/lib/energy-trend");
 const { buildCalorieTrend } = await import("@/lib/calorie-trend");
 
@@ -71,7 +71,7 @@ const days = Array.from(
   { length: 12 },
   (_, index) => `2026-11-${String(index + 1).padStart(2, "0")}`,
 );
-const body = buildBodyTrend(
+const body = buildBodyDetailTrend(
   days.map((date, index) => ({
     measuredOn: date,
     weightKg: 72 - index * 0.1,
@@ -143,25 +143,53 @@ try {
     root.render(
       <ResponsiveContainer width={640} height={1200}>
         <div>
-          <BodyMetricTrendColumn kind="weight" metric={body.weight} domain={domain} />
-          <BodyMetricTrendColumn kind="bodyFat" metric={body.bodyFat} domain={domain} />
+          <BodyLevelChart trend={body} domain={domain} />
+          <BodyWeeklyChart kind="weight" points={body.weeklyChange.weight} domain={domain} />
+          <BodyWeeklyChart kind="bodyFat" points={body.weeklyChange.bodyFat} domain={domain} />
           <EnergyTrendSummary trend={energy} domain={domain} periodControl={null} />
           <CalorieCharts trend={calories} domain={domain} />
         </div>
       </ResponsiveContainer>,
     ),
   );
-  for (let attempt = 0; attempt < 50 && all('svg[role="application"]').length < 5; ) {
+  for (let attempt = 0; attempt < 50 && all('svg[role="application"]').length < 6; ) {
     attempt += 1;
     // biome-ignore lint/performance/noAwaitInLoops: Let Recharts resolve dimensions and state.
     await settle();
   }
-  assert.equal(all('svg[role="application"]').length, 5, "Body ×2, energy, consumed and net");
+  assert.equal(all('svg[role="application"]').length, 6, "Body ×3, energy, consumed and net");
+  const paired = chartRoot("Weight and body fat trend");
+  assert.deepEqual([...new Set(seriesColors(paired))], SERIES_COLORS);
+  assert.deepEqual(
+    all(".recharts-yAxis-tick-labels text", paired)
+      .map((tick) => tick.textContent)
+      .filter((text) => text?.includes(" "))
+      .map((text) => text?.split(" ").at(-1)),
+    ["kg", "%"],
+  );
+  const weeklyWeight = chartRoot("Weight weekly change");
+  const weeklyFat = chartRoot("Body fat weekly change");
+  const xTicks = (chart: Element) =>
+    all(".recharts-xAxis-tick-labels text", chart).map((tick) => [
+      tick.getAttribute("x"),
+      tick.textContent,
+    ]);
+  assert.equal(xTicks(weeklyWeight).length, 2);
+  assert.deepEqual(xTicks(weeklyWeight), xTicks(weeklyFat));
+  assert.equal(
+    all(".recharts-reference-line-line").length,
+    2,
+    "Both weekly plots draw a zero reference",
+  );
+  const path = weeklyWeight.querySelector(".recharts-line-curve")?.getAttribute("d");
+  assert.equal(path?.match(/M/g)?.length, 2, "The first one-reading comparison is isolated");
+  assert(path?.includes("L"), "Well-supported consecutive readings have a line");
+  assert.equal(all(".trend-chart-dot", weeklyWeight).length, body.weeklyChange.weight.length);
 
   // Colour follows the metric, never its position.
   const byMetric: [string, string][] = [
-    ["Weight, daily readings", "var(--color-chart-1)"],
-    ["Body fat, daily readings", "var(--color-chart-2)"],
+    ["Weight weekly change", "var(--color-chart-1)"],
+    ["Body fat weekly change", "var(--color-chart-2)"],
     ["Calories consumed", "var(--color-chart-1)"],
     ["Net calories", "var(--color-chart-2)"],
   ];
@@ -197,7 +225,7 @@ try {
   ];
   assert.deepEqual(grid, ["var(--color-chart-grid)"], "Grid lines use the separator token");
   const legends = all("ul");
-  assert.equal(legends.length, 5);
+  assert.equal(legends.length, 4);
   assert(legends.every((legend) => legend.classList.contains("text-muted-foreground")));
 
   for (const theme of ["light", "dark"] as const) {
@@ -217,11 +245,21 @@ try {
   }
 
   // Tooltip values stay neutral text, never series-coloured.
-  const chart = all('svg[role="application"]')[0];
+  const chart = weeklyWeight.querySelector('svg[role="application"]');
   assert(chart);
   await settle(() => chart.dispatchEvent(new window.FocusEvent("focusin", { bubbles: true })));
   const rows = all(".recharts-tooltip-wrapper p.font-medium");
   assert(rows.length > 0, "Tooltip rows render");
+  const tooltip = weeklyWeight.querySelector('[role="status"]');
+  assert.match(tooltip?.textContent ?? "", /−0.3 kg|−0.4 kg/);
+  assert.match(tooltip?.textContent ?? "", /Recent: 7 readings · Prior: 1 reading/);
+  await settle(() =>
+    chart.dispatchEvent(new window.KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true })),
+  );
+  assert.match(
+    weeklyWeight.querySelector('[role="status"]')?.textContent ?? "",
+    /Prior: 2 readings/,
+  );
   for (const row of rows) {
     assert(row.classList.contains("text-popover-foreground"));
     assert.equal(row.getAttribute("style"), null, "Tooltip values use neutral text");

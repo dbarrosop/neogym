@@ -19,10 +19,10 @@ The web app keeps photo rows and image bytes only in its in-memory query cache, 
 
 ## iPhone client
 
-- **Body card:** sits below the Body fat chart (or below Weight if only that
-  chart is present) and shows the ready-photo count, latest date taken and up to
-  four thumbnails in angle order. **View all** and **Add photos** remain
-  available without measurement data.
+- **Body card:** sits below the Weight & body fat card, or at the top of the
+  Body content when there are no measurements. It shows the ready-photo count,
+  latest date taken and up to four thumbnails in angle order. **View all** and
+  **Add photos** remain available without measurement data.
 - **Gallery:** shows date cards with the same front/side/back angle order as
   web. A filled slot opens its newest upload and shows the count for
   duplicates; a dashed Add slot opens that date with its angle highlighted.

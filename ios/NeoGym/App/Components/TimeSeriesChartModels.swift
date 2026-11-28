@@ -8,6 +8,9 @@ struct TimeSeriesChartDataPoint: Identifiable, Equatable {
     /// Today's (or this week's) value so far: an open dot joined to the line
     /// by a dashed segment.
     var isPartial = false
+    /// A discontinuous series only joins points in the same segment.
+    var segment: Int?
+    var detail: String?
 }
 
 enum TimeSeriesChartSeriesStyle {
@@ -87,6 +90,15 @@ struct TimeSeriesChartPanel: Identifiable {
     var emptyMessage = "No data in this range."
     var accessibilityLabel = "Time series chart"
     var accessibilityValue: String?
+}
+
+/// An explicit local-date plot with inspectable points instead of a floating callout.
+struct LocalDatePlot {
+    let days: ClosedRange<Date>
+    let height: CGFloat
+    let units: [TimeSeriesChartAxis: String]
+    var alignAveragesOnSharedDay = false
+    var showsZero = false
 }
 
 /// One value axis: which side, and its rounded `ChartAxisScale`. Labels are

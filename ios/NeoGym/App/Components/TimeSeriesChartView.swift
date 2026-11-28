@@ -14,8 +14,10 @@ struct TimeSeriesChartView: View {
     var emptyMessage = "No data in this range."
     var accessibilityLabel = "Time series chart"
     var accessibilityValue: String?
+    var localDatePlot: LocalDatePlot?
 
-    @State private var selectedPoint: PlottedChartPoint?
+    @ScaledMetric(relativeTo: .caption2) private var dateAxisWidth = 54.0
+    @State private var selectedPointID: String?
     @State private var visibilityState = ChartSeriesVisibilityState()
 
     var candidateSeries: [TimeSeriesChartSeries] {
@@ -42,37 +44,52 @@ struct TimeSeriesChartView: View {
             Text(emptyMessage)
                 .font(.subheadline)
                 .foregroundColor(NeoGymTheme.textSecondary)
-                .frame(maxWidth: .infinity, minHeight: 180)
+                .frame(maxWidth: .infinity, minHeight: localDatePlot == nil ? 180 : 48)
         } else {
             VStack(alignment: .leading, spacing: 8) {
-                GeometryReader { proxy in
-                    chartBody(size: proxy.size)
+                accessiblePlot
+                if localDatePlot != nil, let selectionText {
+                    Text(selectionText)
+                        .font(.footnote.monospacedDigit())
+                        .foregroundStyle(NeoGymTheme.textSecondary)
+                        .accessibilityHidden(true)
                 }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Text(accessibilityLabel))
-                .accessibilityValue(Text(accessibilityValue ?? defaultAccessibilityValue))
-
                 if showsLegend {
                     legend
                 }
             }
-            .onChange(of: visiblePointIdentity) { _, _ in
-                selectedPoint = nil
-            }
+            .onChange(of: visiblePointIdentity) { _, _ in selectedPointID = nil }
+            .onChange(of: localDatePlot?.days) { _, _ in selectedPointID = nil }
+        }
+    }
+
+    @ViewBuilder
+    private var accessiblePlot: some View {
+        let plot = GeometryReader { proxy in chartBody(size: proxy.size) }
+            .frame(height: localDatePlot?.height)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(accessibilityLabel))
+        if localDatePlot != nil {
+            plot.accessibilityValue(Text(selectionText ?? datePlotAccessibilitySummary))
+                .accessibilityHint("Swipe up or down to inspect measurements by date.")
+                .accessibilityAdjustableAction(adjustSelection)
+        } else {
+            plot.accessibilityValue(Text(accessibilityValue ?? defaultAccessibilityValue))
         }
     }
 
     private func chartBody(size: CGSize) -> some View {
         let leftAxis = axisDescriptor(for: .left)
         let rightAxis = axisDescriptor(for: .right)
-        let leftAxisWidth: CGFloat = showsAxes && leftAxis != nil ? 42 : 0
-        let rightAxisWidth: CGFloat = showsAxes && rightAxis != nil ? 42 : 0
+        let axisWidth = localDatePlot == nil ? 42 : min(dateAxisWidth, size.width * 0.27)
+        let leftAxisWidth = showsAxes && leftAxis != nil ? axisWidth : 0
+        let rightAxisWidth = showsAxes && rightAxis != nil ? axisWidth : 0
         let xAxisHeight: CGFloat = showsAxes ? 24 : 0
         let axisSpacing: CGFloat = showsAxes ? 8 : 0
         let axisCount = [leftAxis, rightAxis].compactMap { $0 }.count
         let horizontalAxisSpacing = axisSpacing * CGFloat(axisCount)
         let plotWidth = max(size.width - leftAxisWidth - rightAxisWidth - horizontalAxisSpacing, 1)
-        let plotHeight = max(size.height - xAxisHeight, 1)
+        let plotHeight = max(size.height - xAxisHeight - (localDatePlot != nil && showsAxes ? 4 : 0), 1)
 
         return HStack(alignment: .top, spacing: axisSpacing) {
             if showsAxes, let leftAxis {
@@ -81,7 +98,7 @@ struct TimeSeriesChartView: View {
             }
 
             VStack(spacing: 4) {
-                plotArea(size: CGSize(width: plotWidth, height: plotHeight))
+                plotArea(size: CGSize(width: plotWidth, height: plotHeight), zeroScale: leftAxis?.scale)
                     .frame(width: plotWidth, height: plotHeight)
                 if showsAxes {
                     xAxisLabels
@@ -113,16 +130,28 @@ struct TimeSeriesChartView: View {
         .stroke(NeoGymTheme.separator, lineWidth: NeoGymTheme.hairline)
     }
 
-    private func plotArea(size: CGSize) -> some View {
+    private func zeroLine(scale: ChartAxisScale, size: CGSize) -> some View {
+        let zeroY = Self.plotInset + CGFloat(1 + scale.min / (scale.max - scale.min)) * (size.height - 2 * Self.plotInset)
+        return Path { path in
+            path.move(to: CGPoint(x: 0, y: zeroY))
+            path.addLine(to: CGPoint(x: size.width, y: zeroY))
+        }
+        .stroke(NeoGymTheme.textTertiary, style: StrokeStyle(lineWidth: NeoGymTheme.hairline, dash: [3, 3]))
+    }
+
+    private func plotArea(size: CGSize, zeroScale: ChartAxisScale?) -> some View {
         ZStack(alignment: .topLeading) {
             if showsAxes {
                 chartGrid(size: size)
+                if localDatePlot?.showsZero == true, let zeroScale {
+                    zeroLine(scale: zeroScale, size: size)
+                }
             }
             ForEach(effectiveVisibleSeries) { singleSeries in
                 seriesLayer(singleSeries, size: size)
             }
-            if let selectedPoint {
-                selectedPointLayer(selectedPoint, size: size)
+            if let selectedPointID, let point = plottedPoints(size: size).first(where: { $0.id == selectedPointID }) {
+                selectedPointLayer(point, size: size)
             }
             Color.clear
                 .contentShape(Rectangle())
@@ -142,8 +171,14 @@ struct TimeSeriesChartView: View {
         return Path { path in
             guard let first = complete.first else { return }
             path.move(to: first.position)
+            var previous = first.point.segment
             for point in complete.dropFirst() {
-                path.addLine(to: point.position)
+                if previous == point.point.segment {
+                    path.addLine(to: point.position)
+                } else {
+                    path.move(to: point.position)
+                }
+                previous = point.point.segment
             }
         }
         .stroke(
@@ -161,7 +196,7 @@ struct TimeSeriesChartView: View {
                 }
                 .stroke(singleSeries.color.opacity(0.7), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [3, 3]))
             }
-            ForEach(complete) { plottedPoint in
+            ForEach(localDatePlot != nil && singleSeries.isRollingAverage && complete.count > 1 ? [] : complete) { plottedPoint in
                 Circle()
                     .fill(singleSeries.color.opacity(isReadings ? 0.85 : 1))
                     .frame(width: markerSize, height: markerSize)
@@ -191,7 +226,9 @@ struct TimeSeriesChartView: View {
                 .overlay(Circle().stroke(.white, lineWidth: 2))
                 .position(plottedPoint.position)
 
-            selectedPointCallout(plottedPoint, size: size)
+            if localDatePlot == nil {
+                selectedPointCallout(plottedPoint, size: size)
+            }
         }
         .allowsHitTesting(false)
     }
@@ -251,7 +288,7 @@ struct TimeSeriesChartView: View {
     private func selectionGesture(size: CGSize) -> some Gesture {
         DragGesture(minimumDistance: 0)
             .onChanged { value in
-                selectedPoint = nearestPoint(to: value.location, size: size)
+                selectedPointID = nearestPoint(to: value.location, size: size)?.id
             }
     }
 
@@ -278,8 +315,14 @@ struct TimeSeriesChartView: View {
         size: CGSize
     ) -> [CGPoint] {
         guard !points.isEmpty else { return [] }
-        let minX = allPoints.map { $0.date.timeIntervalSince1970 }.min() ?? points[0].date.timeIntervalSince1970
-        let maxX = allPoints.map { $0.date.timeIntervalSince1970 }.max() ?? points[0].date.timeIntervalSince1970
+        let dateDomain = localDatePlot?.days
+        let calendar = AppClock.calendar
+        func xCoordinate(_ date: Date) -> Double {
+            guard dateDomain != nil else { return date.timeIntervalSince1970 }
+            return Double(DateOnly.dayOrdinal(date, calendar: calendar) ?? 0)
+        }
+        let minX = dateDomain.map { xCoordinate($0.lowerBound) } ?? allPoints.map { xCoordinate($0.date) }.min() ?? 0
+        let maxX = dateDomain.map { xCoordinate($0.upperBound) } ?? allPoints.map { xCoordinate($0.date) }.max() ?? minX
         let scale = axisDescriptor(for: series.axis)?.scale
             ?? ChartAxisScale.rounded(
                 values: series.points.map(\.value), includesZero: series.includesZero, format: series.axisFormat
@@ -292,8 +335,9 @@ struct TimeSeriesChartView: View {
         let height = max(size.height - inset * 2, 1)
 
         return points.map { point in
-            let time = point.date.timeIntervalSince1970
-            let xPosition = inset + CGFloat((time - minX) / horizontalSpan) * width
+            let coordinate = xCoordinate(point.date)
+            let fraction = dateDomain != nil && minX == maxX ? 0.5 : (coordinate - minX) / horizontalSpan
+            let xPosition = inset + CGFloat(fraction) * width
             let yRatio = (point.value - scale.min) / verticalSpan
             let yPosition = inset + CGFloat(1 - yRatio) * height
             return CGPoint(x: xPosition, y: yPosition)
@@ -330,7 +374,9 @@ struct TimeSeriesChartView: View {
                 (axis.scale.min, proxy.size.height - inset)
             ]
             ForEach(rows, id: \.1) { value, y in
-                Text(axis.scale.label(value))
+                let label = axis.scale.label(value, distinguishesTicks: localDatePlot != nil)
+                let unit = localDatePlot?.units[axis.axis]
+                Text(value == axis.scale.max && unit != nil ? "\(label) \(unit ?? "")" : label)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
                     .frame(width: proxy.size.width, alignment: axis.axis == .left ? .trailing : .leading)
@@ -341,7 +387,24 @@ struct TimeSeriesChartView: View {
         .foregroundStyle(NeoGymTheme.textSecondary)
     }
 
+    @ViewBuilder
     private var xAxisLabels: some View {
+        if let days = localDatePlot?.days {
+            HStack {
+                if days.lowerBound == days.upperBound { Spacer() }
+                Text(dateLabel(days.lowerBound))
+                Spacer(minLength: 4)
+                if days.lowerBound != days.upperBound { Text(dateLabel(days.upperBound)) }
+            }
+            .padding(.horizontal, Self.plotInset)
+            .font(.caption2)
+            .foregroundStyle(NeoGymTheme.textSecondary)
+        } else {
+            observationDateLabels
+        }
+    }
+
+    private var observationDateLabels: some View {
         let sortedPoints = allPoints.sorted { $0.date < $1.date }
         return HStack(alignment: .top) {
             Text(sortedPoints.first.map { timeSeriesChartAxisDateFormatter.string(from: $0.date) } ?? "")
@@ -375,7 +438,7 @@ struct TimeSeriesChartView: View {
 
         return Button {
             visibilityState.toggle(singleSeries.id, among: candidateSeries.map(\.id))
-            selectedPoint = nil
+            selectedPointID = nil
         } label: {
             HStack(spacing: 6) {
                 LegendSwatch(color: singleSeries.color, style: singleSeries.style)
@@ -403,8 +466,12 @@ struct TimeSeriesChartView: View {
         let axisSeries = effectiveVisibleSeries.filter { $0.axis == axis }
         guard !axisSeries.isEmpty else { return nil }
         let other: TimeSeriesChartAxis = axis == .left ? .right : .left
-        if effectiveVisibleSeries.contains(where: { $0.axis == other }),
-           let (left, right) = ChartAxisScale.startAligned(dateOrderedValues(on: .left), dateOrderedValues(on: .right)) {
+        if localDatePlot?.alignAveragesOnSharedDay == true {
+            if let aligned = alignedAverages {
+                return ChartAxisDescriptor(axis: axis, scale: axis == .left ? aligned.left : aligned.right)
+            }
+        } else if effectiveVisibleSeries.contains(where: { $0.axis == other }),
+                  let (left, right) = ChartAxisScale.startAligned(dateOrderedValues(on: .left), dateOrderedValues(on: .right)) {
             return ChartAxisDescriptor(axis: axis, scale: axis == .left ? left : right)
         }
         let values = axisSeries.flatMap { $0.points.map(\.value) }
@@ -417,7 +484,73 @@ struct TimeSeriesChartView: View {
         return ChartAxisDescriptor(axis: axis, scale: scale)
     }
 
-    private func dateOrderedValues(on axis: TimeSeriesChartAxis) -> [Double] {
+}
+
+private extension TimeSeriesChartView {
+    var alignedAverages: (left: ChartAxisScale, right: ChartAxisScale, day: Date)? {
+        func averages(_ axis: TimeSeriesChartAxis) -> [(day: Date, value: Double)] {
+            effectiveVisibleSeries.first { $0.axis == axis && $0.isRollingAverage }?.points.map { ($0.date, $0.value) } ?? []
+        }
+        return ChartAxisScale.sharedDateAligned(
+            dateOrderedValues(on: .left), dateOrderedValues(on: .right),
+            firstAverage: averages(.left), secondAverage: averages(.right), minimumStep: 0.1
+        )
+    }
+
+    func dateLabel(_ date: Date) -> String {
+        DateOnly.formatShort(DateOnly.formatLocalISO(date))
+    }
+
+    var datePlotAccessibilitySummary: String {
+        guard let plot = localDatePlot else { return defaultAccessibilityValue }
+        let axes = [(.left, "Left"), (.right, "Right")].compactMap { (axis: TimeSeriesChartAxis, side: String) in
+            plot.units[axis].map { "\(side) axis: \($0 == "pp" ? "percentage points" : $0 == "%" ? "percent" : $0)." }
+        }
+        let first = DateOnly.formatLong(DateOnly.formatLocalISO(plot.days.lowerBound))
+        let last = DateOnly.formatLong(DateOnly.formatLocalISO(plot.days.upperBound))
+        let range = first == last ? "\(first)." : "\(first) to \(last)."
+        let note: String
+        if plot.showsZero {
+            note = "Dashed zero line. Gaps mean no comparison; isolated points can use a single reading in a week."
+        } else if plot.alignAveragesOnSharedDay && plot.units[.right] != nil {
+            note = alignedAverages.map { "The averages align on \(dateLabel($0.day))." } ?? "No shared observation date."
+        } else {
+            note = ""
+        }
+        return ([range] + axes + [note, defaultAccessibilityValue]).filter { !$0.isEmpty }.joined(separator: " ")
+    }
+
+    var inspectionPoints: [(id: String, series: TimeSeriesChartSeries, point: TimeSeriesChartDataPoint)] {
+        effectiveVisibleSeries.flatMap { series in
+            sampled(series.points, maxCount: maxRenderedPoints).map { point in ("\(series.id)-\(point.id)", series, point) }
+        }.sorted { $0.point.date < $1.point.date }
+    }
+
+    var selectionText: String? {
+        guard let selectedPointID, let match = inspectionPoints.first(where: { $0.id == selectedPointID }) else { return nil }
+        return [dateLabel(match.point.date), match.series.name, match.series.valueFormatter(match.point.value), match.point.detail]
+            .compactMap { $0 }.joined(separator: " · ")
+    }
+
+    func adjustSelection(_ direction: AccessibilityAdjustmentDirection) {
+        let ids = inspectionPoints.map(\.id)
+        guard let first = ids.first, let last = ids.last else { return }
+        let current = ids.firstIndex { $0 == selectedPointID }
+        switch direction {
+        case .increment:
+            selectedPointID = current.map { ids[min($0 + 1, ids.count - 1)] } ?? first
+        case .decrement:
+            if let current {
+                selectedPointID = current > 0 ? ids[current - 1] : nil
+            } else {
+                selectedPointID = last
+            }
+        @unknown default:
+            break
+        }
+    }
+
+    func dateOrderedValues(on axis: TimeSeriesChartAxis) -> [Double] {
         effectiveVisibleSeries.filter { $0.axis == axis }
             .flatMap(\.points)
             .sorted { $0.date < $1.date }

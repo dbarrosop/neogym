@@ -64,9 +64,32 @@ public struct ChartAxisScale: Equatable, Sendable {
     /// can be compared. Values are in date order; the labels come out less
     /// round than `rounded` (4.8k · 3.7k · 2.6k).
     public static func startAligned(_ first: [Double], _ second: [Double]) -> (ChartAxisScale, ChartAxisScale)? {
+        aligned(first, second, anchors: nil)
+    }
+
+    /// Fit all values on each axis, but align the averages on their earliest shared observation.
+    /// Observations are ordered by date. No overlap means no alignment.
+    public static func sharedDateAligned<Day: Hashable>(
+        _ first: [Double], _ second: [Double],
+        firstAverage: [(day: Day, value: Double)], secondAverage: [(day: Day, value: Double)],
+        minimumStep: Double
+    ) -> (left: ChartAxisScale, right: ChartAxisScale, day: Day)? {
+        let secondByDay = Dictionary(secondAverage.map { ($0.day, $0.value) }, uniquingKeysWith: { first, _ in first })
+        for point in firstAverage {
+            if let match = secondByDay[point.day],
+               let (left, right) = aligned(first, second, anchors: (point.value, match), minimumStep: minimumStep) {
+                return (left, right, point.day)
+            }
+        }
+        return nil
+    }
+
+    private static func aligned(
+        _ first: [Double], _ second: [Double], anchors: (Double, Double)?, minimumStep: Double = 0
+    ) -> (ChartAxisScale, ChartAxisScale)? {
         let firstValues = first.filter(\.isFinite)
         let secondValues = second.filter(\.isFinite)
-        guard let firstStart = firstValues.first, let secondStart = secondValues.first else { return nil }
+        guard let firstStart = anchors?.0 ?? firstValues.first, let secondStart = anchors?.1 ?? secondValues.first else { return nil }
         let firstSpread = spread(firstValues, from: firstStart)
         let secondSpread = spread(secondValues, from: secondStart)
         // Where each start falls within its own data, averaged, keeps both
@@ -80,6 +103,7 @@ public struct ChartAxisScale: Equatable, Sendable {
         func scale(start: Double, spread: (below: Double, above: Double)) -> ChartAxisScale {
             var range = Swift.max(spread.below / fraction, spread.above / (1 - fraction))
             if range <= 0 { range = Swift.max(abs(start) * 0.1, 1) }
+            range = Swift.max(range, 2 * minimumStep)
             return ChartAxisScale(min: start - fraction * range, step: range / 2)
         }
         return (scale(start: firstStart, spread: firstSpread), scale(start: secondStart, spread: secondSpread))
@@ -122,7 +146,7 @@ public struct ChartAxisScale: Equatable, Sendable {
     /// `k` above (`50k`), and an explicit sign when the axis crosses zero
     /// (`+400`, `−1,200`). Durations read `35:00`, and every label reads
     /// h:mm:ss once the axis reaches an hour (`0:00:00 · 2:00:00 · 4:00:00`).
-    public func label(_ value: Double, locale: Locale = .current) -> String {
+    public func label(_ value: Double, locale: Locale = .current, distinguishesTicks: Bool = false) -> String {
         if format == .durationSeconds {
             let seconds = Swift.max(value.rounded(), 0)
             if max >= 3_600, seconds < 3_600 {
@@ -141,7 +165,9 @@ public struct ChartAxisScale: Equatable, Sendable {
         } else {
             // Start-aligned steps are not round: whole numbers from a step of 5.
             let decimals = step >= 5 || (step >= 1 && step.rounded() == step) ? 0 : (step >= 0.1 ? 1 : 2)
-            digits = abs(snapped).formatted(.number.precision(.fractionLength(0 ... decimals)).locale(locale))
+            let precision = distinguishesTicks && step > 0
+                ? Swift.min(20, Swift.max(decimals, Int(ceil(-log10(step))))) : decimals
+            digits = abs(snapped).formatted(.number.precision(.fractionLength(0 ... precision)).locale(locale))
         }
         if snapped < 0 { return "−" + digits }
         if snapped > 0, min < 0 { return "+" + digits }
