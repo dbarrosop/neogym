@@ -107,9 +107,11 @@ owner-scoped measurements only. In Trend, the kg and % scales align the two
 trailing seven-day averages at the first visible date with both observations;
 if there is no shared date, neither axis is aligned. Weekly change keeps the
 same date range and subtracts the mean of dates `t−13…t−7` from the mean of
-`t−6…t` at each recorded date `t`. The plots show signed kg and percentage
-points with separate zero lines. An empty window breaks the line, and a
-single-reading comparison is an isolated dot. Otherwise, the line joins
+`t−6…t` at each recorded date `t`. One plot shows signed kg on the left and
+percentage points on the right, on independent symmetric scales with a shared
+dashed zero line. If only one comparison is available it uses the left axis.
+An empty window breaks that series' line, and a single-reading comparison is an
+isolated dot. Otherwise, the line joins
 successive readings even when they are not on consecutive dates. Inspecting
 a point shows both counts. A measurement recorded today is not partial.
 Neither Body mode reads energy data or changes the history, Apple Health

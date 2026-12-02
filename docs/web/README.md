@@ -83,9 +83,9 @@ The following representative workflows add intermediate states and assertions:
 - **Appearance:** select Light, navigate to Today, then restore Dark.
 
 The current **Progress › Body** card keeps one Period when switching between
-**Trend** (kg and % on separate axes) and **Weekly change** (kg and percentage
-points in stacked plots). Focus a weekly plot and use the arrow keys to inspect
-the readings behind each point. The retained Body captures predate this chart
+**Trend** (kg and % on separate axes) and **Weekly change** (kg on the left and
+percentage points on the right, sharing a dashed zero line). Focus the chart
+and use the arrow keys to inspect the readings behind each point. The retained Body captures predate this chart
 layout; the published catalog does not show Weekly change.
 
 The retained Today frames show the old card order and per-exercise set rows in

@@ -178,7 +178,7 @@ provenance. The walkthrough checks these outcomes against the isolated demo file
 | Muscles | Inspect direct/half-secondary bars, select Quadriceps and view its history | [Muscle selection](workflows.md#progress-charts) |
 | Strength | Weekly volume, exercise volume/e1RM, chart inspection and exercise-detail drill-down | [Strength charts](workflows.md#progress-charts) |
 | Shared chart controls | Period presets, Custom From/To dates, calendar popover and series visibility | [Chart controls](workflows.md#progress-charts) |
-| Body history | Paired weight/body-fat Trend or stacked Weekly change under one Period; latest-five list, detail and Load more | [Body browsing (earlier layout)](workflows.md#body-history) |
+| Body history | Paired weight/body-fat Trend or one zero-aligned Weekly change chart under one Period; latest-five list, detail and Load more | [Body browsing (earlier layout)](workflows.md#body-history) |
 | Body entries | Create a manual reading; observe the duplicate-date error; choose a new date; edit/delete | [Body CRUD](workflows.md#body-crud) |
 | Progress photos | Browse, open full screen and compare bundled illustrations without signing in | [Demo photo walkthrough](#demo-progress-photos) |
 | Energy history | Active/resting chart, today's estimate, consumed/net charts, latest-five list, detail and Load more | [Energy browsing](workflows.md#energy-history) |

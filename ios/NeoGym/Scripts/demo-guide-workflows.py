@@ -841,8 +841,8 @@ def body_history(guide):
     guide.launch("progress/body")
     guide.step("Switch from the paired Trend to Weekly change in the same period")
     guide.tap("Weekly change")
-    guide.position("Weight · kg")
-    guide.expect("Body fat weekly change in percentage points", kind="any")
+    guide.position("Weight & body fat")
+    guide.expect("Weight and body fat weekly change", kind="any")
     # Retain the frame ID; the next reviewed capture records the new content.
     guide.shot("33-body-fat-chart", "Body: weekly changes in weight and body fat")
     guide.step("Open a measurement, return, then load more than the initial five entries")

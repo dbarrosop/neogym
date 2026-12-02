@@ -919,8 +919,9 @@ section records how the iPhone app implements it.
   is none. This does not replace `startAligned` for other cards. Body reuses
   one `TimeSeriesPeriodPicker` for Trend and Weekly change; its explicit
   `LocalDatePlot` spaces local calendar dates evenly (including DST) and lets
-  VoiceOver adjust through real readings. Weekly change shows two plots with
-  zero references, in kg and percentage points, with gaps and point counts from
+  VoiceOver adjust through real readings. Weekly change puts kg on the left and
+  percentage points on the right, with independent symmetric scales sharing one
+  dashed zero line. Both series keep their gaps and reading counts from
   `BodyMetricTrend.weeklyChange`. Lines join successive readings when both
   comparisons have at least two readings per window, including nonconsecutive
   dates; empty windows break the line and single-reading comparisons are
