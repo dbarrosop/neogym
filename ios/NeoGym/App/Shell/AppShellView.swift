@@ -16,6 +16,7 @@ struct AppShellView: View {
 
     @State private var selection: AppTab = .today
     @State private var trainPath: [TrainRoute] = []
+    @State private var dismissedIdleSessionId: String?
     @State private var nutritionPath: [NutritionRoute] = []
     @State private var progressPath: [ProgressRoute] = []
     @State private var trainSection: TrainSection = .sessions
@@ -66,7 +67,15 @@ struct AppShellView: View {
             }
         }
         .tabViewBottomAccessory(isEnabled: showsAccessory) {
-            RestTimerAccessory(timer: restTimer, openSessionId: openSessionId, onOpenSession: openSession)
+            RestTimerAccessory(
+                timer: restTimer,
+                openSessionId: openSessionId,
+                onOpenSession: openSession,
+                onDismiss: dismissIdleAccessory
+            )
+        }
+        .onChange(of: openSessionId) { previousId, _ in
+            if dismissedIdleSessionId == previousId { dismissedIdleSessionId = nil }
         }
         .environment(\.storageBaseURL, environment.storageBaseURL)
         .environment(\.energyWidgetUpdates, environment.isDemo ? .disabled : .live)
@@ -147,6 +156,7 @@ struct AppShellView: View {
             path: $trainPath,
             section: $trainSection,
             restTimer: restTimer,
+            manualRestSessionId: restTimer.isRunning ? nil : dismissedIdleSessionId,
             onTrainingMutated: { trainingRevision += 1 }
         )
     }
@@ -178,7 +188,12 @@ struct AppShellView: View {
     }
 
     private var showsAccessory: Bool {
-        restTimer.isRunning || openSessionId != nil
+        restTimer.isRunning || (openSessionId != nil && openSessionId != dismissedIdleSessionId)
+    }
+
+    private func dismissIdleAccessory() {
+        guard !restTimer.isRunning else { return }
+        dismissedIdleSessionId = openSessionId
     }
 
     /// Selects Train and shows the session: pops back to it when it is already

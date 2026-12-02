@@ -687,10 +687,13 @@ section records how the iPhone app implements it.
   to `RestTimerController.extendPersisted`/`cancelPersisted` for the stored owner,
   then awaits notification scheduling and the ActivityKit work before the intent
   returns. Demo detaches it. `RestTimerAccessory` is the `.tabViewBottomAccessory`
-  content, enabled while a session is in the Train stack or a rest runs: it
-  shows the countdown with +30 s and Skip (only Skip in the inline placement)
-  and opens the session on tap. Logging a set starts the default rest
-  (`RestTimerPreference`, set under Me › Account) with a `RestTimerSetContext`
+  content. It shows the open session until dismissed with ×. The dismissal
+  follows that session across tabs until it closes or changes. A running rest
+  always shows the countdown with +30 s and Skip (only Skip in the inline
+  placement) and can open the session on tap. When the idle bar is hidden,
+  Start rest timer in the session header or logging a set makes the running
+  bar return; when the rest stops, the idle bar stays hidden. Logging a set starts
+  the default rest (`RestTimerPreference`, set under Me › Account) with a `RestTimerSetContext`
   (`afterLogging`): "<exercise> · set N next" plus the next set's target from the
   set just logged ("95 kg × 10", "/side" for per-side weights).
   `SessionDetailView` reports its display name with `noteSession`.

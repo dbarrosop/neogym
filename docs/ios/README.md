@@ -117,8 +117,10 @@ captures rather than a stitched or altered app screenshot.
 
 The native exercise catalog is currently read-only: there is no native exercise
 create/edit form to capture. Bundled demo illustrations do not require Storage or
-an external image request. The in-app rest works, but demo does not request
-notification permission or create Live Activities.
+an external image request. When no rest is running, the accessory’s **×** button
+hides it without closing the session. **Start rest timer** in the session header
+or logging another set brings back the running timer. The in-app rest works,
+but demo does not request notification permission or create Live Activities.
 
 ## Nutrition
 
