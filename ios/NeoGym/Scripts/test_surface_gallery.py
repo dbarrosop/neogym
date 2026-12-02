@@ -155,10 +155,10 @@ class SurfaceGalleryTests(unittest.TestCase):
             self.assertIn('src="' + row["file"] + '"', page)
         main_page = (ROOT / "docs/ios/gallery.html").read_text()
         self.assertIn('href="widgets-watch/gallery.html"', main_page)
-        self.assertIn("255 original screenshots", main_page)
-        self.assertIn("46 source walkthroughs", main_page)
         main_manifest = TOOLS["read_json"](ROOT / "docs/ios/capture-manifest.json")
-        self.assertEqual(len(main_manifest["screenshots"]), 255)
+        images = len(main_manifest["screenshots"])
+        workflows = len(main_manifest["workflows"])
+        self.assertIn(f"{images} original screenshots · {workflows} source walkthroughs", main_page)
         self.assertFalse({row["id"] for row in manifest["screenshots"]}
                          & {row["id"] for row in main_manifest["screenshots"]})
 

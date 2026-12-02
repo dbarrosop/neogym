@@ -59,9 +59,9 @@ class WebGalleryTests(unittest.TestCase):
     def test_complete_catalog_and_separate_crud_rows(self):
         manifest, sections = TOOLS["validate_catalog"](self.output)
         rows = [row for section in sections for row in section["rows"]]
-        self.assertEqual(len(manifest["workflows"]), 52)
-        self.assertEqual(len(manifest["screenshots"]), 117)
-        self.assertEqual(len(rows), 56)
+        self.assertEqual(len(manifest["workflows"]), 58)
+        self.assertEqual(len(manifest["screenshots"]), 133)
+        self.assertEqual(len(rows), 62)
         self.assertIn("mobile-root-overview", [row["id"] for row in rows])
         self.assertEqual([row["id"] for row in rows if row["id"].startswith("mobile-journal-")],
                          ["mobile-journal-create", "mobile-journal-edit", "mobile-journal-delete"])

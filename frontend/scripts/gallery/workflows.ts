@@ -11,6 +11,8 @@ const EDIT_PATH = /\/edit$/;
 const DARK_CLASS = /dark/;
 const ACTUAL_BALANCE = /^Today so far · Energy updated \d{1,2}:\d{2} [AP]M$/;
 const BODY_CARD_CHART = /^Weight and body fat/;
+const BODY_TREND = /^Weight and body fat trend/;
+const BODY_WEEKLY_CHANGE = /^Weight and body fat weekly change/;
 const BODY_PATH = /\/progress\/body$/;
 const BENCH_CHART = /^Bench press volume and estimated one-rep max/i;
 const OVERVIEW_PATH = /\/progress\/overview$/;
@@ -338,6 +340,7 @@ export async function captureProgressCalories(guide: GalleryDriver) {
   ).toBeVisible();
   await expect(page.getByRole("link", { name: "See all body", exact: true })).toBeVisible();
   await expect(seeEnergy).toBeVisible();
+  await guide.shot("weight-net", "Progress Overview: weekly weight change and logged Net together");
   guide.check(
     "One dual-axis chart shows weekly weight change and average Net; both detail links remain",
   );
@@ -365,6 +368,22 @@ export async function captureProgressCalories(guide: GalleryDriver) {
     "Progress lands on Overview and its Energy link opens both populated Calories charts",
   );
   guide.check("Changing Calories to 90 days left the energy-out trend on 30 days");
+}
+
+export async function captureBodyCharts(guide: GalleryDriver) {
+  const { page } = guide;
+  await guide.open("/progress/body", "Progress");
+  const card = page.getByRole("region", { name: "Weight & body fat", exact: true });
+  const period = card.getByRole("group", { name: "Period", exact: true });
+  await expect(period.getByRole("radio", { name: "30 d" })).toBeChecked();
+  await expect(card.getByLabel(BODY_TREND)).toBeVisible();
+  guide.step("Switch to Weekly change without changing the 30-day period");
+  await card.getByText("Weekly change", { exact: true }).click();
+  await expect(card.getByLabel(BODY_WEEKLY_CHANGE)).toBeVisible();
+  await expect(period.getByRole("radio", { name: "30 d" })).toBeChecked();
+  await card.scrollIntoViewIfNeeded();
+  await guide.shot("weekly", "Body: weekly weight and body fat change at the same 30-day period");
+  guide.check("Weekly change shows both metrics without changing the period");
 }
 
 const JOURNAL_DETAIL = /\/me\/journal\/[0-9a-f-]{36}$/;

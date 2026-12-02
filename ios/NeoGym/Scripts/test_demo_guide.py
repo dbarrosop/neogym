@@ -149,6 +149,11 @@ class CaptureToolTests(unittest.TestCase):
             self.assertIn("- Saved locally", document)
             self.assertIn("screenshots/sample-image.png", document)
             self.assertIn("Use Back after deletion.", document)
+            manifest.pop("knownIssues")
+            TOOLS["render_workflows"](output, manifest)
+            document = (output / "workflows.md").read_text()
+            self.assertNotIn("known issues", document)
+            self.assertNotIn("Use Back after deletion.", document)
 
 
 class DeterministicCaptureTests(unittest.TestCase):
@@ -187,6 +192,17 @@ class DeterministicCaptureTests(unittest.TestCase):
                 guide.call("launch", arguments=[], environment={"CUSTOM": "keep"})
             self.assertEqual(requests[0]["environment"], {
                 "CUSTOM": "keep", "NEOGYM_DEMO_CAPTURE": "1", "TZ": "UTC"})
+
+    def test_position_scrolls_from_content_when_heading_is_behind_tab_bar(self):
+        guide = TOOLS["Guide"].__new__(TOOLS["Guide"])
+        guide.call = Mock(side_effect=[
+            {"elements": [{"hittable": True, "frame": [20, 790, 140, 20]}]},
+            {"elements": [{"hittable": True, "frame": [20, 275, 140, 20]}]},
+        ])
+        guide.scroll = Mock()
+        guide.position("Estimated today")
+        guide.scroll.assert_called_once_with("up")
+        self.assertEqual([call.args[0] for call in guide.call.call_args_list], ["query", "query"])
 
     def test_identical_recapture_preserves_manifest_order_provenance_and_image_file(self):
         with tempfile.TemporaryDirectory() as directory, contextlib.redirect_stdout(io.StringIO()):
@@ -248,7 +264,7 @@ class GalleryParser(HTMLParser):
 class WorkflowGalleryTests(unittest.TestCase):
     def setUp(self):
         names = ["22-foods", "22-food-create", "22-food-create-filled", "22-food-created", "22-food-edit",
-                 "22-food-updated", "22-food-delete-confirmation", "22-food-deleted-detail-issue", "22-food-deleted"]
+                 "22-food-updated", "22-food-delete-confirmation", "22-food-deleted"]
         self.manifest = {
             "workflows": [
                 {"id": "root-nutrition-foods", "title": "Browse foods", "status": "passed", "steps": ["Open Foods"]},
@@ -259,7 +275,7 @@ class WorkflowGalleryTests(unittest.TestCase):
                              "workflow": "root-nutrition-foods" if name == "22-foods" else "food-crud"}
                             for name in names],
             "knownIssues": [{"id": "delete-navigation", "description": "Use Back after deletion.",
-                             "screenshots": ["22-food-deleted-detail-issue"]}],
+                             "screenshots": ["22-food-deleted"]}],
         }
 
     def rows(self):
@@ -270,7 +286,7 @@ class WorkflowGalleryTests(unittest.TestCase):
         self.assertEqual(rows["create-food"], ["22-foods", "22-food-create", "22-food-create-filled", "22-food-created"])
         self.assertEqual(rows["edit-food"], ["22-food-created", "22-food-edit", "22-food-updated"])
         self.assertEqual(rows["delete-food"], ["22-food-updated", "22-food-edit", "22-food-delete-confirmation",
-                                              "22-food-deleted-detail-issue", "22-food-deleted"])
+                                              "22-food-deleted"])
 
     def test_single_page_links_reuse_original_images_and_include_issue_evidence(self):
         document = TOOLS["GALLERY"]["render_gallery_html"](self.manifest)

@@ -8,9 +8,8 @@ This companion catalog adds the surfaces redesigned on the `watch-widgets` branc
 production SwiftUI views. They are not screenshots of system-hosted widgets, a
 watch face, a real Live Activity, or verified interactive workflows.**
 
-The existing iPhone catalog remains separate: its 255 legacy captures, timestamps,
-hashes and 46 recorded walkthroughs are not replaced, re-dated or counted as using
-this fixture profile. The companion has its own versioned registry and manifest.
+The iPhone walkthrough catalog is separate and uses its own capture profile.
+The companion has its own versioned registry and manifest.
 
 ## Coverage
 

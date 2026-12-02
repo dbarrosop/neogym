@@ -405,19 +405,17 @@ uses `ios/NeoGym/Gallery/project.yml` (not the production spec) and
 `Scripts/capture-surface-gallery.py` to render production views with fictional,
 inert inputs in disposable simulators. Its 45 captures and per-image manifest are
 visual fixtures, not system-hosted widgets/watch faces/Live Activities or verified
-workflows; the 255 legacy iPhone captures keep their original provenance.
+workflows. The iPhone walkthrough catalog uses its own capture profile and manifest.
 `NEOGYM_GALLERY` is defined only by the capture spec: it exposes fixture entry
 views, replaces rest timers with frozen display inputs and compiles inert intents.
 Never enable it in shipping targets or construct live services in the capture apps. Capture opts into a versioned 15 Jan 2025, 09:41 UTC
 profile (`Sources/NeoGymKit/Resources/gallery-capture.json`) through
 `NEOGYM_DEMO_CAPTURE=1`; `AppClock` freezes domain dates only while that demo is
 active, never SDK/Auth/HealthKit clocks, and Exit clears the override. Ordinary
-use stays real-time. Keep unchanged PNGs/provenance/order and, after baseline
-adoption, refresh only affected groups; a profile/runtime baseline migration
-belongs in a separate reviewed change. Until the one-time profile baseline lands,
-any group refresh produces frozen-profile frames: publish only a reviewed full
-`--group all` baseline (updating manifest `data`/`statusBar` summaries), or defer
-publication; `validate` rejects mixed legacy/profile or profile-version catalogs.
+use stays real-time. Keep unchanged PNGs/provenance/order and refresh only
+affected groups under the adopted profile. A profile/runtime change requires a
+reviewed full baseline with updated manifest `data`/`statusBar` summaries;
+`validate` rejects mixed legacy/profile or profile-version catalogs.
 Do not treat the demo as Apple-approved replacement review access: usable review
 credentials are still required unless Apple explicitly approves otherwise.
 
@@ -728,7 +726,9 @@ the origin allowed by local Constellation CORS; do not bypass browser security.
 The last layout's common gallery data remains in the local DB until the next
 refresh. The progress-photo walkthrough uploads only generated illustrations,
 asserts the reserved account starts without photos, and removes its uploads
-through local Storage. Its capture group also refreshes the Body root.
+through local Storage. The guarded local seed queues cleanup for any files left
+by an interrupted capture before resetting the account. The photo capture group
+also refreshes the Body root.
 
 The `docs/web/` gallery covers all web roots at 1440 × 1000 and 390 × 844 plus
 representative OTP verification, strength logging/editing and exercise details,

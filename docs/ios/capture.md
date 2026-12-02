@@ -131,29 +131,16 @@ real image/profile change still records fresh provenance; capture timestamps are
 actual capture times, not fabricated historical dates. PNG recompression is
 lossless and unchanged files are not rewritten.
 
-Legacy published images have no `captureProfile` field. Do not label them frozen
-by editing timestamps or rerendering: the first adoption of this profile needs a
-**one-time reviewed baseline refresh**, ideally a separate catalog-only change.
-Until that baseline lands, refreshing any group produces frozen-profile frames:
-publish only a reviewed full `--group all` baseline or defer publication, never
-mix those frames with legacy captures. That baseline must also update the manifest's
-top-level `data`/`statusBar` descriptions to reflect the adopted profile; leave
-legacy provenance unchanged until actual recapture. `validate` rejects mixed
-legacy/profile captures and mixed profile versions.
-This implementation does not automatically replace the legacy catalog. Profile,
-Xcode/runtime/device or font changes can require another explicit baseline;
-system rendering/animation can still cause differences and must be reviewed.
+The published catalog uses this profile throughout. Refresh only affected groups
+unless changing the profile or capture environment. Profile, Xcode/runtime,
+device or font changes can require a new reviewed full `--group all` baseline.
+Never mix captures from different profiles or relabel old captures as frozen;
+`validate` rejects mixed legacy/profile catalogs and mixed profile versions.
 
-A full run does not prune conditional `*-deleted-detail-issue` or
-`*-created-navigation-issue` evidence when an issue no longer reproduces. The mixed-profile
-error lists screenshot IDs grouped by profile (`null` means legacy), including these
-retained records. Only after a fresh walkthrough confirms the issue no longer reproduces,
-manually remove its obsolete record and PNG from the reviewed scratch baseline, its
-`knownIssues.screenshots` reference (and any now-empty issue entry), and its frame reference
-in `demo-guide-gallery.py`'s `LAYOUT`; reconcile coverage counts, then render and validate
-again. Never relabel old captures or remove required normal frames to bypass validation;
-keep the published legacy issue evidence unchanged until that new baseline is reviewed
-and published.
+If a later refresh retires a frame, remove its manifest record, PNG and layout
+reference from the reviewed scratch catalog, and update any `knownIssues` links.
+Keep required normal frames and coverage intact. Only retire issue evidence once
+an actual walkthrough verifies the corrected behavior.
 
 Check a selected workflow twice in a scratch catalog before publishing:
 
