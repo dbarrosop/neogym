@@ -13,7 +13,7 @@ import {
   ReferenceLine,
   ResponsiveContainer,
   usePlotArea,
-  useXAxisInverseDataSnapScale,
+  useXAxisScale,
   XAxis,
   type XAxisTickContentProps,
   YAxis,
@@ -324,10 +324,16 @@ function renderYAxis(axis: TrendAxisModel | null) {
 }
 
 /** The plot handles pointer selection only; keyboard focus stays on the chart SVG. */
-function InspectionTarget({ onSelect }: { onSelect: (x: number) => void }) {
+function InspectionTarget({
+  rows,
+  onSelect,
+}: {
+  rows: readonly TrendChartRow[];
+  onSelect: (row: TrendChartRow) => void;
+}) {
   const plot = usePlotArea();
-  const snap = useXAxisInverseDataSnapScale();
-  if (!plot || !snap) {
+  const scale = useXAxisScale();
+  if (!plot || !scale) {
     return null;
   }
   const selectAt = (event: PointerEvent<SVGRectElement>) => {
@@ -341,9 +347,23 @@ function InspectionTarget({ onSelect }: { onSelect: (x: number) => void }) {
     ) {
       return;
     }
-    const x = snap(plot.x + ((event.clientX - bounds.left) / bounds.width) * plot.width);
-    if (typeof x === "number") {
-      onSelect(x);
+    const x = plot.x + ((event.clientX - bounds.left) / bounds.width) * plot.width;
+    let nearest: TrendChartRow | undefined;
+    let distance = Number.POSITIVE_INFINITY;
+    for (const row of rows) {
+      // A band scale's default position is its leading edge, not its bar centre.
+      const position = scale(row.x, { position: "middle" });
+      if (position === undefined) {
+        continue;
+      }
+      const offset = Math.abs(x - position);
+      if (offset < distance) {
+        nearest = row;
+        distance = offset;
+      }
+    }
+    if (nearest) {
+      onSelect(nearest);
     }
   };
   return (
@@ -476,12 +496,8 @@ export function TrendChart({
               strokeDasharray="3 3"
             />
             <InspectionTarget
-              onSelect={(x) => {
-                const next = model.rows.find((row) => row.x === x);
-                if (next) {
-                  setSelectedId(next === last ? undefined : next.id);
-                }
-              }}
+              rows={model.rows}
+              onSelect={(next) => setSelectedId(next === last ? undefined : next.id)}
             />
           </ComposedChart>
         </ResponsiveContainer>

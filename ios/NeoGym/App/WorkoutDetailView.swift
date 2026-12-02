@@ -250,6 +250,7 @@ private struct WorkoutVolumeBarsCard: View {
             )],
             plotHeight: 144,
             allowsSeriesToggling: false,
+            showsMiddleDate: false,
             showsSessionTime: true,
             accessibilityLabel: "Workout volume by session"
         )

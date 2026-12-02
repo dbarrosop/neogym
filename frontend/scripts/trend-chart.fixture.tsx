@@ -448,9 +448,10 @@ try {
 
   const target = one("[data-chart-inspection-target]");
   const rects = all(".recharts-bar-rectangle path");
-  const x = (index: number) =>
-    Number(rects[index]?.getAttribute("x")) + Number(rects[index]?.getAttribute("width")) / 2;
-  await pointAt(target, x(0), "pointermove", "mouse");
+  const x = (index: number, fraction = 0.5) =>
+    Number(rects[index]?.getAttribute("x")) +
+    Number(rects[index]?.getAttribute("width")) * fraction;
+  await pointAt(target, x(0, 0.9), "pointermove", "mouse");
   assert(inspection().textContent?.includes("Volume600 kg"));
   await settle(() =>
     target.dispatchEvent(
@@ -466,8 +467,18 @@ try {
     inspection().textContent?.includes("Volume600 kg"),
     "Touch scrolling does not select while moving",
   );
-  await pointAt(target, x(1), "pointerup", "touch");
+  await pointAt(target, x(1, 0.9), "pointerup", "touch");
   assert(inspection().textContent?.includes("Volume800 kg"));
+  for (const [index, volume] of ["600", "800", "900", "1,000"].entries()) {
+    for (const fraction of [0.1, 0.9]) {
+      // biome-ignore lint/performance/noAwaitInLoops: Assert each pointer selection after React settles.
+      await pointAt(target, x(index, fraction), "pointermove", "mouse");
+      assert(inspection().textContent?.includes(`Volume${volume} kg`));
+      const guideX = Number(guide().getAttribute("x1"));
+      // Recharts rounds the bar width, but the guide uses the unrounded band centre.
+      assert(Math.abs(guideX - x(index)) <= 1, `Guide at ${guideX}, bar centre at ${x(index)}`);
+    }
+  }
 } finally {
   act(() => root.unmount());
   await dom.happyDOM.close();

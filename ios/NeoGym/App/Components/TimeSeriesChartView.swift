@@ -201,6 +201,9 @@ struct TimeSeriesChartView: View {
         let partial = plotted.filter(\.point.isPartial)
         let complete = plotted.filter { !$0.point.isPartial }
         let isReadings = singleSeries.style == .readings
+        // Body Trend already marks the raw readings. A standalone average still needs dots.
+        let hasDailyMarkers = effectiveVisibleSeries.contains { $0.style == .readings && $0.axis == singleSeries.axis }
+        let hidesAverageDots = localDatePlot != nil && singleSeries.isRollingAverage && hasDailyMarkers && complete.count > 1
         // Every reading gets a dot (missing days are joined with a straight
         // line); dots shrink on long lines.
         let markerSize: CGFloat = plotted.count > maxPointMarkers ? 3.6 : (isReadings ? 5 : 6)
@@ -233,7 +236,7 @@ struct TimeSeriesChartView: View {
                 }
                 .stroke(singleSeries.color.opacity(0.7), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [3, 3]))
             }
-            ForEach(localDatePlot != nil && singleSeries.isRollingAverage && complete.count > 1 ? [] : complete) { plottedPoint in
+            ForEach(hidesAverageDots ? [] : complete) { plottedPoint in
                 Circle()
                     .fill(singleSeries.color.opacity(isReadings ? 0.85 : 1))
                     .frame(width: markerSize, height: markerSize)
@@ -249,11 +252,11 @@ struct TimeSeriesChartView: View {
         }
     }
 
-    private func inspectionGuide(x: CGFloat, size: CGSize, horizontal: @escaping (Date) -> CGFloat) -> some View {
+    private func inspectionGuide(x position: CGFloat, size: CGSize, horizontal: @escaping (Date) -> CGFloat) -> some View {
         ZStack(alignment: .topLeading) {
             Path { path in
-                path.move(to: CGPoint(x: x, y: verticalPlotInset))
-                path.addLine(to: CGPoint(x: x, y: size.height - verticalPlotInset))
+                path.move(to: CGPoint(x: position, y: verticalPlotInset))
+                path.addLine(to: CGPoint(x: position, y: size.height - verticalPlotInset))
             }
             .stroke(NeoGymTheme.textTertiary, style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
             ForEach(selectedReadings) { reading in
@@ -330,7 +333,10 @@ struct TimeSeriesChartView: View {
         return sampledPoints
     }
 
-    private func yAxisLabels(for axis: ChartAxisDescriptor) -> some View {
+}
+
+private extension TimeSeriesChartView {
+    func yAxisLabels(for axis: ChartAxisDescriptor) -> some View {
         // Each label is centred on its grid line (see `chartGrid`).
         GeometryReader { proxy in
             let inset = verticalPlotInset
@@ -437,9 +443,6 @@ struct TimeSeriesChartView: View {
         return ChartAxisDescriptor(axis: axis, scale: scale)
     }
 
-}
-
-private extension TimeSeriesChartView {
     var alignedAverages: (left: ChartAxisScale, right: ChartAxisScale, day: Date)? {
         func averages(_ axis: TimeSeriesChartAxis) -> [(day: Date, value: Double)] {
             effectiveVisibleSeries.first { $0.axis == axis && $0.isRollingAverage }?.points.map { ($0.date, $0.value) } ?? []
@@ -497,8 +500,8 @@ private extension TimeSeriesChartView {
         }).sorted()
     }
 
-    func nearestDate(to x: CGFloat, among dates: [Date], horizontal: (Date) -> CGFloat) -> Date? {
-        dates.min { abs(horizontal($0) - x) < abs(horizontal($1) - x) }
+    func nearestDate(to position: CGFloat, among dates: [Date], horizontal: (Date) -> CGFloat) -> Date? {
+        dates.min { abs(horizontal($0) - position) < abs(horizontal($1) - position) }
     }
 
     var selectedReadings: [InspectionReading] {
