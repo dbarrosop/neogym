@@ -32,9 +32,9 @@ async function photos(backend: CaptureBackend): Promise<Photo[]> {
   return (await backend.query<{ progressPhotos: Photo[] }>(CHECK_PHOTOS)).progressPhotos;
 }
 
-// Every file the signed-in account uploaded to the photo bucket: the user-role select
-// permission limits `progress_photos` files to their uploader, and the bucket filter keeps
-// public exercise images out.
+// Files this account uploaded for reservations it still owns; the user role must match
+// both the uploader and the reservation owner. The seed clears invisible leftovers from
+// earlier incarnations of the fixture account, and the bucket filter excludes exercise images.
 export const CHECK_PHOTO_FILES = `query GalleryCheckProgressPhotoFiles {
   files(where: {bucketId: {_eq: "progress_photos"}}) { id }
 }`;

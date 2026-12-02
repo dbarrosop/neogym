@@ -14,14 +14,14 @@ an account. It is **not** evidence that Apple has approved demo-only review acce
   Activity regions, watch pages and complications. It renders production views
   with fictional inputs in isolated simulator apps, **not system-hosted surfaces
   or verified interactive workflows**. See its [scope and reproduction guide](widgets-watch/README.md).
-  The legacy iPhone captures and counts below are unchanged.
+  These fixtures are not included in the iPhone screenshot or walkthrough counts.
 - **[All workflows on one HTML page](gallery.html)** — 97 visual workflow rows,
   grouped into Getting started, Today, Train, Nutrition, Progress and Me. Each row
   shows its screenshots left to right, reusing list/detail/editor views where
   useful. Create, edit and delete have separate rows. Use section links, workflow
   search and Small/Medium/Large screenshot sizing; scroll long rows horizontally
-  and click a screenshot for its original PNG. Source actions/checks and known
-  issues are included on the page. Open it with `open docs/ios/gallery.html` from
+  and click a screenshot for its original PNG. The page includes the recorded
+  actions and checks. Open it with `open docs/ios/gallery.html` from
   the repository root; no server is needed. Keep the adjacent `screenshots/`
   folder when sharing the page.
 - **[Step-by-step walkthroughs](workflows.md)** — the recorded actions, verified

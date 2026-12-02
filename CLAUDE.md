@@ -731,10 +731,11 @@ by an interrupted capture before resetting the account. The photo capture group
 also refreshes the Body root.
 
 The `docs/web/` gallery covers all web roots at 1440 × 1000 and 390 × 844 plus
-representative OTP verification, strength logging/editing and exercise details,
-nutrition log and editors, Progress Overview and Calories, private progress
-photos, Journal CRUD and appearance. Keep the registry and captured walkthroughs in sync when those
-flows change. Mobile is Chromium emulation, not Safari/device validation.
+representative OTP verification, strength logging/editing, exercise details,
+workout creation, nutrition log and editors, Progress Overview, Body Trend and
+Weekly change, Calories, private progress photos, Journal CRUD and appearance.
+Keep the registry and captured walkthroughs in sync when those flows change.
+Mobile is Chromium emulation, not Safari/device validation.
 Playwright fixes its application date and explicitly advances it for rest;
 Auth, database and provenance clocks are real. Locale/time zone, scale, reduced
 motion, fresh contexts and pinned Inter are explicit. Verify quiet recaptures on

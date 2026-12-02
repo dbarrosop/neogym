@@ -46,7 +46,7 @@ startSession.mutate({
 });
 ```
 
-The mutation inserts the `workout_sessions` row **and** seeds the session's exercise list in a single round-trip via Hasura's nested `workoutSessionExercises: { data: [...] }`. For an empty workout, both clients omit that relationship but still set `workoutId`, so exercises can be added later. Constellation rejects nested `data: []` for session or workout creation; omit optional empty relationships. The `kind` column on each `workout_session_exercise` is auto-populated by the `sync_public_workout_session_exercises_kind` trigger — the frontend doesn't pass it.
+The mutation inserts the `workout_sessions` row **and** seeds the session's exercise list in a single round-trip via Hasura's nested `workoutSessionExercises: { data: [...] }`. The web disables **Start session** until a workout has exercises. iOS can start from an empty workout: it omits `workoutSessionExercises` but still sets `workoutId`, so exercises can be added later. Constellation rejects nested `data: []` for session or workout creation, so both clients omit optional empty relationships in their payloads. The `kind` column on each `workout_session_exercise` is auto-populated by the `sync_public_workout_session_exercises_kind` trigger — the frontend doesn't pass it.
 
 ### 2. Ad-hoc (no workout)
 

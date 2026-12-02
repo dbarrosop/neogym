@@ -9,10 +9,10 @@ app: open `gallery.html` directly in a browser, keeping `screenshots/` beside it
 Viewing needs no backend, dev server, Playwright or internet connection.
 
 The catalog contains **133 original viewport screenshots**, **58 recorded
-walkthroughs** and **62 visual rows**. The desktop Today summary and Journal
-create/edit/delete rows reuse context frames rather than duplicating screenshots. Each row
-reads left to right; search filters by words, and Screen size changes presentation
-size without changing the original PNGs.
+walkthroughs** and **62 visual rows**. Rows such as the desktop Today summary,
+Body charts and Journal create/edit/delete reuse context frames instead of
+duplicating screenshots. Each row reads left to right; search filters by words,
+and Screen size changes the display size without changing the original PNGs.
 
 ## Layouts and capture conditions
 

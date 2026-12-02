@@ -107,8 +107,8 @@ logging/persistence/reset and public-entry smoke tests. This does **not** establ
 Apple's approval to replace review credentials with a demo.
 
 The [illustrated iPhone guide](../../docs/ios/README.md) links every captured
-section, canonical walkthrough and full-resolution screenshot, including observed
-navigation issues and live-only coverage boundaries. See its
+section, canonical walkthrough and full-resolution screenshot, and explains the
+live-only coverage boundaries. See its
 [capture instructions](../../docs/ios/capture.md) for the opt-in, skipped-by-default
 `DemoGuideCaptureUITests` driver and Python reproduction/validation tools.
 
