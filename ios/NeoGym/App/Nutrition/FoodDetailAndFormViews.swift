@@ -195,7 +195,7 @@ struct FoodEditView: View {
                 AppLoadingStateView(title: "Loading food")
             case let .failed(message, _) where form == nil:
                 SectionShell(title: "Food") {
-                    AppErrorStateView(title: "Failed to load food", message: message) { Task { await editor.load() } }
+                    AppErrorStateView(title: "Failed to load food", message: message) { Task { await loadFormIfNeeded() } }
                 }
                 .padding(20)
             default:
@@ -227,14 +227,7 @@ struct FoodEditView: View {
         }
         .navigationTitle("Edit food")
         .navigationBarTitleDisplayMode(.inline)
-        .task {
-            if case .idle = editor.state {
-                await editor.load()
-                if let initialValues = editor.initialValues, form == nil {
-                    form = FoodFormModel(initialValues: initialValues)
-                }
-            }
-        }
+        .task { await loadFormIfNeeded() }
         .confirmationDialog("Delete this food?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete food", role: .destructive) { deleteFood() }
             Button("Cancel", role: .cancel) {}
@@ -243,6 +236,14 @@ struct FoodEditView: View {
                 "Food used by meal templates or nutrition plan food entries cannot be deleted "
                     + "until those references are removed."
             )
+        }
+    }
+
+    private func loadFormIfNeeded() async {
+        guard form == nil, !editor.state.isLoading else { return }
+        await editor.load()
+        if case .loaded = editor.state, let initialValues = editor.initialValues {
+            form = FoodFormModel(initialValues: initialValues)
         }
     }
 

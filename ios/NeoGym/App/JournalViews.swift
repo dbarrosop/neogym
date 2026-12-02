@@ -263,7 +263,7 @@ struct JournalEntryCreateView: View {
             case let .failed(message, _) where form == nil:
                 SectionShell(title: "New entry") {
                     AppErrorStateView(title: "Failed to load labels", message: message) {
-                        Task { await editor.load() }
+                        Task { await loadFormIfNeeded() }
                     }
                 }
                 .padding(20)
@@ -285,13 +285,14 @@ struct JournalEntryCreateView: View {
         }
         .navigationTitle("New entry")
         .navigationBarTitleDisplayMode(.inline)
-        .task {
-            if case .idle = editor.state {
-                await editor.load()
-                if let initialValues = editor.initialValues, form == nil {
-                    form = JournalEntryFormModel(initialValues: initialValues)
-                }
-            }
+        .task { await loadFormIfNeeded() }
+    }
+
+    private func loadFormIfNeeded() async {
+        guard form == nil, !editor.state.isLoading else { return }
+        await editor.load()
+        if case .loaded = editor.state, let initialValues = editor.initialValues {
+            form = JournalEntryFormModel(initialValues: initialValues)
         }
     }
 
@@ -335,7 +336,7 @@ struct JournalEntryEditView: View {
             case let .failed(message, _) where form == nil:
                 SectionShell(title: "Entry") {
                     AppErrorStateView(title: "Failed to load entry", message: message) {
-                        Task { await editor.load() }
+                        Task { await loadFormIfNeeded() }
                     }
                 }
                 .padding(20)
@@ -360,14 +361,7 @@ struct JournalEntryEditView: View {
         }
         .navigationTitle("Edit entry")
         .navigationBarTitleDisplayMode(.inline)
-        .task {
-            if case .idle = editor.state {
-                await editor.load()
-                if let initialValues = editor.initialValues, form == nil {
-                    form = JournalEntryFormModel(initialValues: initialValues)
-                }
-            }
-        }
+        .task { await loadFormIfNeeded() }
         .confirmationDialog("Delete this entry?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete entry", role: .destructive) { deleteEntry() }
             Button("Cancel", role: .cancel) {}
@@ -376,6 +370,14 @@ struct JournalEntryEditView: View {
                 "The entry and its label associations will be removed. "
                     + "Your custom labels stay available for future entries."
             )
+        }
+    }
+
+    private func loadFormIfNeeded() async {
+        guard form == nil, !editor.state.isLoading else { return }
+        await editor.load()
+        if case .loaded = editor.state, let initialValues = editor.initialValues {
+            form = JournalEntryFormModel(initialValues: initialValues)
         }
     }
 

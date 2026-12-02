@@ -95,7 +95,7 @@ struct WorkoutEditView: View {
             case let .failed(message, _) where editor.workout == nil:
                 SectionShell(title: "Workout") {
                     AppErrorStateView(title: "Failed to load", message: message) {
-                        Task { await editor.load() }
+                        Task { await loadFormIfNeeded() }
                     }
                 }
                 .padding(20)
@@ -128,19 +128,20 @@ struct WorkoutEditView: View {
                 }
             }
         }
-        .task {
-            if case .idle = editor.state {
-                await editor.load()
-                if let initialValues = editor.initialValues, form == nil {
-                    form = WorkoutFormModel(initialValues: initialValues)
-                }
-            }
-        }
+        .task { await loadFormIfNeeded() }
         .confirmationDialog("Delete this workout?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete workout", role: .destructive) { deleteWorkout() }
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("This removes the workout and its exercise list. Past sessions you've logged with it stay intact.")
+        }
+    }
+
+    private func loadFormIfNeeded() async {
+        guard form == nil, !editor.state.isLoading else { return }
+        await editor.load()
+        if case .loaded = editor.state, let initialValues = editor.initialValues {
+            form = WorkoutFormModel(initialValues: initialValues)
         }
     }
 
