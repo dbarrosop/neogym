@@ -58,6 +58,15 @@ public struct ChartAxisScale: Equatable, Sendable {
         return ChartAxisScale(min: bottom, step: step, format: format)
     }
 
+    /// A signed scale whose middle tick is exactly zero, independent of the other axis.
+    public static func zeroCentered(values: [Double]) -> ChartAxisScale? {
+        let finite = values.filter(\.isFinite)
+        guard !finite.isEmpty else { return nil }
+        let limit = finite.reduce(0.1) { Swift.max($0, abs($1)) }
+        let step = niceStep(atLeast: limit)
+        return ChartAxisScale(min: -step, step: step)
+    }
+
     /// Scales for two measures sharing a chart on left and right axes
     /// (exercise volume and Est. 1RM, weight and body fat): each fits its own
     /// data, and both first values sit at the same height so their movement

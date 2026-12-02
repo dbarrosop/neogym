@@ -10,6 +10,7 @@ import {
   type ChartAxisScale,
   roundedAxisScale,
   startAlignedAxisScales,
+  zeroCenteredAxisScale,
 } from "@/lib/chart-axis-scale";
 import { type SummaryPeriod, summarizeChart } from "@/lib/chart-summary";
 import { formatChartDate } from "@/lib/metric-format";
@@ -60,6 +61,8 @@ export interface TrendChartSeries {
 export interface TrendChartAxisOptions {
   /** Keep zero on the axis (counts, energy, net). Ignored for start-aligned pairs. */
   includeZero?: boolean;
+  /** Use symmetric signed ticks to put zero at the middle of this value axis. */
+  centerZero?: boolean;
   /** Unit after the top label: "72 kg". */
   unit?: string;
   /** Label notation (default `number`; `duration` for seconds). */
@@ -262,7 +265,10 @@ function buildAxes(
   const shared = options.sharedAverageAlignment;
   const anchor = shared ? sharedAverageAnchors(options.series, split) : null;
   const aligned =
-    options.alignAxes !== false && (!shared || anchor)
+    options.alignAxes !== false &&
+    !options.axes?.left?.centerZero &&
+    !options.axes?.right?.centerZero &&
+    (!shared || anchor)
       ? startAlignedAxisScales(left, right, anchor?.values, shared?.minimumStep)
       : null;
   if (aligned) {
@@ -274,10 +280,12 @@ function buildAxes(
     };
   }
   const scaleFor = (values: number[], axis: TrendChartAxisOptions | undefined) =>
-    roundedAxisScale(values, {
-      includeZero: axis?.includeZero ?? false,
-      format: axis?.format ?? "number",
-    });
+    axis?.centerZero
+      ? zeroCenteredAxisScale(values)
+      : roundedAxisScale(values, {
+          includeZero: axis?.includeZero ?? false,
+          format: axis?.format ?? "number",
+        });
   const leftScale = scaleFor(left, options.axes?.left);
   const rightScale = scaleFor(right, options.axes?.right);
   return {

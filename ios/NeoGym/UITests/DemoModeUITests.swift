@@ -103,19 +103,19 @@ final class DemoModeUITests: XCTestCase {
         app.buttons["Weekly change"].tap()
         XCTAssertEqual(period.label, "Period, Last 90d")
         XCTAssertFalse(trend.exists)
-        for unit in ["Weight weekly change in kilograms", "Body fat weekly change in percentage points"] {
-            let chart = bodyPlot(unit)
-            XCTAssertTrue(chart.waitForExistence(timeout: 5))
-            XCTAssertTrue((chart.value as? String)?.contains("Dashed zero line. Gaps mean no comparison") == true)
-        }
-        scrollPhotoPage(end: 0.50)
-        attachScreenshot("Body weekly changes, common date window")
-        let weight = bodyPlot("Weight weekly change in kilograms")
-        XCTAssertTrue(weight.isHittable)
-        weight.coordinate(withNormalizedOffset: CGVector(dx: 0.96, dy: 0.45)).tap()
-        XCTAssertTrue((weight.value as? String)?.contains("Recent:") == true)
-        XCTAssertTrue((weight.value as? String)?.contains("Prior:") == true)
-        attachScreenshot("Body weekly-change point counts")
+        let weekly = bodyPlot("Weight and body fat weekly change")
+        XCTAssertTrue(weekly.waitForExistence(timeout: 5))
+        XCTAssertFalse(bodyPlot("Weight weekly change in kilograms").exists)
+        XCTAssertFalse(bodyPlot("Body fat weekly change in percentage points").exists)
+        let value = weekly.value as? String ?? ""
+        XCTAssertTrue(value.contains("Left axis: kg. Right axis: percentage points."), value)
+        XCTAssertTrue(value.contains("Shared dashed zero line."), value)
+        for _ in 0..<4 where !weekly.isHittable { scrollPhotoPage(end: 0.50) }
+        XCTAssertTrue(weekly.isHittable)
+        weekly.coordinate(withNormalizedOffset: CGVector(dx: 0.70, dy: 0.42)).tap()
+        let selected = weekly.value as? String ?? ""
+        XCTAssertTrue(selected.contains("Recent:") && selected.contains("Prior:"), selected)
+        attachScreenshot("Body weekly changes, both axes on a shared zero line")
         if !app.buttons["Trend"].isHittable { app.swipeDown() }
         app.buttons["Trend"].tap()
         XCTAssertTrue(trend.waitForExistence(timeout: 5))

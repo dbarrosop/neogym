@@ -121,6 +121,17 @@ export function roundedAxisScale(
   return { min: bottom, step, format };
 }
 
+/** A signed scale whose middle tick is exactly zero, independent of the other axis. */
+export function zeroCenteredAxisScale(values: readonly number[]): ChartAxisScale | null {
+  const finite = values.filter(Number.isFinite);
+  if (finite.length === 0) {
+    return null;
+  }
+  const limit = finite.reduce((max, value) => Math.max(max, Math.abs(value)), 0.1);
+  const step = niceStep(limit);
+  return axisScale(-step, step);
+}
+
 function spread(values: readonly number[], start: number) {
   return { below: start - Math.min(...values), above: Math.max(...values) - start };
 }

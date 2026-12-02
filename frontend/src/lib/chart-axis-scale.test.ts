@@ -9,6 +9,7 @@ import {
   niceStep,
   roundedAxisScale,
   startAlignedAxisScales,
+  zeroCenteredAxisScale,
 } from "./chart-axis-scale";
 
 // Mirrors ios/NeoGym/Tests/NeoGymKitTests/ChartAxisScaleTests.swift.
@@ -36,6 +37,16 @@ describe("chart axis scale", () => {
     expect(axisTicks(scale)).toEqual([0, 10, 20]);
     const tight = required(roundedAxisScale([3, 9, 10], { includeZero: true }));
     expect(axisTicks(tight)).toEqual([0, 5, 10]);
+  });
+
+  test("signed axes share a middle zero while rounding their own ranges", () => {
+    const weight = required(zeroCenteredAxisScale([-0.7, 1.4]));
+    const fat = required(zeroCenteredAxisScale([-0.24, -0.07]));
+    const unchanged = required(zeroCenteredAxisScale([0]));
+    expect(axisTicks(weight)).toEqual([-2, 0, 2]);
+    expect(axisLabels(fat, enGB)).toEqual(["−0.25", "0", "+0.25"]);
+    expect(axisLabels(unchanged, enGB)).toEqual(["−0.1", "0", "+0.1"]);
+    expect(zeroCenteredAxisScale([])).toBeNull();
   });
 
   test("a body weight axis hugs the readings", () => {

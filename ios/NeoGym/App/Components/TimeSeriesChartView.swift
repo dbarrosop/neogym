@@ -415,6 +415,10 @@ struct TimeSeriesChartView: View {
     private func axisDescriptor(for axis: TimeSeriesChartAxis) -> ChartAxisDescriptor? {
         let axisSeries = effectiveVisibleSeries.filter { $0.axis == axis }
         guard !axisSeries.isEmpty else { return nil }
+        let values = axisSeries.flatMap { $0.points.map(\.value) }
+        if localDatePlot?.centerZero == true {
+            return ChartAxisScale.zeroCentered(values: values).map { ChartAxisDescriptor(axis: axis, scale: $0) }
+        }
         let other: TimeSeriesChartAxis = axis == .left ? .right : .left
         if localDatePlot?.alignAveragesOnSharedDay == true {
             if let aligned = alignedAverages {
@@ -424,7 +428,6 @@ struct TimeSeriesChartView: View {
                   let (left, right) = ChartAxisScale.startAligned(dateOrderedValues(on: .left), dateOrderedValues(on: .right)) {
             return ChartAxisDescriptor(axis: axis, scale: axis == .left ? left : right)
         }
-        let values = axisSeries.flatMap { $0.points.map(\.value) }
         let isDuration = axisSeries.allSatisfy { $0.axisFormat == .durationSeconds }
         guard let scale = ChartAxisScale.rounded(
             values: values,
@@ -465,7 +468,8 @@ private extension TimeSeriesChartView {
         }
         let note: String
         if plot.zeroAxis == .left {
-            note = "Dashed zero line. Gaps mean no comparison; isolated points can use a single reading in a week."
+            let baseline = plot.centerZero && !axisUnit(.right).isEmpty ? "Shared dashed zero line." : "Dashed zero line."
+            note = "\(baseline) Gaps mean no comparison; isolated points can use a single reading in a week."
         } else if plot.zeroAxis == .right, effectiveVisibleSeries.contains(where: { $0.axis == .right }) {
             note = "Dashed zero line for logged Net."
         } else if plot.alignAveragesOnSharedDay && !axisUnit(.right).isEmpty {

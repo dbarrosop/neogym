@@ -107,6 +107,7 @@ struct LocalDatePlot {
     let days: ClosedRange<Date>
     let height: CGFloat
     var alignAveragesOnSharedDay = false
+    var centerZero = false
     var zeroAxis: TimeSeriesChartAxis?
 }
 

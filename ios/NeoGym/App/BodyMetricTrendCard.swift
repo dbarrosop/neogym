@@ -37,8 +37,7 @@ struct BodyMetricTrendCard: View {
                 Text("Recent 7-day average minus the prior 7-day average, using recorded readings only. Gaps mean no comparison; dots can show weeks with just one reading.")
                     .font(.footnote)
                     .foregroundStyle(NeoGymTheme.textSecondary)
-                weeklyChart(.weight, summary.weight, range: range)
-                weeklyChart(.bodyFat, summary.bodyFat, range: range)
+                weeklyChart(summary, range: range)
             }
         }
         .padding(NeoGymTheme.spacingMD)
@@ -95,24 +94,40 @@ struct BodyMetricTrendCard: View {
         ]
     }
 
-    private func weeklyChart(_ kind: Metric, _ metric: BodyMetricTrend, range: ClosedRange<Date>) -> some View {
-        let points = metric.weeklyChange(from: DateOnly.formatLocalISO(range.lowerBound), through: DateOnly.formatLocalISO(range.upperBound))
-        let series = TimeSeriesChartSeries(
-            id: "\(kind)-weekly", name: kind.title, color: kind.color, includesZero: true,
-            points: Self.changePoints(points),
+    private func weeklyChart(_ summary: BodyTrendSummary, range: ClosedRange<Date>) -> some View {
+        let start = DateOnly.formatLocalISO(range.lowerBound)
+        let end = DateOnly.formatLocalISO(range.upperBound)
+        let weight = Self.changePoints(summary.weight.weeklyChange(from: start, through: end))
+        let fat = Self.changePoints(summary.bodyFat.weeklyChange(from: start, through: end))
+        let hasWeight = !weight.isEmpty
+        let hasFat = !fat.isEmpty
+        let view = hasWeight && hasFat ? "Weight and body fat" : (hasWeight ? "Weight" : "Body fat")
+        return VStack(alignment: .leading, spacing: NeoGymTheme.spacingXS) {
+            TimeSeriesChartView(
+                series: [
+                    weeklySeries(.weight, weight, axis: .left),
+                    weeklySeries(.bodyFat, fat, axis: hasWeight ? .right : .left)
+                ],
+                maxRenderedPoints: .max, allowsSeriesToggling: false,
+                emptyMessage: "No comparable weeks in this period.",
+                accessibilityLabel: "\(view) weekly change",
+                localDatePlot: LocalDatePlot(days: range, height: 168, centerZero: true, zeroAxis: .left)
+            )
+            if hasWeight != hasFat {
+                Text("No comparable weeks for \(hasWeight ? "body fat" : "weight") in this period.")
+                    .font(.footnote)
+                    .foregroundStyle(NeoGymTheme.textSecondary)
+            }
+        }
+    }
+
+    private func weeklySeries(
+        _ kind: Metric, _ points: [TimeSeriesChartDataPoint], axis: TimeSeriesChartAxis
+    ) -> TimeSeriesChartSeries {
+        TimeSeriesChartSeries(
+            id: "\(kind)-weekly", name: kind.title, color: kind.color, axis: axis, points: points,
             axisUnit: kind.changeUnit, valueFormatter: kind.change
         )
-        return VStack(alignment: .leading, spacing: NeoGymTheme.spacingXXS) {
-            Text("\(kind.title) · \(kind.changeUnit)")
-                .font(.subheadline.weight(.semibold))
-                .accessibilityAddTraits(.isHeader)
-            TimeSeriesChartView(
-                series: [series], maxRenderedPoints: .max, allowsSeriesToggling: false,
-                emptyMessage: "No comparable weeks in this period.",
-                accessibilityLabel: "\(kind.title) weekly change in \(kind == .weight ? "kilograms" : "percentage points")",
-                localDatePlot: LocalDatePlot(days: range, height: 106, zeroAxis: .left)
-            )
-        }
     }
 
     static func changePoints(_ changes: [BodyWeeklyChangePoint]) -> [TimeSeriesChartDataPoint] {

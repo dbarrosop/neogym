@@ -169,8 +169,7 @@ function BodyTrendCard({ measurements }: { measurements: Measurement[] }) {
             Recent 7-day average minus the prior 7-day average, using recorded readings only. Gaps
             mean no comparison; dots can show weeks with just one reading.
           </p>
-          <BodyWeeklyChart kind="weight" points={trend.weeklyChange.weight} domain={range} />
-          <BodyWeeklyChart kind="bodyFat" points={trend.weeklyChange.bodyFat} domain={range} />
+          <BodyWeeklyChart changes={trend.weeklyChange} domain={range} />
         </div>
       )}
     </section>

@@ -144,20 +144,19 @@ try {
       <ResponsiveContainer width={640} height={1200}>
         <div>
           <BodyLevelChart trend={body} domain={domain} />
-          <BodyWeeklyChart kind="weight" points={body.weeklyChange.weight} domain={domain} />
-          <BodyWeeklyChart kind="bodyFat" points={body.weeklyChange.bodyFat} domain={domain} />
+          <BodyWeeklyChart changes={body.weeklyChange} domain={domain} />
           <EnergyTrendSummary trend={energy} domain={domain} periodControl={null} />
           <CalorieCharts trend={calories} domain={domain} />
         </div>
       </ResponsiveContainer>,
     ),
   );
-  for (let attempt = 0; attempt < 50 && all('svg[role="application"]').length < 6; ) {
+  for (let attempt = 0; attempt < 50 && all('svg[role="application"]').length < 5; ) {
     attempt += 1;
     // biome-ignore lint/performance/noAwaitInLoops: Let Recharts resolve dimensions and state.
     await settle();
   }
-  assert.equal(all('svg[role="application"]').length, 6, "Body ×3, energy, consumed and net");
+  assert.equal(all('svg[role="application"]').length, 5, "Body ×2, energy, consumed and net");
   const paired = chartRoot("Weight and body fat trend");
   assert.deepEqual([...new Set(seriesColors(paired))], SERIES_COLORS);
   assert.deepEqual(
@@ -167,30 +166,36 @@ try {
       .map((text) => text?.split(" ").at(-1)),
     ["kg", "%"],
   );
-  const weeklyWeight = chartRoot("Weight weekly change");
-  const weeklyFat = chartRoot("Body fat weekly change");
-  const xTicks = (chart: Element) =>
-    all(".recharts-xAxis-tick-labels text", chart).map((tick) => [
-      tick.getAttribute("x"),
-      tick.textContent,
-    ]);
-  assert.equal(xTicks(weeklyWeight).length, 2);
-  assert.deepEqual(xTicks(weeklyWeight), xTicks(weeklyFat));
-  assert.equal(
-    all(".recharts-reference-line:not(.trend-chart-inspection-guide) .recharts-reference-line-line")
-      .length,
-    2,
-    "Both weekly plots draw a zero reference",
+  const weekly = chartRoot("Weight and body fat weekly change");
+  assert.deepEqual([...new Set(seriesColors(weekly))], SERIES_COLORS);
+  assert.equal(all(".recharts-xAxis-tick-labels text", weekly).length, 2);
+  const zeroLines = all(
+    ".recharts-reference-line:not(.trend-chart-inspection-guide) .recharts-reference-line-line",
+    weekly,
   );
-  const path = weeklyWeight.querySelector(".recharts-line-curve")?.getAttribute("d");
+  assert.equal(zeroLines.length, 1, "One horizontal zero line for both series");
+  const ticks = all(".recharts-yAxis-tick-labels text", weekly);
+  assert.match(ticks[2]?.textContent ?? "", / kg$/);
+  assert.match(ticks[5]?.textContent ?? "", / pp$/);
+  const zeros = ticks.filter((tick) => tick.textContent === "0");
+  assert.equal(zeros.length, 2);
+  assert(zeros.every((tick) => tick.getAttribute("y") === zeroLines[0]?.getAttribute("y1")));
+  const path = weekly
+    .querySelector('.recharts-line-curve[stroke="var(--color-chart-1)"]')
+    ?.getAttribute("d");
   assert.equal(path?.match(/M/g)?.length, 2, "The first one-reading comparison is isolated");
   assert(path?.includes("L"), "Well-supported consecutive readings have a line");
-  assert.equal(all(".trend-chart-dot", weeklyWeight).length, body.weeklyChange.weight.length);
+  assert.equal(
+    all('.trend-chart-dot[fill="var(--color-chart-1)"]', weekly).length,
+    body.weeklyChange.weight.length,
+  );
+  assert.equal(
+    all('.trend-chart-dot[fill="var(--color-chart-2)"]', weekly).length,
+    body.weeklyChange.bodyFat.length,
+  );
 
   // Colour follows the metric, never its position.
   const byMetric: [string, string][] = [
-    ["Weight weekly change", "var(--color-chart-1)"],
-    ["Body fat weekly change", "var(--color-chart-2)"],
     ["Calories consumed", "var(--color-chart-1)"],
     ["Net calories", "var(--color-chart-2)"],
   ];
@@ -247,20 +252,40 @@ try {
   }
 
   // Readout values stay neutral, never series-coloured. The initial week is the latest one.
-  const chart = weeklyWeight.querySelector('svg[role="application"]');
+  const chart = weekly.querySelector('svg[role="application"]');
   assert(chart);
-  const readout = weeklyWeight.querySelector("[data-chart-inspection]");
-  const rows = all("[data-chart-inspection] p.font-medium .text-foreground", weeklyWeight);
+  const readout = weekly.querySelector("[data-chart-inspection]");
+  const rows = all("[data-chart-inspection] p.font-medium .text-foreground", weekly);
   assert(rows.length > 0);
-  assert.match(readout?.textContent ?? "", /Recent: 7 readings · Prior: 5 readings/);
-  await settle(() =>
-    chart.dispatchEvent(new window.KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true })),
-  );
-  assert.match(readout?.textContent ?? "", /Prior: 4 readings/);
+  assert.match(readout?.textContent ?? "", /Weight.* kg.*Recent: 7 readings · Prior: 5 readings/);
+  assert.match(readout?.textContent ?? "", /Body fat.* pp.*Recent: 5 readings · Prior: 3 readings/);
   for (const row of rows) {
     assert(row.classList.contains("text-foreground"));
     assert.equal(row.getAttribute("style"), null, "Inspection values use neutral text");
   }
+  await settle(() =>
+    chart.dispatchEvent(new window.KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true })),
+  );
+  assert.match(readout?.textContent ?? "", /Prior: 4 readings/);
+  assert.match(readout?.textContent ?? "", /Body fat.* pp.*Recent:/);
+  await settle(() =>
+    chart.dispatchEvent(new window.KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true })),
+  );
+  assert.match(readout?.textContent ?? "", /Body fat—No reading for this date/);
+  await settle(() =>
+    root.render(
+      <ResponsiveContainer width={390} height={180}>
+        <BodyWeeklyChart
+          changes={{ weight: [], bodyFat: body.weeklyChange.bodyFat }}
+          domain={domain}
+        />
+      </ResponsiveContainer>,
+    ),
+  );
+  const fatOnly = chartRoot("Body fat weekly change");
+  assert.equal(all(".recharts-yAxis-tick-labels", fatOnly).length, 1);
+  assert.match(fatOnly.textContent ?? "", / pp/);
+  assert.match(container.textContent ?? "", /No comparable weeks for weight/);
 } finally {
   act(() => root.unmount());
   await dom.happyDOM.close();

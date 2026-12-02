@@ -864,7 +864,8 @@ section records how the iPhone app implements it.
   all available series below the plot. The latest observation is selected on open;
   the most recently inspected column stays selected, including on a repeat tap.
   The readout doubles as the legend and hosts series toggles where available.
-  It reserves space across sparse dates. VoiceOver adjusts the same
+  It reserves space across sparse dates. Body Weekly change pairs kg and
+  percentage points on symmetric axes with one shared zero line. VoiceOver adjusts the same
   selection and offers the trend summary as additional accessibility content.
   Body and Energy charts (Calories included) open on
   `.last30Days`, as do Overview's Body and Energy cards. Today's Body chart

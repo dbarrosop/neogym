@@ -23,6 +23,16 @@ final class ChartAxisScaleTests: XCTestCase {
         XCTAssertEqual([tight.min, tight.mid, tight.max], [0, 5, 10])
     }
 
+    func testSignedAxesShareAMiddleZeroWhileRoundingTheirOwnRanges() throws {
+        let weight = try XCTUnwrap(ChartAxisScale.zeroCentered(values: [-0.7, 1.4]))
+        let fat = try XCTUnwrap(ChartAxisScale.zeroCentered(values: [-0.24, -0.07]))
+        let unchanged = try XCTUnwrap(ChartAxisScale.zeroCentered(values: [0]))
+        XCTAssertEqual([weight.min, weight.mid, weight.max], [-2, 0, 2])
+        XCTAssertEqual([fat.min, fat.mid, fat.max].map { fat.label($0, locale: enUS) }, ["−0.25", "0", "+0.25"])
+        XCTAssertEqual([unchanged.min, unchanged.mid, unchanged.max].map { unchanged.label($0, locale: enUS) }, ["−0.1", "0", "+0.1"])
+        XCTAssertNil(ChartAxisScale.zeroCentered(values: []))
+    }
+
     func testBodyWeightAxisHugsTheReadings() throws {
         let scale = try XCTUnwrap(ChartAxisScale.rounded(values: [70.45, 71.25, 71.9]))
         XCTAssertEqual([scale.min, scale.mid, scale.max], [70, 71, 72])

@@ -91,47 +91,62 @@ export function BodyLevelChart({ trend, domain }: { trend: BodyTrend; domain: Do
   );
 }
 
+function weeklySeries(
+  kind: Metric,
+  points: BodyWeeklyChangePoint[],
+  axis: TrendAxisSide,
+): TrendChartSeries {
+  const { title, color, change } = METRICS[kind];
+  return {
+    id: kind,
+    name: title,
+    color,
+    axis,
+    points: points.map((point) => ({ ...point, detail: bodyWeeklyChangeCoverage(point) })),
+    format: change,
+  };
+}
+
 export function BodyWeeklyChart({
-  kind,
-  points,
+  changes: { weight, bodyFat },
   domain,
 }: {
-  kind: Metric;
-  points: BodyWeeklyChangePoint[];
+  changes: { weight: BodyWeeklyChangePoint[]; bodyFat: BodyWeeklyChangePoint[] };
   domain: Domain;
 }) {
-  const { title, color, change, changeUnit } = METRICS[kind];
-  const spokenUnit = kind === "weight" ? "kilograms" : "percentage points";
+  const hasWeight = weight.length > 0;
+  const hasFat = bodyFat.length > 0;
+  if (!hasWeight && !hasFat) {
+    return <BodyChartEmpty>No comparable weeks in this period.</BodyChartEmpty>;
+  }
+  const paired = hasWeight && hasFat;
+  const left = METRICS[hasWeight ? "weight" : "bodyFat"];
+  const view = paired ? "Weight and body fat" : left.title;
+  const axesNote = paired
+    ? "Weight in kilograms on the left, body fat in percentage points on the right. The dashed zero line is shared."
+    : `Dashed zero line. ${left.title} in ${hasWeight ? "kilograms" : "percentage points"}.`;
   return (
-    <div className="flex min-w-0 flex-col gap-1.5">
-      <h3 className="text-sm font-semibold">
-        {title} · {changeUnit}
-      </h3>
-      {points.length > 0 ? (
-        <TrendChart
-          title={`${title} weekly change in ${spokenUnit}`}
-          domain={domain}
-          xTicks="first-last"
-          minGapDays={0}
-          summaryNote={`Shown ${formatDateRange(domain.start, domain.end, { year: true })}. Gaps mean no comparison; isolated points can use a single reading in a week.`}
-          axes={{ left: { unit: changeUnit, includeZero: true, width: 58 } }}
-          zeroLine="left"
-          height={126}
-          series={[
-            {
-              id: kind,
-              name: title,
-              color,
-              points: points.map((point) => ({
-                ...point,
-                detail: bodyWeeklyChangeCoverage(point),
-              })),
-              format: change,
-            },
-          ]}
-        />
-      ) : (
-        <BodyChartEmpty>No comparable weeks in this period.</BodyChartEmpty>
+    <div className="flex min-w-0 flex-col gap-2.5">
+      <TrendChart
+        title={`${view} weekly change`}
+        domain={domain}
+        xTicks="first-last"
+        minGapDays={0}
+        summaryNote={`Shown ${formatDateRange(domain.start, domain.end, { year: true })}. ${axesNote} Gaps mean no comparison; isolated points can use a single reading in a week.`}
+        axes={{
+          left: { unit: left.changeUnit, centerZero: true },
+          right: { unit: METRICS.bodyFat.changeUnit, centerZero: true },
+        }}
+        zeroLine="left"
+        series={[
+          ...(hasWeight ? [weeklySeries("weight", weight, "left")] : []),
+          ...(hasFat ? [weeklySeries("bodyFat", bodyFat, hasWeight ? "right" : "left")] : []),
+        ]}
+      />
+      {paired ? null : (
+        <p className="text-[13px] text-muted-foreground">
+          No comparable weeks for {hasWeight ? "body fat" : "weight"} in this period.
+        </p>
       )}
     </div>
   );
