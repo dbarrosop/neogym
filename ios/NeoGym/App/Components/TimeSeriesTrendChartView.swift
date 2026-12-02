@@ -43,8 +43,9 @@ struct TimeSeriesTrendChartView: View {
     let panels: [TimeSeriesChartPanel]
     var maxRenderedPoints = 64
     var maxPointMarkers = 31
-    /// Each panel's chart plus its legend.
-    var chartHeight: CGFloat = 240
+    /// Height of the plot and inline dates; inspection and legend grow below.
+    var plotHeight: CGFloat
+    var showsSessionTime: Bool
     /// False if the parent supplies already-clipped points from the last successfully loaded range.
     var filtersToSelectedRange: Bool
     var onVisibleRangeChange: ((Date, Date) -> Void)?
@@ -55,13 +56,14 @@ struct TimeSeriesTrendChartView: View {
         series: [TimeSeriesChartSeries],
         maxRenderedPoints: Int = 64,
         maxPointMarkers: Int = 31,
-        chartHeight: CGFloat = 240,
+        plotHeight: CGFloat = 194,
         emptyMessage: String = "No data in this range.",
         accessibilityLabel: String = "Time series chart",
         accessibilityValue: String? = nil,
         initialPeriod: TimeSeriesChartPeriod = .last90Days,
         now: Date = AppClock.now(),
         calendar: Calendar = AppClock.calendar,
+        showsSessionTime: Bool = false,
         onVisibleRangeChange: ((Date, Date) -> Void)? = nil
     ) {
         self.init(
@@ -74,10 +76,11 @@ struct TimeSeriesTrendChartView: View {
             )],
             maxRenderedPoints: maxRenderedPoints,
             maxPointMarkers: maxPointMarkers,
-            chartHeight: chartHeight,
+            plotHeight: plotHeight,
             initialPeriod: initialPeriod,
             now: now,
             calendar: calendar,
+            showsSessionTime: showsSessionTime,
             onVisibleRangeChange: onVisibleRangeChange
         )
     }
@@ -86,17 +89,19 @@ struct TimeSeriesTrendChartView: View {
         panels: [TimeSeriesChartPanel],
         maxRenderedPoints: Int = 64,
         maxPointMarkers: Int = 31,
-        chartHeight: CGFloat = 240,
+        plotHeight: CGFloat = 194,
         initialPeriod: TimeSeriesChartPeriod = .last90Days,
         now: Date = AppClock.now(),
         calendar: Calendar = AppClock.calendar,
         filtersToSelectedRange: Bool = true,
+        showsSessionTime: Bool = false,
         onVisibleRangeChange: ((Date, Date) -> Void)? = nil
     ) {
         self.panels = panels
         self.maxRenderedPoints = maxRenderedPoints
         self.maxPointMarkers = maxPointMarkers
-        self.chartHeight = chartHeight
+        self.plotHeight = plotHeight
+        self.showsSessionTime = showsSessionTime
         self.filtersToSelectedRange = filtersToSelectedRange
         self.onVisibleRangeChange = onVisibleRangeChange
         _selection = State(initialValue: TimeSeriesPeriodSelection(period: initialPeriod, now: now, calendar: calendar))
@@ -126,13 +131,12 @@ struct TimeSeriesTrendChartView: View {
                         series: filtered(panel.series),
                         maxRenderedPoints: maxRenderedPoints,
                         maxPointMarkers: maxPointMarkers,
-                        showsAxes: true,
-                        showsLegend: true,
+                        plotHeight: plotHeight,
+                        showsSessionTime: showsSessionTime,
                         emptyMessage: panel.emptyMessage,
                         accessibilityLabel: panel.accessibilityLabel,
                         accessibilityValue: panel.accessibilityValue
                     )
-                    .frame(height: chartHeight)
                 }
             }
         }

@@ -13,7 +13,6 @@ struct ProgressWeightNetCard: View {
             today: today, dayCount: dayCount, measurements: bodyModel.trendData.points, netAverage: calories?.netAverage ?? []
         )
         OverviewCard(title: "Weight change & logged Net") {
-            note("Weight: 7-day average vs prior 7 days · Net: 7-day average")
             if !trend.weight.isEmpty || !trend.net.isEmpty,
                let first = DateOnly.parse(trend.days.lowerBound),
                let last = DateOnly.parse(trend.days.upperBound) {
@@ -45,17 +44,18 @@ struct ProgressWeightNetCard: View {
                 TimeSeriesChartSeries(
                     id: "weight", name: "Weight change", color: NeoGymTheme.chart1, includesZero: true,
                     points: BodyMetricTrendCard.changePoints(trend.weight),
-                    valueFormatter: { "\(MetricFormat.signedDecimal($0)) kg" }
+                    axisUnit: "kg", valueFormatter: { "\(MetricFormat.signedDecimal($0)) kg" },
+                    inspectionNote: "7-day avg vs prior 7 days"
                 ),
                 TimeSeriesChartSeries(
-                    id: "net", name: "Logged Net", color: NeoGymTheme.chart2, axis: .right, includesZero: true,
+                    id: "net", name: "Logged Net · 7-day avg", color: NeoGymTheme.chart2, axis: .right, includesZero: true,
                     points: trend.net.map(CalorieHistorySection.point),
-                    valueFormatter: CalorieHistorySection.signedKcalText, isRollingAverage: true
+                    axisUnit: "kcal", valueFormatter: CalorieHistorySection.signedKcalText, isRollingAverage: true
                 )
             ],
-            showsMiddleDate: false, alignAxes: false,
+            allowsSeriesToggling: false, showsMiddleDate: false, alignAxes: false,
             accessibilityLabel: "Weekly weight change and logged Net 7-day average",
-            localDatePlot: LocalDatePlot(days: days, height: 176, units: [.left: "kg", .right: "kcal"], zeroAxis: .right)
+            localDatePlot: LocalDatePlot(days: days, height: 176, zeroAxis: .right)
         )
     }
 

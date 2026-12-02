@@ -235,62 +235,27 @@ private struct WorkoutTag: View {
     }
 }
 
-/// Strength volume of the workout's latest sessions; the latest bar is accent.
+/// Strength volume of the workout's latest sessions.
 private struct WorkoutVolumeBarsCard: View {
     let bars: [WorkoutVolumeBar]
 
-    private var maxVolume: Double { max(bars.map(\.volume).max() ?? 0, 1) }
-
     var body: some View {
-        VStack(spacing: NeoGymTheme.spacingXS) {
-            HStack(alignment: .bottom, spacing: 14) {
-                ForEach(Array(bars.enumerated()), id: \.element.id) { index, bar in
-                    VStack(spacing: 6) {
-                        Spacer(minLength: 0)
-                        Text(Self.compact(bar.volume))
-                            .font(.caption)
-                            .monospacedDigit()
-                            .foregroundStyle(NeoGymTheme.textSecondary)
-                        UnevenRoundedRectangle(
-                            topLeadingRadius: 6, bottomLeadingRadius: 2,
-                            bottomTrailingRadius: 2, topTrailingRadius: 6, style: .continuous
-                        )
-                        .fill(index == bars.count - 1 ? NeoGymTheme.accent : NeoGymTheme.accent.opacity(0.45))
-                        .frame(height: max(8, 72 * bar.volume / maxVolume))
-                    }
-                    .frame(maxWidth: .infinity)
-                }
-            }
-            .frame(height: 96)
-            HStack(spacing: 14) {
-                ForEach(bars) { bar in
-                    Text(bar.startedAtDate?.formatted(.dateTime.day().month(.abbreviated)) ?? "—")
-                        .font(.caption)
-                        .monospacedDigit()
-                        .foregroundStyle(NeoGymTheme.textSecondary)
-                        .frame(maxWidth: .infinity)
-                }
-            }
-        }
+        TimeSeriesChartView(
+            series: [TimeSeriesChartSeries(
+                id: "volume", name: "Volume", color: NeoGymTheme.chart1, style: .bar, includesZero: true,
+                points: bars.compactMap { bar in
+                    bar.startedAtDate.map { TimeSeriesChartDataPoint(id: bar.id, date: $0, value: bar.volume) }
+                },
+                axisUnit: "kg", valueFormatter: { "\(MetricFormat.whole($0)) kg" }
+            )],
+            plotHeight: 144,
+            allowsSeriesToggling: false,
+            showsSessionTime: true,
+            accessibilityLabel: "Workout volume by session"
+        )
         .padding(.horizontal, NeoGymTheme.spacingMD)
         .padding(.vertical, 14)
         .cardSurface()
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(accessibilitySummary)
-    }
-
-    private var accessibilitySummary: String {
-        let points = bars.map { bar in
-            let day = bar.startedAtDate?.formatted(.dateTime.day().month(.wide)) ?? "unknown date"
-            return "\(MetricFormat.whole(bar.volume)) kilograms on \(day)"
-        }
-        return "Volume by session, oldest to latest: " + points.joined(separator: ", ")
-    }
-
-    private static func compact(_ volume: Double) -> String {
-        volume >= 1_000
-            ? (volume / 1_000).formatted(.number.precision(.fractionLength(1))) + "k"
-            : MetricFormat.whole(volume)
     }
 }
 

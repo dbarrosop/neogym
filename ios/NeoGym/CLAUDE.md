@@ -855,14 +855,18 @@ section records how the iPhone app implements it.
   placeholder, and the invalid metric row is highlighted. Filter-chip rows use
   `FilterChip`, whose unselected fill is the surface token on the page and the
   fill token on sheets (Add exercises).
-- **Graphs and summaries**: Muscles, Strength, Body, daily-energy and calorie trends use
-  `TimeSeriesTrendChartView` / `TimeSeriesChartView` with a period menu, custom
-  date pickers, sampled points, axes/legend, and tap/drag callouts. One period
-  menu can drive several stacked `TimeSeriesChartPanel`s (Consumed above Net);
-  `chartHeight` covers each chart and its legend. Overview's Strength and Energy
-  sparklines and Today's Body chart are a `TimeSeriesChartView` with
-  `showsAxes: false` (no grid, axes or legend); Overview's Body chart keeps
-  both axes but no legend. Body and Energy charts (Calories included) open on
+- **Graphs and summaries**: Follow the [shared chart contract](../../docs/developers/charts.md).
+  `TimeSeriesTrendChartView` composes period controls and `TimeSeriesChartView` panels.
+  One period can drive several stacked panels (Consumed above Net); `plotHeight`
+  sizes the plot and inline dates, not the readout. Today, Overview,
+  workout bars and detail charts all show their value axes and units. A tap or
+  pointer hover selects an X column, marks it with a dashed guide, and lists
+  all available series below the plot. The latest observation is selected on open;
+  the most recently inspected column stays selected, including on a repeat tap.
+  The readout doubles as the legend and hosts series toggles where available.
+  It reserves space across sparse dates. VoiceOver adjusts the same
+  selection and offers the trend summary as additional accessibility content.
+  Body and Energy charts (Calories included) open on
   `.last30Days`, as do Overview's Body and Energy cards. Today's Body chart
   plots 14 dates ending on the displayed range's last date and keeps six extra
   fetched dates for warm-up. Balance labels the row timestamp "Energy updated"
@@ -875,10 +879,10 @@ section records how the iPhone app implements it.
   7-day average) and 7-day average logged Net (kcal, right) on one calendar ending
   yesterday. Net has its own scale and zero line. An older saved range still excludes its then-partial Net date.
   The separate Body and Energy summaries retain their section links. At accessibility
-  text sizes, local-date plots place the dates below the full chart and grow the
+  text sizes, plots place the dates below the full chart and grow the
   plot to make room for value ticks; interactive legend items stack vertically.
   Non-empty custom chart plots collapse
-  decorative drawing, axes, markers, and callouts
+  decorative drawing, axes, markers, and the readout
   into one VoiceOver element with a domain label plus the NeoGymKit
   `ChartAccessibilitySummary` of the visible series: the complete-period date
   range, then lowest, highest, average and latest per series (no average for
@@ -888,8 +892,8 @@ section records how the iPhone app implements it.
   stay separate tappable controls for hiding/showing series. Caller-provided
   chart accessibility values must account for hidden series themselves.
   Empty-state text remains naturally accessible. Value axes use NeoGymKit
-  `ChartAxisScale`: three labels (bottom, middle, top) on rounded values, bare
-  compact numbers without units (`12`, `2,000`, `50k`, `+400`/`−1,200` when the
+  `ChartAxisScale`: three labels (bottom, middle, top) on rounded values, with the unit on the
+  top tick and compact numbers (`12`, `2,000`, `50k`, `+400`/`−1,200` when the
   axis crosses zero) in `textSecondary` whatever the series colour, with one
   grid line per label. A series with `axisFormat: .durationSeconds` (cardio
   exercise detail when the primary metric is a duration) steps in whole
@@ -924,8 +928,8 @@ section records how the iPhone app implements it.
   (Photos, source labels, history and editing) is outside the chart. A point
   with `isPartial` (today's intake or
   energy, this week's volume) joins the line with a dashed segment to an open
-  dot, and the NeoGymKit averages leave it out. Callouts name the series in
-  `textSecondary` beside a colour dot. Day summaries use `MeterBar`/`MeterTrack` (protein
+  dot, and the NeoGymKit averages leave it out. The inline readout names each
+  series alongside its swatch and formatted value. Day summaries use `MeterBar`/`MeterTrack` (protein
   accent, carbs `carbs`, fat secondary text); plan/meal editors use the
   compact `MacroTotalsStrip`, and meal/plan library summaries still use
   `MacroSummaryView` grids;

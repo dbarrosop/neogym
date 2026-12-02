@@ -18,6 +18,8 @@ enum TimeSeriesChartSeriesStyle {
     case line
     /// Daily readings under their average: a thin half-opacity line with dots.
     case readings
+    /// A discrete session total.
+    case bar
 }
 
 enum TimeSeriesChartAxis: String, Hashable {
@@ -35,7 +37,9 @@ struct TimeSeriesChartSeries: Identifiable {
     /// signed series (net calories) show where they cross it.
     let includesZero: Bool
     let points: [TimeSeriesChartDataPoint]
-    /// Formats values in callouts and spoken summaries.
+    /// Displayed on the top tick. Empty for unitless metrics and clock-formatted durations.
+    let axisUnit: String
+    /// Formats values in the readout and spoken summary.
     let valueFormatter: (Double) -> String
     /// The axis labels' notation; durations match `valueFormatter`'s m:ss.
     let axisFormat: ChartAxisValueFormat
@@ -45,6 +49,8 @@ struct TimeSeriesChartSeries: Identifiable {
     /// A 7-day average line: the spoken summary gives its lowest, highest and
     /// latest, not an average of averages.
     let isRollingAverage: Bool
+    /// Distinct context that does not change with the selected column.
+    let inspectionNote: String?
 
     init(
         id: String,
@@ -54,10 +60,12 @@ struct TimeSeriesChartSeries: Identifiable {
         axis: TimeSeriesChartAxis = .left,
         includesZero: Bool = false,
         points: [TimeSeriesChartDataPoint],
-        valueFormatter: @escaping (Double) -> String = { String(format: "%.1f", $0) },
+        axisUnit: String,
+        valueFormatter: @escaping (Double) -> String,
         axisFormat: ChartAxisValueFormat = .number,
         periodUnit: ChartAccessibilitySummary.PeriodUnit = .day,
-        isRollingAverage: Bool = false
+        isRollingAverage: Bool = false,
+        inspectionNote: String? = nil
     ) {
         self.id = id
         self.name = name
@@ -66,18 +74,20 @@ struct TimeSeriesChartSeries: Identifiable {
         self.axis = axis
         self.includesZero = includesZero
         self.points = points.sorted { $0.date < $1.date }
+        self.axisUnit = axisUnit
         self.valueFormatter = valueFormatter
         self.axisFormat = axisFormat
         self.periodUnit = periodUnit
         self.isRollingAverage = isRollingAverage
+        self.inspectionNote = inspectionNote
     }
 
     /// The same series keeping only the points that pass `isIncluded`.
     func filtered(_ isIncluded: (TimeSeriesChartDataPoint) -> Bool) -> TimeSeriesChartSeries {
         TimeSeriesChartSeries(
             id: id, name: name, color: color, style: style, axis: axis, includesZero: includesZero,
-            points: points.filter(isIncluded), valueFormatter: valueFormatter, axisFormat: axisFormat,
-            periodUnit: periodUnit, isRollingAverage: isRollingAverage
+            points: points.filter(isIncluded), axisUnit: axisUnit, valueFormatter: valueFormatter, axisFormat: axisFormat,
+            periodUnit: periodUnit, isRollingAverage: isRollingAverage, inspectionNote: inspectionNote
         )
     }
 }
@@ -92,11 +102,10 @@ struct TimeSeriesChartPanel: Identifiable {
     var accessibilityValue: String?
 }
 
-/// An explicit local-date plot with inspectable points instead of a floating callout.
+/// An explicit local calendar window, independent of the dates of the observations.
 struct LocalDatePlot {
     let days: ClosedRange<Date>
     let height: CGFloat
-    let units: [TimeSeriesChartAxis: String]
     var alignAveragesOnSharedDay = false
     var zeroAxis: TimeSeriesChartAxis?
 }
@@ -111,19 +120,10 @@ struct ChartAxisDescriptor {
 
 struct PlottedChartPoint: Identifiable {
     let id: String
-    let seriesName: String
     let color: Color
     let point: TimeSeriesChartDataPoint
-    let formattedValue: String
     let position: CGPoint
 }
-
-let timeSeriesChartCalloutDateFormatter: DateFormatter = {
-    let formatter = DateFormatter()
-    formatter.dateStyle = .medium
-    formatter.timeStyle = .none
-    return formatter
-}()
 
 /// Day and short month ("18 Sep", or the locale's order).
 let timeSeriesChartAxisDateFormatter: DateFormatter = {

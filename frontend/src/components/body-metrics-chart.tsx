@@ -6,7 +6,7 @@ import {
   type BodyWeeklyChangePoint,
   bodyWeeklyChangeCoverage,
 } from "@/lib/body-trend";
-import { formatChartDate, formatDateRange, metricFormat } from "@/lib/metric-format";
+import { formatDateRange, metricFormat } from "@/lib/metric-format";
 
 const METRICS = {
   weight: {
@@ -31,37 +31,6 @@ const METRICS = {
 
 type Metric = keyof typeof METRICS;
 type Domain = { start: string; end: string };
-const METRIC_KEYS: Metric[] = ["weight", "bodyFat"];
-
-export function BodyMetricSummaries({ trend }: { trend: BodyTrend }) {
-  return (
-    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(132px,100%),1fr))] gap-3">
-      {METRIC_KEYS.filter((kind) => trend[kind].latest).map((kind) => {
-        const { title, average, reading, change } = METRICS[kind];
-        const { latest, weekAverage, weekChange } = trend[kind];
-        return (
-          <div key={kind} className="flex min-w-0 flex-col gap-0.5 tabular-nums">
-            <span className="text-[13px] text-muted-foreground">{title} · 7-day avg</span>
-            <strong className="text-[26px] leading-tight font-bold">
-              {weekAverage === null ? "—" : average(weekAverage)}
-            </strong>
-            {weekChange === null ? null : (
-              <span className="text-[13px] font-semibold text-muted-foreground">
-                {change(weekChange)} vs prior 7 days
-              </span>
-            )}
-            {latest ? (
-              <span className="text-[13px] text-muted-foreground">
-                Latest {reading(latest.value)} · {formatChartDate(latest.date)}
-              </span>
-            ) : null}
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
 function levelSeries(
   kind: Metric,
   metric: BodyMetricTrend,
@@ -148,7 +117,6 @@ export function BodyWeeklyChart({
           axes={{ left: { unit: changeUnit, includeZero: true, width: 58 } }}
           zeroLine="left"
           height={126}
-          legend={false}
           series={[
             {
               id: kind,

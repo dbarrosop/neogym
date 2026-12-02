@@ -60,7 +60,7 @@ struct StrengthProgressView: View {
                     }
                     TimeSeriesTrendChartView(
                         series: [TimeSeriesChartSeries(
-                            id: "weekly-volume", name: "Volume (kg)", color: NeoGymTheme.chart1,
+                            id: "weekly-volume", name: "Volume", color: NeoGymTheme.chart1,
                             points: progress.weeklyVolume.map { week in
                                 // This week's total so far is an open dot.
                                 TimeSeriesChartDataPoint(
@@ -68,7 +68,7 @@ struct StrengthProgressView: View {
                                     isPartial: week.weekStart == StrengthWeeklyOverview.currentWeekStart()
                                 )
                             },
-                            valueFormatter: { "\($0.formatted(.number.precision(.fractionLength(0)))) kg" },
+                            axisUnit: "kg", valueFormatter: { "\($0.formatted(.number.precision(.fractionLength(0)))) kg" },
                             periodUnit: .week
                         )],
                         emptyMessage: "No strength sets in this period.",
@@ -136,20 +136,20 @@ struct StrengthProgressView: View {
     private func exerciseSeries(_ exercise: StrengthExerciseTrend) -> [TimeSeriesChartSeries] {
         [
             TimeSeriesChartSeries(
-                id: "\(exercise.id)-volume", name: "Volume (kg)", color: NeoGymTheme.chart1,
+                id: "\(exercise.id)-volume", name: "Volume", color: NeoGymTheme.chart1,
                 points: exercise.points.compactMap { point in
                     guard let date = point.date else { return nil }
                     return TimeSeriesChartDataPoint(id: point.id, date: date, value: point.volume)
                 },
-                valueFormatter: { "\($0.formatted(.number.precision(.fractionLength(0)))) kg" }
+                axisUnit: "kg", valueFormatter: { "\($0.formatted(.number.precision(.fractionLength(0)))) kg" }
             ),
             TimeSeriesChartSeries(
-                id: "\(exercise.id)-one-rep-max", name: "Est. 1RM (kg)", color: NeoGymTheme.chart2, axis: .right,
+                id: "\(exercise.id)-one-rep-max", name: "Est. 1RM", color: NeoGymTheme.chart2, axis: .right,
                 points: exercise.points.compactMap { point in
                     guard let date = point.date, let estimate = point.estimatedOneRepMax else { return nil }
                     return TimeSeriesChartDataPoint(id: point.id, date: date, value: estimate)
                 },
-                valueFormatter: { String(format: "%.1f kg", $0) }
+                axisUnit: "kg", valueFormatter: { String(format: "%.1f kg", $0) }
             )
         ]
     }

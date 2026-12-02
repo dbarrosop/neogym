@@ -19,7 +19,6 @@ function seriesFor(trend: ExerciseStrengthTrend): TrendChartProps["series"] {
   const volume = {
     id: "volume",
     name: "Volume",
-    legendLabel: "Volume (kg)",
     color: "chart-1",
     points: trend.points.map((point) => ({ date: point.date, value: point.volume })),
     format: metricFormat.volume,
@@ -37,7 +36,6 @@ function seriesFor(trend: ExerciseStrengthTrend): TrendChartProps["series"] {
     {
       id: "e1rm",
       name: "Est. 1RM",
-      legendLabel: "Est. 1RM (kg)",
       color: "chart-2",
       axis: "right",
       points: estimates,
@@ -70,7 +68,14 @@ export function ExerciseStrengthCard({ trend }: { trend: ExerciseStrengthTrend }
         </span>
         <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
       </Link>
-      <TrendChart title={title} period="session" xScale="index" height={220} series={series} />
+      <TrendChart
+        title={title}
+        period="session"
+        xScale="index"
+        height={220}
+        axes={{ left: { unit: "kg" }, right: { unit: "kg" } }}
+        series={series}
+      />
     </article>
   );
 }

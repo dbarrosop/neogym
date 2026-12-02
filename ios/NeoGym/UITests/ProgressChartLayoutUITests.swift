@@ -41,6 +41,55 @@ final class ProgressChartLayoutUITests: XCTestCase {
         }
     }
 
+    func testOverviewEnergyStartsOnLatestAndKeepsInspectedDate() {
+        app.launchArguments = ["--demo", "--demo-screen", "progress/overview"]
+        app.launch()
+        XCTAssertTrue(app.descendants(matching: .any)["demo.banner"].firstMatch.waitForExistence(timeout: 20))
+        let chart = app.descendants(matching: .any)["Net calories, daily and 7-day average"].firstMatch
+        let viewport = app.frame.insetBy(dx: 0, dy: app.frame.height * 0.18)
+        for _ in 0..<12 where !hasVisibleFrame(chart, in: viewport) {
+            dragChartPage(from: 0.75, to: 0.30, velocity: .default)
+        }
+        XCTAssertTrue(hasVisibleFrame(chart, in: viewport))
+        for _ in 0..<5 where !viewport.contains(chart.frame) {
+            let distance = (chart.frame.midY - viewport.midY) / app.frame.height
+            dragChartPage(from: 0.50, to: 0.50 - min(max(distance, -0.3), 0.3), velocity: .slow)
+        }
+        XCTAssertTrue(viewport.contains(chart.frame))
+        let initialValue = chart.value as? String ?? ""
+        XCTAssertTrue(initialValue.contains("Daily ·") && initialValue.contains("7-day avg ·"), initialValue)
+        let column = chart.coordinate(withNormalizedOffset: CGVector(dx: 0.58, dy: 0.33))
+        column.tap()
+        let selected = chart.value as? String ?? ""
+        XCTAssertNotEqual(initialValue, selected)
+        XCTAssertTrue(selected.contains("Daily ·") && selected.contains("7-day avg ·"), selected)
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = "Overview Energy chart with a shared-date readout"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        column.tap()
+        XCTAssertEqual(chart.value as? String, selected, "Tapping the same date keeps its values visible")
+    }
+
+    func testEnergySeriesToggleLivesInReadout() {
+        app.launchArguments = ["--demo", "--demo-screen", "progress/energy"]
+        app.launch()
+        XCTAssertTrue(app.descendants(matching: .any)["demo.banner"].firstMatch.waitForExistence(timeout: 20))
+        let chart = app.descendants(matching: .any)["Active and resting energy trend chart"].firstMatch
+        let active = app.buttons.matching(NSPredicate(format: "label == %@", "Active (kcal) series"))
+        for _ in 0..<12 where !active.firstMatch.isHittable {
+            dragChartPage(from: 0.75, to: 0.42, velocity: .slow)
+        }
+        XCTAssertTrue(active.firstMatch.isHittable)
+        XCTAssertEqual(active.count, 1, "No second series control under the readout")
+        XCTAssertEqual(active.firstMatch.value as? String, "Visible")
+        active.firstMatch.tap()
+        XCTAssertEqual(active.firstMatch.value as? String, "Hidden")
+        XCTAssertFalse((chart.value as? String ?? "").contains("Active ·"))
+        active.firstMatch.tap()
+        XCTAssertEqual(active.firstMatch.value as? String, "Visible")
+    }
+
     private func hasVisibleFrame(_ element: XCUIElement, in viewport: CGRect) -> Bool {
         element.exists && !element.frame.isEmpty && viewport.intersects(element.frame)
     }

@@ -23,7 +23,7 @@ export type ChartColor = "chart-1" | "chart-2";
  * daily readings with dots, drawn under their `average`: a solid 2.5 px rolling
  * average without dots.
  */
-export type TrendSeriesStyle = "line" | "daily" | "average";
+export type TrendSeriesStyle = "line" | "daily" | "average" | "bar";
 
 export type TrendAxisSide = "left" | "right";
 
@@ -39,19 +39,17 @@ export interface TrendChartPoint extends TrendPoint {
 export interface TrendChartSeries {
   /** Stable key, unique within the chart. */
   id: string;
-  /** Name in the tooltip and spoken summary: "Weight", "Daily", "7-day avg", "Resting". */
+  /** Name in the readout and spoken summary: "Weight", "Daily", "7-day avg", "Resting". */
   name: string;
-  /** Legend text when it differs from `name`: "Resting (kcal)". */
-  legendLabel?: string;
+  /** Distinct summary or context, independent of the selected date. */
+  inspectionNote?: string | null;
   color: ChartColor;
   style?: TrendSeriesStyle;
   axis?: TrendAxisSide;
   /** Readings; only the last may be `partial` (today or this week). */
   points: readonly TrendChartPoint[];
-  /** The metric formatter (`metricFormat.*`) for tooltips and the summary. */
+  /** The metric formatter (`metricFormat.*`) for the readout and the summary. */
   format: (value: number) => string;
-  /** Leave the series out of the legend. */
-  hideInLegend?: boolean;
   /**
    * A rolling average: the summary skips its own average. Defaults to
    * `style === "average"`; set it for a dotted `line` of 7-day averages.
@@ -104,13 +102,15 @@ export interface TrendChartEntry {
 }
 
 export interface TrendChartRow {
+  /** Stable observation identity, independent of the current time window. */
+  id: string;
   /** Day number (time scale) or position (index scale). */
   x: number;
   date: string;
   sessionTime?: number;
   /** Plotted values by line key; null where the series has no reading. */
   values: Record<string, number | null>;
-  /** What the tooltip lists for this observation. */
+  /** What the readout lists for this observation. */
   entries: TrendChartEntry[];
 }
 
@@ -163,6 +163,7 @@ const DOT_RADIUS: Record<TrendSeriesStyle, [number, number]> = {
   line: [3, 1.8],
   daily: [2.5, 1.5],
   average: [0, 0],
+  bar: [0, 0],
 };
 
 export function chartColor(color: ChartColor): string {
@@ -363,6 +364,7 @@ function layoutX(options: TrendChartModelOptions, split: SplitSeries[], keyFor: 
   if (options.xScale === "index") {
     positions.forEach(([key, { date, session }], index) => {
       rows.set(key, {
+        id: key,
         x: index,
         date,
         ...(session ? { sessionTime: session.startedAt } : {}),
@@ -385,7 +387,7 @@ function layoutX(options: TrendChartModelOptions, split: SplitSeries[], keyFor: 
   for (const [key, { date }] of positions) {
     const x = dayNumber(date);
     if (x >= xDomain[0] && x <= xDomain[1]) {
-      rows.set(key, { x, date, values: {}, entries: [] });
+      rows.set(key, { id: key, x, date, values: {}, entries: [] });
     }
   }
   return { xDomain, dateAt: dateFromDayNumber, rows };

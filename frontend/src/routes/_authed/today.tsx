@@ -2,7 +2,6 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ChevronRight, Play } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
-import { ChartSwatch } from "@/components/charts/chart-legend";
 import { TrendChart, type TrendChartProps } from "@/components/charts/trend-chart";
 import type { ChartColor } from "@/components/charts/trend-chart-model";
 import { MeterBar, RingMeter, SectionCard, StatTile } from "@/components/patterns/metrics";
@@ -16,13 +15,7 @@ import type { TodayOverviewQuery as TodayOverviewData } from "@/gql/graphql";
 import { type BodyMetricTrend, buildBodyTrend } from "@/lib/body-trend";
 import { parseDateOnly } from "@/lib/dates";
 import { gqlRequest } from "@/lib/graphql";
-import {
-  formatChartDate,
-  formatKcal,
-  formatKcalNumber,
-  formatSignedKcal,
-  metricFormat,
-} from "@/lib/metric-format";
+import { formatKcal, formatKcalNumber, formatSignedKcal, metricFormat } from "@/lib/metric-format";
 import { useAuth } from "@/lib/nhost/auth-provider";
 import {
   formatWholeGrams,
@@ -609,7 +602,7 @@ function Legend({ className, children }: { className: string; children: ReactNod
 
 // ---------------------------------------------------------------------------
 // Body: raw weight and body-fat readings on start-aligned scales, then a
-// column per metric (latest reading, 7-day average, change vs prior week)
+// one readout showing selected readings and recent-week context
 
 function bodySeries(
   name: string,
@@ -617,7 +610,14 @@ function bodySeries(
   metric: BodyMetricTrend,
   format: (value: number) => string,
 ): TrendChartProps["series"][number] {
-  return { id: name, name, color, points: metric.readings, format };
+  return {
+    id: name,
+    name,
+    color,
+    points: metric.readings,
+    format,
+    inspectionNote: bodyWeekSummary(metric),
+  };
 }
 
 function BodyCard({ data, today }: { data: Overview; today: string }) {
@@ -633,87 +633,23 @@ function BodyCard({ data, today }: { data: Overview; today: string }) {
       ? [bodySeries("Body fat", "chart-2", body.bodyFat, metricFormat.bodyFat)]
       : []),
   ].map((series, index) => (index === 1 ? { ...series, axis: "right" as const } : series));
-  const dates = plotted.flatMap((series) => series.points.map((point) => point.date)).sort();
-  const first = dates[0];
-  const last = dates.at(-1);
 
   return (
     <SectionCard title="Body" aria-label="Body" link={{ label: "Trend", to: "/progress/body" }}>
       {body.isEmpty ? (
         <p className="text-sm text-muted-foreground">No measurements in the last 14 days.</p>
       ) : (
-        <>
-          <div className="flex flex-col gap-1">
-            <TrendChart
-              title="Weight and body fat"
-              series={plotted}
-              height={110}
-              yAxis="baseline"
-              xTicks="none"
-              legend={false}
-            />
-            {first && last ? (
-              <div
-                aria-hidden="true"
-                className="flex justify-between text-xs text-tertiary-foreground tabular-nums"
-              >
-                <span>{formatChartDate(first)}</span>
-                {last === first ? null : <span>{formatChartDate(last)}</span>}
-              </div>
-            ) : null}
-          </div>
-          <div className="grid grid-cols-2 gap-5 border-t pt-3.5">
-            {body.weight.latest ? (
-              <BodyColumn
-                name="Weight"
-                color="chart-1"
-                metric={body.weight}
-                format={metricFormat.weight}
-              />
-            ) : null}
-            {body.bodyFat.latest ? (
-              <BodyColumn
-                name="Body fat"
-                color="chart-2"
-                metric={body.bodyFat}
-                format={metricFormat.bodyFat}
-              />
-            ) : null}
-          </div>
-        </>
+        <TrendChart
+          title="Weight and body fat"
+          series={plotted}
+          height={124}
+          axes={{
+            left: { unit: body.weight.readings.length > 0 ? "kg" : "%" },
+            right: { unit: "%" },
+          }}
+          xTicks="first-last"
+        />
       )}
     </SectionCard>
-  );
-}
-
-function BodyColumn({
-  name,
-  color,
-  metric,
-  format,
-}: {
-  name: string;
-  color: ChartColor;
-  metric: BodyMetricTrend;
-  format: (value: number) => string;
-}) {
-  const latest = metric.latest;
-  if (!latest) {
-    return null;
-  }
-  const summary = bodyWeekSummary(metric);
-  return (
-    <div className="flex min-w-0 flex-col gap-0.5">
-      <span className="flex items-center gap-1.5 text-[13px] text-muted-foreground tabular-nums">
-        <ChartSwatch color={color} className="w-3" />
-        {name} · {formatChartDate(latest.date)}
-      </span>
-      <strong className="text-[26px] font-bold tabular-nums">{format(latest.value)}</strong>
-      {summary ? (
-        <span className="text-[13px] font-semibold text-muted-foreground tabular-nums">
-          {summary}
-        </span>
-      ) : null}
-    </div>
   );
 }

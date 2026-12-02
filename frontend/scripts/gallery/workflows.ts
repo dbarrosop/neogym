@@ -342,7 +342,7 @@ export async function captureProgressCalories(guide: GalleryDriver) {
     "One dual-axis chart shows weekly weight change and average Net; both detail links remain",
   );
   guide.step("Follow See all energy to compare consumed and net calories");
-  // Activate the link without leaving a pointer over a chart as Energy mounts.
+  // Keep the new charts on their default latest observation, not a hover selection.
   await seeEnergy.press("Enter");
   await expect(page).toHaveURL(ENERGY_PATH);
   const calories = page.getByRole("region", { name: "Calories", exact: true });
@@ -350,7 +350,7 @@ export async function captureProgressCalories(guide: GalleryDriver) {
   const net = calories.getByLabel(NET_CHART);
   await consumed.scrollIntoViewIfNeeded();
   await expect(net).toBeVisible();
-  await expect(calories.locator(".recharts-tooltip-cursor")).toHaveCount(0);
+  await expect(calories.locator("[data-chart-inspection]")).toHaveCount(2);
   await guide.shot("consumed", "Calories: starting period and consumed calories so far");
   guide.step("Switch the Calories period to 90 days without changing the energy-out period");
   const period = calories.getByRole("group", { name: "Calories period" });

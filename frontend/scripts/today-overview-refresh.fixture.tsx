@@ -41,12 +41,15 @@ mock.module("@/components/charts/trend-chart", () => ({
       className="trend-chart-stub"
       role="img"
       aria-label={buildTrendChartModel(props).label}
+      data-axes={JSON.stringify(buildTrendChartModel(props).axes)}
+      data-ticks={JSON.stringify(buildTrendChartModel(props).xTicks.map((tick) => tick.label))}
       data-series={JSON.stringify(
         props.series.map((series) => ({
           name: series.name,
           color: series.color,
           axis: series.axis ?? "left",
           points: series.points,
+          note: series.inspectionNote,
         })),
       )}
     />
@@ -162,11 +165,16 @@ function bodyChart() {
   assert(chart, "The Body card draws its chart");
   return {
     label: chart.getAttribute("aria-label") ?? "",
+    axes: JSON.parse(chart.getAttribute("data-axes") ?? "{}") as ReturnType<
+      typeof buildTrendChartModel
+    >["axes"],
+    ticks: JSON.parse(chart.getAttribute("data-ticks") ?? "[]") as string[],
     series: JSON.parse(chart.getAttribute("data-series") ?? "[]") as {
       name: string;
       color: string;
       axis: string;
       points: { date: string; value: number }[];
+      note: string | null;
     }[],
   };
 }
@@ -269,6 +277,7 @@ try {
       name: "Weight",
       color: "chart-1",
       axis: "left",
+      note: "7-day avg 81.0 · −3.0 vs prior week",
       points: [
         { date: "2026-05-19", value: 84 },
         { date: "2026-05-31", value: 82 },
@@ -279,22 +288,23 @@ try {
       name: "Body fat",
       color: "chart-2",
       axis: "right",
+      note: "7-day avg 20.0",
       points: [{ date: "2026-06-01", value: 20 }],
     },
   ]);
   assert(chart.label.startsWith("Weight and body fat, "), chart.label);
   assert(chart.label.includes("both lines start at the same height"), chart.label);
-  assert(card("Body").textContent?.includes(`Weight · ${shortDate(new Date(2026, 5, 1))}`));
-  assert(card("Body").textContent?.includes(`Body fat · ${shortDate(new Date(2026, 5, 1))}`));
-  assert(card("Body").textContent?.includes("80 kg"));
-  assert(card("Body").textContent?.includes("7-day avg 81.0 · −3.0 vs prior week"));
-  assert(card("Body").textContent?.includes("20.0 %"));
-  const range = card("Body").querySelector('[aria-hidden="true"].justify-between');
-  assert.deepEqual(
-    [...(range?.children ?? [])].map((element) => element.textContent),
-    [shortDate(new Date(2026, 4, 19)), shortDate(new Date(2026, 5, 1))],
-    "The first and last plotted dates sit under the chart",
+  assert(!card("Body").textContent?.includes("80 kg"), "No duplicate value outside the chart");
+  assert(
+    !card("Body").textContent?.includes("7-day avg"),
+    "Weekly context is in the chart readout",
   );
+  assert.deepEqual(chart.ticks, [
+    shortDate(new Date(2026, 4, 19)),
+    shortDate(new Date(2026, 5, 1)),
+  ]);
+  assert.match(chart.axes.left?.labels[2] ?? "", / kg$/);
+  assert.match(chart.axes.right?.labels[2] ?? "", / %$/);
   assert(!container.textContent?.includes("Couldn't load today"));
   assert.equal(container.querySelectorAll(".animate-pulse").length, 0);
   assert.equal(requests.length, 3, "One overview request is made per visit or Retry");
@@ -308,8 +318,8 @@ try {
     card(title);
   }
   assert(container.querySelector('[aria-label="250 kilocalories logged"]'));
-  assert(card("Body").textContent?.includes("80 kg"));
-  assert(card("Body").textContent?.includes("7-day avg 81.0 · −3.0 vs prior week"));
+  assert.equal(bodyChart().series[0]?.points.at(-1)?.value, 80);
+  assert.equal(bodyChart().series[0]?.note, "7-day avg 81.0 · −3.0 vs prior week");
   assert.equal(container.querySelectorAll(".animate-pulse").length, 0);
 
   await settle(() => retryButton().click());
@@ -337,34 +347,33 @@ try {
     );
     const body = card("Body");
     assert(!body.textContent?.includes("No measurements in the last 14 days."));
-    assert.equal(body.textContent?.includes("Weight ·"), weightKg !== null);
-    assert.equal(body.textContent?.includes("Body fat ·"), bodyFatPct !== null);
+    const chart = bodyChart();
     assert.deepEqual(
-      [...body.querySelectorAll("strong")].map((element) => element.textContent),
+      chart.series.map((series) => [
+        series.name,
+        series.color,
+        series.axis,
+        series.points.at(-1)?.value,
+        series.note,
+      ]),
       [
-        ...(weightKg === null ? [] : [`${weightKg} kg`]),
-        ...(bodyFatPct === null ? [] : [`${bodyFatPct.toFixed(1)} %`]),
-      ],
-    );
-    // Each metric has its own 7-day average; one series alone stays on the left axis.
-    assert.deepEqual(
-      [...body.querySelectorAll("span")]
-        .filter((element) => element.textContent?.startsWith("7-day avg"))
-        .map((element) => element.textContent),
-      [
-        ...(weightKg === null ? [] : [`7-day avg ${weightKg.toFixed(1)}`]),
-        ...(bodyFatPct === null ? [] : [`7-day avg ${bodyFatPct.toFixed(1)}`]),
-      ],
-    );
-    assert.deepEqual(
-      bodyChart().series.map((series) => [series.name, series.color, series.axis]),
-      [
-        ...(weightKg === null ? [] : [["Weight", "chart-1", "left"]]),
+        ...(weightKg === null
+          ? []
+          : [["Weight", "chart-1", "left", weightKg, `7-day avg ${weightKg.toFixed(1)}`]]),
         ...(bodyFatPct === null
           ? []
-          : [["Body fat", "chart-2", weightKg === null ? "left" : "right"]]),
+          : [
+              [
+                "Body fat",
+                "chart-2",
+                weightKg === null ? "left" : "right",
+                bodyFatPct,
+                `7-day avg ${bodyFatPct.toFixed(1)}`,
+              ],
+            ]),
       ],
     );
+    assert.match(chart.axes.left?.labels[2] ?? "", weightKg === null ? / %$/ : / kg$/);
   }
   await settle(() => client.setQueryData(overviewKey, initial));
   assert(card("Body").textContent?.includes("No measurements in the last 14 days."));
@@ -400,13 +409,7 @@ try {
         ],
       } satisfies TodayOverviewQuery),
     );
-    const summary = [...card("Body").querySelectorAll("span")].find((element) =>
-      element.textContent?.startsWith("7-day avg"),
-    );
-    assert(summary);
-    assert.equal(summary.textContent, expectedSummary);
-    assert(!summary.classList.contains("text-positive"), "Weight changes are not success states");
-    assert(summary.classList.contains("text-muted-foreground"), "Weight summaries stay neutral");
+    assert.equal(bodyChart().series[0]?.note, expectedSummary);
   }
 
   // Count labels use singular only for one, in both Training card branches.

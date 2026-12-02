@@ -213,9 +213,8 @@ async function checkChart(route: ChartRoute, labels: string[], keyboard = true) 
     assert(chart);
     assert.equal(chart.getAttribute("tabindex"), "0", "Keep Recharts keyboard accessibility");
     assert.equal(chart.closest('[role="img"]'), null, "Do not hide the interactive SVG");
-    await settle(() => chart.dispatchEvent(new window.FocusEvent("focusin", { bubbles: true })));
-    const tooltip = container.querySelector<HTMLElement>(".recharts-tooltip-wrapper");
-    assert.equal(tooltip?.style.visibility, "visible");
+    const readout = container.querySelector<HTMLElement>("[data-chart-inspection]");
+    assert(readout?.textContent?.trim(), "An observation is selected before focus");
   }
   for (const query of client.getQueryCache().getAll()) {
     assert.equal(query.state.error, null, "Seeded chart queries must not fail silently");
@@ -358,9 +357,9 @@ try {
   const net = metricFormat.netKcal;
   await checkChart(Overview, [
     weeklyVolumeSummary(),
-    `Weight and body fat 7-day averages, ${chartDate(prior)} to ${chartDate(today)}. Weight: lowest ${metricFormat.weightAverage(80)}, highest ${metricFormat.weightAverage(Math.max(...weights))}, latest ${metricFormat.weightAverage(weights[2] ?? 0)} on ${chartDate(today)}. Body fat: lowest ${metricFormat.bodyFat(bodyFat[1] ?? 0)}, highest 18.2 %, latest ${metricFormat.bodyFat(bodyFat[1] ?? 0)} on ${chartDate(today)}. Weight on the left axis, Body fat ${bothAxes} No readings ${formatDateRange(addLocalDateDays(prior, 1), addLocalDateDays(start, -1))}; the lines join across the gap.`,
+    `Weight and body fat 7-day averages, ${chartDate(prior)} to ${chartDate(today)}. Weight · 7-day avg: lowest ${metricFormat.weightAverage(80)}, highest ${metricFormat.weightAverage(Math.max(...weights))}, latest ${metricFormat.weightAverage(weights[2] ?? 0)} on ${chartDate(today)}. Body fat · 7-day avg: lowest ${metricFormat.bodyFat(bodyFat[1] ?? 0)}, highest 18.2 %, latest ${metricFormat.bodyFat(bodyFat[1] ?? 0)} on ${chartDate(today)}. Weight · 7-day avg on the left axis, Body fat · 7-day avg ${bothAxes} No readings ${formatDateRange(addLocalDateDays(prior, 1), addLocalDateDays(start, -1))}; the lines join across the gap.`,
     `Net calories, daily and 7-day average, ${chartDate(start)} to ${chartDate(middle)}. Daily: lowest ${net(-150)}, highest ${net(250)}, average ${net(50)}, latest ${net(250)} on ${chartDate(middle)}. 7-day avg: lowest ${net(-150)}, highest ${net(50)}, latest ${net(50)} on ${chartDate(middle)}.`,
-    `Weekly weight change and logged Net 7-day average, ${chartDate(start)} to ${chartDate(middle)}. Weight change: lowest ${metricFormat.weightChange((weights[1] ?? 0) - 80)}, highest ${metricFormat.weightChange(2.4)}, average ${metricFormat.weightChange((2.4 + (weights[1] ?? 0) - 80) / 2)}, latest ${metricFormat.weightChange((weights[1] ?? 0) - 80)} on ${chartDate(middle)}. Logged Net: lowest ${net(-150)}, highest ${net(50)}, latest ${net(50)} on ${chartDate(middle)}. Weight change on the left axis (kg): latest seven days versus the preceding seven. Gaps in weight change mean no comparison; isolated points can use a single reading in a week. Logged Net on the right axis (kcal), with a dashed zero line.`,
+    `Weekly weight change and logged Net 7-day average, ${chartDate(start)} to ${chartDate(middle)}. Weight change: lowest ${metricFormat.weightChange((weights[1] ?? 0) - 80)}, highest ${metricFormat.weightChange(2.4)}, average ${metricFormat.weightChange((2.4 + (weights[1] ?? 0) - 80) / 2)}, latest ${metricFormat.weightChange((weights[1] ?? 0) - 80)} on ${chartDate(middle)}. Logged Net · 7-day avg: lowest ${net(-150)}, highest ${net(50)}, latest ${net(50)} on ${chartDate(middle)}. Weight change on the left axis (kg): latest seven days versus the preceding seven. Gaps in weight change mean no comparison; isolated points can use a single reading in a week. Logged Net on the right axis (kcal), with a dashed zero line.`,
   ]);
   assert(container.textContent?.includes(coverage));
   assert(container.textContent?.includes("Consumed 2,250 · burned 2,200 per day"));
@@ -399,7 +398,7 @@ try {
   );
   const comparisonLabel = comparison?.getAttribute("aria-label") ?? "";
   assert(comparisonLabel.includes("Gaps in weight change mean no comparison"), comparisonLabel);
-  assert(comparisonLabel.includes("Logged Net: lowest −200 kcal"), comparisonLabel);
+  assert(comparisonLabel.includes("Logged Net · 7-day avg: lowest −200 kcal"), comparisonLabel);
   assert(
     !comparisonLabel.includes("No readings") && !comparisonLabel.includes("join across"),
     comparisonLabel,

@@ -36,7 +36,6 @@ export function OverviewWeightNetCard({
   ].filter(Boolean);
   return (
     <OverviewCard title="Weight change & logged Net" className="col-span-full">
-      <OverviewMessage>Weight: 7-day average vs prior 7 days · Net: 7-day average</OverviewMessage>
       {weight.length > 0 || net.length > 0 ? (
         <TrendChart
           title="Weekly weight change and logged Net 7-day average"
@@ -55,7 +54,7 @@ export function OverviewWeightNetCard({
             {
               id: "weight",
               name: "Weight change",
-              legendLabel: "Weight change (kg)",
+              inspectionNote: "7-day avg vs prior 7 days",
               color: "chart-1",
               points: weight.map((point) => ({
                 ...point,
@@ -65,8 +64,7 @@ export function OverviewWeightNetCard({
             },
             {
               id: "net",
-              name: "Logged Net",
-              legendLabel: "Logged Net (kcal)",
+              name: "Logged Net · 7-day avg",
               color: "chart-2",
               axis: "right",
               points: net,

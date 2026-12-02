@@ -143,7 +143,8 @@ struct StrengthProgressSummary: View {
                         series: strengthChartSeries,
                         emptyMessage: "No progress in this period.",
                         accessibilityLabel: "Strength progress chart",
-                        initialPeriod: .last90Days
+                        initialPeriod: .last90Days,
+                        showsSessionTime: true
                     )
                     Text(doubleWeight ? "Volume doubles per-side weight." : "Volume is weight × reps across all sets.")
                         .font(.caption)
@@ -166,7 +167,7 @@ struct StrengthProgressSummary: View {
                         value: point.volume
                     )
                 },
-                valueFormatter: { "\(Int($0.rounded()).formatted())" }
+                axisUnit: "kg", valueFormatter: { "\(Int($0.rounded()).formatted()) kg" }
             ),
             TimeSeriesChartSeries(
                 id: "one-rep-max",
@@ -181,7 +182,7 @@ struct StrengthProgressSummary: View {
                         value: point.oneRepMax
                     )
                 },
-                valueFormatter: { String(format: "%.1f", $0) }
+                axisUnit: "kg", valueFormatter: { String(format: "%.1f kg", $0) }
             )
         ]
     }
@@ -219,7 +220,8 @@ struct CardioProgressSummary: View {
                         series: cardioChartSeries,
                         emptyMessage: "No progress in this period.",
                         accessibilityLabel: "\(primary.label) progress chart",
-                        initialPeriod: .last90Days
+                        initialPeriod: .last90Days,
+                        showsSessionTime: true
                     )
                 }
             }
@@ -239,7 +241,7 @@ struct CardioProgressSummary: View {
                         value: point.value
                     )
                 },
-                valueFormatter: { CardioMetricsSchemaHelpers.formatMetricValue($0, spec: primary) },
+                axisUnit: primary.format == .durationSeconds ? "" : primary.unit, valueFormatter: { CardioMetricsSchemaHelpers.formatMetricValue($0, spec: primary) },
                 axisFormat: primary.format == .durationSeconds ? .durationSeconds : .number
             )
         ]

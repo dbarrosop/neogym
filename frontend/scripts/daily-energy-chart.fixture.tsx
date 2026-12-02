@@ -115,11 +115,13 @@ try {
     "The partial-day caption shows while today has a row",
   );
 
-  // The value axis starts at zero; the legend names both series with their units.
+  // The value axis starts at zero; the readout is the only legend.
   assert.equal(text(".recharts-yAxis-tick-labels text")[0], "0");
-  assert.equal(one("ul").textContent, "Active (kcal)Resting (kcal)");
+  assert.equal(container.querySelector("ul"), null);
   assert.deepEqual(
-    all('ul [data-swatch="line"]').map((swatch) => (swatch as HTMLElement).style.backgroundColor),
+    all('[data-chart-inspection] [data-swatch="line"]').map(
+      (swatch) => (swatch as HTMLElement).style.backgroundColor,
+    ),
     ["var(--color-chart-2)", "var(--color-chart-1)"],
   );
 
@@ -135,38 +137,39 @@ try {
   );
   assert(label.endsWith("Today so far: Active 230 kcal, Resting 700 kcal."), label);
 
-  // Keyboard tooltips list only the components a day has.
-  await settle(() => chart.dispatchEvent(new window.FocusEvent("focusin", { bubbles: true })));
-  const tooltip = () => one(".recharts-tooltip-wrapper").textContent ?? "";
+  // The keyboard readout starts on the latest date and lists only its actual components.
+  const tooltip = () => one("[data-chart-inspection]").textContent ?? "";
   const expected = [
-    ["Active350 kcal", "Resting1,800 kcal"],
-    ["Resting1,750 kcal"],
-    ["Active500 kcal"],
-    ["Active10 kcal", "Resting1,850 kcal"],
     ["so far", "Active230 kcal", "Resting700 kcal"],
+    ["Active10 kcal", "Resting1,850 kcal"],
+    ["Active500 kcal"],
+    ["Resting1,750 kcal"],
+    ["Active350 kcal", "Resting1,800 kcal"],
   ];
   for (const [index, parts] of expected.entries()) {
     if (index > 0) {
       // biome-ignore lint/performance/noAwaitInLoops: Walk the keyboard cursor in date order.
       await settle(() =>
         chart.dispatchEvent(
-          new window.KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }),
+          new window.KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }),
         ),
       );
     }
     for (const part of parts) {
       assert(tooltip().includes(part), `${index}: ${tooltip()}`);
     }
-    assert.equal(
-      tooltip().includes("Active"),
-      parts.some((part) => part.startsWith("Active")),
-    );
-    assert.equal(
-      tooltip().includes("Resting"),
-      parts.some((part) => part.startsWith("Resting")),
-    );
-    for (const row of one(".recharts-tooltip-wrapper").querySelectorAll("p.font-medium")) {
-      assert(row.classList.contains("text-popover-foreground"), "Tooltip values use neutral text");
+    for (const name of ["Active", "Resting"]) {
+      if (!parts.some((part) => part.startsWith(name))) {
+        assert(
+          tooltip().includes(`${name}—No reading for this date`),
+          "Keep the label, not a value",
+        );
+      }
+    }
+    for (const row of one("[data-chart-inspection]").querySelectorAll(
+      "p.font-medium .text-foreground",
+    )) {
+      assert(row.classList.contains("text-foreground"), "Inspection values use neutral text");
     }
   }
 

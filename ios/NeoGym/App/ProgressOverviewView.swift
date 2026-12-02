@@ -174,10 +174,11 @@ struct ProgressOverviewView: View {
                             unit: "kg · best week, \(best.weekStart.formatted(.dateTime.day().month(.abbreviated)))"
                         )
                     }
-                    Text(thisWeekCaption(overview.thisWeek))
-                        .font(.footnote.weight(.semibold))
-                        .monospacedDigit()
-                        .foregroundStyle(NeoGymTheme.textSecondary)
+                    if (overview.thisWeek?.volume ?? 0) <= 0 {
+                        Text("No sets this week yet")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(NeoGymTheme.textSecondary)
+                    }
                 }
                 .accessibilityElement(children: .combine)
                 TimeSeriesChartView(
@@ -190,20 +191,14 @@ struct ProgressOverviewView: View {
                                 id: week.weekStart.ISO8601Format(), date: week.weekStart, value: week.volume, isPartial: true
                             )
                         },
-                        valueFormatter: { "\(MetricFormat.compact($0)) kg" },
+                        axisUnit: "kg", valueFormatter: { "\(MetricFormat.compact($0)) kg" },
                         periodUnit: .week
                     )],
-                    showsAxes: false,
-                    showsLegend: false,
+                    plotHeight: 112,
+                    allowsSeriesToggling: false,
+                    showsMiddleDate: false,
                     accessibilityLabel: "Weekly strength volume"
                 )
-                .frame(height: 80)
-                if let first = overview.fullWeeks.first ?? overview.thisWeek {
-                    OverviewDateRange(
-                        start: "Week of \(first.weekStart.formatted(.dateTime.day().month(.abbreviated)))",
-                        end: overview.thisWeek == nil ? nil : "This week"
-                    )
-                }
             } else {
                 OverviewPlaceholder(
                     state: strengthModel.rows == nil ? placeholderState(strengthModel.state) : .empty,
@@ -213,17 +208,12 @@ struct ProgressOverviewView: View {
         }
     }
 
-    private func thisWeekCaption(_ week: StrengthWeeklyVolume?) -> String {
-        guard let week, week.volume > 0 else { return "No sets this week yet" }
-        return "This week so far \(MetricFormat.compact(week.volume)), dashed"
-    }
-
     // MARK: - Body
 
     /// Body and Energy cover the same 30 days as their sections' charts.
     private static let windowDays = 30
 
-    /// The 7-day averages above one chart that pairs them: weight on the left
+    /// One chart pairing the averages: weight on the left
     /// axis, body fat on the right, both starting at the same height (a
     /// summary keeps its first-value alignment, unlike Body detail).
     private var bodyCard: some View {
@@ -239,59 +229,33 @@ struct ProgressOverviewView: View {
                 if weight.isEmpty && fat.isEmpty {
                     OverviewPlaceholder(state: .empty, emptyMessage: "No measurements in the last 30 days.")
                 } else {
-                    AdaptiveRow(spacing: NeoGymTheme.spacingMD, alignment: .top) {
-                        if !weight.isEmpty {
-                            bodyColumn("Weight", summary.weight, unit: "kg", color: NeoGymTheme.chart1)
-                        }
-                        if !fat.isEmpty {
-                            bodyColumn("Body fat", summary.bodyFat, unit: "%", color: NeoGymTheme.chart2)
-                        }
-                    }
                     TimeSeriesChartView(
                         series: [
                             TimeSeriesChartSeries(
                                 id: "overview-weight-average", name: "Weight · 7-day avg", color: NeoGymTheme.chart1,
                                 points: BodyMetricTrendCard.points(weight),
-                                valueFormatter: { "\(MetricFormat.decimal($0)) kg" },
-                                isRollingAverage: true
+                                axisUnit: "kg", valueFormatter: { "\(MetricFormat.decimal($0)) kg" },
+                                isRollingAverage: true, inspectionNote: weeklyBodyContext(summary.weight, unit: "kg")
                             ),
                             TimeSeriesChartSeries(
                                 id: "overview-body-fat-average", name: "Body fat · 7-day avg", color: NeoGymTheme.chart2,
-                                axis: .right, points: BodyMetricTrendCard.points(fat),
-                                valueFormatter: { "\(MetricFormat.decimal($0)) %" },
-                                isRollingAverage: true
+                                axis: weight.isEmpty ? .left : .right, points: BodyMetricTrendCard.points(fat),
+                                axisUnit: "%", valueFormatter: { "\(MetricFormat.decimal($0)) %" },
+                                isRollingAverage: true, inspectionNote: weeklyBodyContext(summary.bodyFat, unit: "pp")
                             )
                         ],
-                        showsLegend: false,
+                        plotHeight: 130,
+                        allowsSeriesToggling: false,
                         showsMiddleDate: false,
                         accessibilityLabel: "Weight and body fat 7-day averages"
                     )
-                    .frame(height: 130)
                 }
             }
         }
     }
 
-    private func bodyColumn(_ title: String, _ metric: BodyMetricTrend, unit: String, color: Color) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: 6) {
-                LegendSwatch(color: color).accessibilityHidden(true)
-                Text("\(title) · 7-day avg")
-                    .font(.footnote)
-                    .foregroundStyle(NeoGymTheme.textSecondary)
-            }
-            MetricValueText(
-                value: metric.weekAverage.map { MetricFormat.decimal($0) } ?? "—",
-                unit: unit,
-                size: .title2.weight(.bold)
-            )
-            Text(metric.weekChange.map { "\(MetricFormat.signedDecimal($0)) vs prior 7 days" } ?? "No prior week to compare")
-                .font(.footnote.weight(.semibold))
-                .monospacedDigit()
-                .foregroundStyle(NeoGymTheme.textSecondary)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
+    private func weeklyBodyContext(_ metric: BodyMetricTrend, unit: String) -> String? {
+        metric.weekChange.map { "Latest week: \(MetricFormat.signedDecimal($0)) \(unit) vs prior 7 days" }
     }
 
     // MARK: - Energy
@@ -301,9 +265,9 @@ struct ProgressOverviewView: View {
             if let trend = calorieModel.trend() {
                 if let latest = trend.latestNetWindow {
                     VStack(alignment: .leading, spacing: 2) {
-                        MetricValueText(value: MetricFormat.signedWhole(latest.net), unit: "kcal net · 7-day avg")
+                        Text("Net calories").font(.footnote.weight(.semibold))
                         Text("Consumed \(MetricFormat.whole(latest.consumed)) · burned \(MetricFormat.whole(latest.wholeKcalBurned)) per day")
-                            .font(.footnote.weight(.semibold))
+                            .font(.footnote)
                             .monospacedDigit()
                             .foregroundStyle(NeoGymTheme.textSecondary)
                         LoggedNetCoverage(window: latest)
@@ -313,26 +277,20 @@ struct ProgressOverviewView: View {
                         series: [
                             TimeSeriesChartSeries(
                                 id: "overview-net-daily", name: "Daily", color: NeoGymTheme.chart2, style: .readings,
-                                points: trend.net.map(CalorieHistorySection.point), valueFormatter: CalorieHistorySection.signedKcalText
+                                points: trend.net.map(CalorieHistorySection.point), axisUnit: "kcal", valueFormatter: CalorieHistorySection.signedKcalText
                             ),
                             TimeSeriesChartSeries(
                                 id: "overview-net-average", name: "7-day avg", color: NeoGymTheme.chart2,
                                 points: trend.netAverage.map(CalorieHistorySection.point),
-                                valueFormatter: CalorieHistorySection.signedKcalText,
+                                axisUnit: "kcal", valueFormatter: CalorieHistorySection.signedKcalText,
                                 isRollingAverage: true
                             )
                         ],
-                        showsAxes: false,
-                        showsLegend: false,
+                        plotHeight: 112,
+                        allowsSeriesToggling: false,
+                        showsMiddleDate: false,
                         accessibilityLabel: "Net calories, daily and 7-day average"
                     )
-                    .frame(height: 80)
-                    if let first = trend.net.first, let last = trend.net.last {
-                        OverviewDateRange(
-                            start: TodayBodyCard.dayLabel(first.day),
-                            end: last.day == first.day ? nil : TodayBodyCard.dayLabel(last.day)
-                        )
-                    }
                 } else {
                     OverviewPlaceholder(
                         state: .empty,
@@ -390,24 +348,6 @@ struct OverviewCard<Content: View>: View {
         .padding(.bottom, NeoGymTheme.spacingMD)
         .frame(maxWidth: .infinity, alignment: .leading)
         .cardSurface()
-    }
-}
-
-/// First and last labels under a sparkline.
-private struct OverviewDateRange: View {
-    let start: String
-    let end: String?
-
-    var body: some View {
-        HStack {
-            Text(start)
-            Spacer()
-            if let end { Text(end) }
-        }
-        .font(.caption2)
-        .monospacedDigit()
-        .foregroundStyle(NeoGymTheme.textTertiary)
-        .accessibilityHidden(true)
     }
 }
 

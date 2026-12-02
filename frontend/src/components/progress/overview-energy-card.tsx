@@ -2,14 +2,12 @@ import { TrendChart } from "@/components/charts/trend-chart";
 import {
   OVERVIEW_WINDOW_DAYS,
   OverviewCard,
-  OverviewDateRange,
-  OverviewHeadline,
   OverviewMessage,
   OverviewQueryState,
 } from "@/components/progress/overview-card";
 import { loggedNetCoverage, wholeKcalNetBreakdown } from "@/lib/calorie-trend";
 import type { useCalorieHistory } from "@/lib/hooks/use-calorie-history";
-import { formatChartDate, formatKcalNumber, formatNumber, metricFormat } from "@/lib/metric-format";
+import { formatKcalNumber, metricFormat } from "@/lib/metric-format";
 import { addLocalDateDays } from "@/lib/nutrition";
 import type { ChartWindow } from "@/lib/rolling-average";
 
@@ -39,20 +37,18 @@ export function OverviewEnergyCard({
       ) : null}
       {trend && perDay && breakdown ? (
         <>
-          <OverviewHeadline
-            value={formatNumber(perDay.net, { signed: true })}
-            unit="kcal net · 7-day avg"
-            caption={`Consumed ${formatKcalNumber(breakdown.consumed)} · burned ${formatKcalNumber(breakdown.burned)} per day`}
-          />
+          <p className="text-[13px] font-semibold text-muted-foreground">Net calories</p>
+          <p className="text-[13px] text-muted-foreground">
+            Consumed {formatKcalNumber(breakdown.consumed)} · burned{" "}
+            {formatKcalNumber(breakdown.burned)} per day
+          </p>
           <p className="text-[13px] text-muted-foreground">{loggedNetCoverage(perDay)}</p>
           <TrendChart
             title="Net calories, daily and 7-day average"
             height={120}
-            yAxis="baseline"
-            xTicks="none"
-            legend={false}
+            xTicks="first-last"
             domain={{ start: range.start, end: yesterday }}
-            axes={{ left: { includeZero: true } }}
+            axes={{ left: { includeZero: true, unit: "kcal" } }}
             series={[
               {
                 id: "daily",
@@ -71,10 +67,6 @@ export function OverviewEnergyCard({
                 format: metricFormat.netKcal,
               },
             ]}
-          />
-          <OverviewDateRange
-            start={formatChartDate(range.start)}
-            end={formatChartDate(yesterday)}
           />
         </>
       ) : null}

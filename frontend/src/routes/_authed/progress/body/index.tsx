@@ -2,11 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Plus, Scale } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import { z } from "zod";
-import {
-  BodyLevelChart,
-  BodyMetricSummaries,
-  BodyWeeklyChart,
-} from "@/components/body-metrics-chart";
+import { BodyLevelChart, BodyWeeklyChart } from "@/components/body-metrics-chart";
 import { HealthSourceTag, isHealthImport, visibleNotes } from "@/components/health-source-tag";
 import { ListFooter } from "@/components/patterns/list-footer";
 import { ActionLabel, PageHeader, PageShell } from "@/components/patterns/page-shell";
@@ -165,7 +161,6 @@ function BodyTrendCard({ measurements }: { measurements: Measurement[] }) {
         />
       </div>
       <Segmented label="Body chart view" options={MODES} value={mode} onChange={setMode} />
-      <BodyMetricSummaries trend={trend} />
       {mode === "trend" ? (
         <BodyLevelChart trend={trend} domain={range} />
       ) : (

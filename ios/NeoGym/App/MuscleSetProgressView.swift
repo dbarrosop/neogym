@@ -96,7 +96,7 @@ struct MuscleSetProgressView: View {
                             guard let date = row.date(in: .current) else { return nil }
                             return TimeSeriesChartDataPoint(id: row.id, date: date, value: row.rollingWeightedSets)
                         },
-                    valueFormatter: { "\(Self.sets($0)) sets" }
+                    axisUnit: "sets", valueFormatter: { "\(Self.sets($0)) sets" }
                 )],
                 emptyMessage: "No logged sets in this period.",
                 accessibilityLabel: "\(current.muscleName) trailing seven-day weighted sets",

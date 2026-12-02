@@ -1,20 +1,26 @@
+import { type PointerEvent, useEffect, useState } from "react";
 import {
+  Bar,
+  type BarShapeProps,
   CartesianGrid,
+  ComposedChart,
   Curve,
   type CurveProps,
+  DefaultZIndexes,
   type DotItemDotProps,
   Line,
-  LineChart,
+  Rectangle,
   ReferenceLine,
   ResponsiveContainer,
-  Tooltip,
-  type TooltipContentProps,
+  usePlotArea,
+  useXAxisInverseDataSnapScale,
   XAxis,
   type XAxisTickContentProps,
   YAxis,
   type YAxisTickContentProps,
+  ZIndexLayer,
 } from "recharts";
-import { ChartLegend, ChartSwatch } from "@/components/charts/chart-legend";
+import { ChartSwatch } from "@/components/charts/chart-legend";
 import {
   buildTrendChartModel,
   type TrendAxisModel,
@@ -27,12 +33,8 @@ import { formatChartDate, formatWeekOf } from "@/lib/metric-format";
 import { cn } from "@/lib/utils";
 
 export interface TrendChartProps extends TrendChartModelOptions {
-  /** Chart height in px, excluding the legend (default 180). */
+  /** Chart height in px, excluding the readout (default 180). */
   height?: number;
-  /** `labels`: three value labels per axis with grid lines; `baseline`: one baseline, no labels. */
-  yAxis?: "labels" | "baseline";
-  /** Show the legend under the chart (default true). */
-  legend?: boolean;
   /** Draw a dashed reference at zero on this axis. The axis must include zero. */
   zeroLine?: TrendAxisModel["side"];
   /** Fill of the open partial dot: the surface the chart sits on (default the card). */
@@ -52,29 +54,24 @@ function axisLabelFor(axis: TrendAxisModel, value: number) {
   return axis.labels[nearest] ?? "";
 }
 
-type TooltipPayload = TooltipContentProps<number, string>["payload"];
-
-function rowOf(payload: TooltipPayload | undefined) {
-  return payload?.find((item) => item?.payload)?.payload as TrendChartRow | undefined;
-}
-
-function TrendTooltip({
+function TrendInspection({
   model,
   period,
   locale,
-  active,
-  payload,
+  row,
 }: {
   model: TrendChartModel;
   period: TrendChartProps["period"];
   locale: string | undefined;
-  active: boolean | undefined;
-  payload: TooltipPayload | undefined;
+  row: TrendChartRow;
 }) {
-  const row = active ? rowOf(payload) : undefined;
-  if (!row || row.entries.length === 0) {
-    return null;
-  }
+  const lines = model.lines.filter((line) => line.count > 0 || line.partialX !== null);
+  const detailLines = model.rows.reduce(
+    (max, point) => Math.max(max, point.entries.filter((entry) => entry.detail).length),
+    0,
+  );
+  const reserved =
+    lines.length + lines.filter((line) => line.series.inspectionNote).length + detailLines;
   const partial = row.entries.some((entry) => entry.partial);
   const date =
     period === "week"
@@ -89,27 +86,40 @@ function TrendTooltip({
         });
   return (
     <div
+      data-chart-inspection=""
       role="status"
-      className="space-y-0.5 rounded-md border border-border bg-popover/95 px-2.5 py-1.5 text-xs shadow-md"
+      className="grid content-start gap-1 rounded-md bg-surface-inset px-3 py-2 text-sm"
+      style={{ minBlockSize: `calc(${reserved + 1}lh + ${reserved * 0.25 + 1}rem)` }}
     >
       <p className="text-muted-foreground">
         {date}
         {time ? ` · ${time}` : ""}
         {partial ? " · so far" : ""}
       </p>
-      {row.entries.map((entry) => {
-        const line = model.lines[entry.seriesIndex];
-        if (!line) {
-          return null;
-        }
+      {lines.map((line) => {
+        const reading = row.entries.find((entry) => entry.seriesIndex === line.seriesIndex);
         return (
-          <div key={`${line.key}-${entry.partial}`}>
-            <p className="flex items-center gap-1.5 font-medium text-popover-foreground tabular-nums">
-              <ChartSwatch color={line.series.color} style={line.style} />
-              <span className="text-muted-foreground">{line.series.name}</span>
-              {line.series.format(entry.value)}
+          <div className="grid gap-1" key={line.key}>
+            <p className="flex items-start justify-between gap-2 font-medium tabular-nums">
+              <span className="inline-flex min-w-0 items-center gap-1.5 text-muted-foreground">
+                <ChartSwatch color={line.series.color} style={line.style} />
+                <span>{line.series.name}</span>
+              </span>
+              {reading ? (
+                <span className="text-right text-foreground">
+                  {line.series.format(reading.value)}
+                </span>
+              ) : (
+                <span className="text-muted-foreground">
+                  <span aria-hidden="true">—</span>
+                  <span className="sr-only">No reading for this date</span>
+                </span>
+              )}
             </p>
-            {entry.detail ? <p className="text-muted-foreground">{entry.detail}</p> : null}
+            {reading?.detail ? <p className="text-muted-foreground">{reading.detail}</p> : null}
+            {line.series.inspectionNote ? (
+              <p className="text-muted-foreground">{line.series.inspectionNote}</p>
+            ) : null}
           </div>
         );
       })}
@@ -183,11 +193,38 @@ function renderLine(line: TrendLineModel) {
             }
           : false
       }
-      activeDot={{ r: 4, fill: line.color, stroke: "var(--color-card)", strokeWidth: 2 }}
+      activeDot={false}
       {...(line.series.points.some((point) => point.segment !== undefined)
         ? { shape: (props: CurveProps) => segmentedCurve(props, line) }
         : {})}
       connectNulls
+      isAnimationActive={false}
+    />
+  );
+}
+
+function renderBar(line: TrendLineModel) {
+  return (
+    <Bar
+      key={line.key}
+      className="trend-chart-bar"
+      yAxisId={line.axis}
+      name={line.series.name}
+      dataKey={(row: TrendChartRow) => row.values[line.key] ?? null}
+      fill={line.color}
+      shape={({ x, y, width, height, index }: BarShapeProps) => (
+        <Rectangle
+          x={x}
+          y={y}
+          width={width}
+          height={height}
+          radius={[4, 4, 0, 0]}
+          fill={line.color}
+          fillOpacity={index === line.count - 1 ? 1 : 0.55}
+        />
+      )}
+      barSize={32}
+      maxBarSize={32}
       isAnimationActive={false}
     />
   );
@@ -227,13 +264,14 @@ function XTick({
   y,
   payload,
   ticks,
-}: XAxisTickContentProps & { ticks: TrendChartModel["xTicks"] }) {
+  centered,
+}: XAxisTickContentProps & { ticks: TrendChartModel["xTicks"]; centered: boolean }) {
   const tick = ticks.find((item) => item.value === payload.value);
   if (!tick) {
     return null;
   }
   return (
-    <text x={x} y={Number(y) + 14} textAnchor={tick.anchor} {...TICK_STYLE}>
+    <text x={x} y={Number(y) + 14} textAnchor={centered ? "middle" : tick.anchor} {...TICK_STYLE}>
       {tick.label}
     </text>
   );
@@ -264,7 +302,7 @@ function YTick({
   );
 }
 
-function renderYAxis(axis: TrendAxisModel | null, hidden: boolean) {
+function renderYAxis(axis: TrendAxisModel | null) {
   if (!axis) {
     return null;
   }
@@ -277,7 +315,6 @@ function renderYAxis(axis: TrendAxisModel | null, hidden: boolean) {
       domain={axis.domain}
       ticks={axis.ticks}
       interval={0}
-      hide={hidden}
       width={axis.width}
       tick={(props: YAxisTickContentProps) => <YTick {...props} axis={axis} />}
       tickLine={false}
@@ -286,80 +323,140 @@ function renderYAxis(axis: TrendAxisModel | null, hidden: boolean) {
   );
 }
 
+/** The plot handles pointer selection only; keyboard focus stays on the chart SVG. */
+function InspectionTarget({ onSelect }: { onSelect: (x: number) => void }) {
+  const plot = usePlotArea();
+  const snap = useXAxisInverseDataSnapScale();
+  if (!plot || !snap) {
+    return null;
+  }
+  const selectAt = (event: PointerEvent<SVGRectElement>) => {
+    const bounds = event.currentTarget.getBoundingClientRect();
+    if (
+      bounds.width <= 0 ||
+      event.clientX < bounds.left ||
+      event.clientX > bounds.right ||
+      event.clientY < bounds.top ||
+      event.clientY > bounds.bottom
+    ) {
+      return;
+    }
+    const x = snap(plot.x + ((event.clientX - bounds.left) / bounds.width) * plot.width);
+    if (typeof x === "number") {
+      onSelect(x);
+    }
+  };
+  return (
+    <ZIndexLayer zIndex={DefaultZIndexes.activeDot}>
+      <rect
+        {...plot}
+        data-chart-inspection-target=""
+        fill="transparent"
+        onPointerMove={(event) => {
+          if (event.pointerType !== "touch") {
+            selectAt(event);
+          }
+        }}
+        onPointerUp={selectAt}
+      />
+    </ZIndexLayer>
+  );
+}
+
 /**
  * The shared trend chart (Patterns › Charts): one or two series coloured by
  * metric, daily readings under their 7-day average or plain lines, a dot on
  * every reading, missing days joined, the partial current period as a dashed
  * segment to an open dot, three value labels per axis (start-aligned when two
- * measures share the chart), first/middle/last dates, a legend below, and a
- * spoken summary on the interactive SVG (Recharts keeps keyboard and tooltip
- * access). Renders nothing without data: callers show their empty state.
+ * measures share the chart), first/middle/last dates, an inline readout, and a
+ * spoken summary on the interactive SVG. A persistent readout starts at the
+ * latest observation. Renders nothing without data: callers show their empty state.
  */
 export function TrendChart({
   height = 180,
-  yAxis = "labels",
-  legend = true,
   zeroLine,
   surface = "var(--color-card)",
   className,
   ...options
 }: TrendChartProps) {
+  const [selectedId, setSelectedId] = useState<string>();
   // Cheap (a few hundred points at most), so it is rebuilt with the props.
   const model = buildTrendChartModel(options);
-  if (model.isEmpty) {
+  const last = model.rows.at(-1);
+  const selected = model.rows.find((row) => row.id === selectedId);
+  const inspected = selected ?? last;
+  const retainedId = selected?.id === last?.id ? undefined : selected?.id;
+  useEffect(() => {
+    if (selectedId !== retainedId) {
+      setSelectedId(retainedId);
+    }
+  }, [selectedId, retainedId]);
+  if (!inspected) {
     return null;
   }
-  const baseline = yAxis === "baseline";
   const gridAxis = model.axes.left ?? model.axes.right;
   const [start, end] = model.xDomain;
-  const xDomain: [number, number] = start === end ? [start - 1, end + 1] : [start, end];
-  const legendItems = model.lines
-    .filter((line) => !line.series.hideInLegend)
-    .map((line) => ({
-      label: line.series.legendLabel ?? line.series.name,
-      color: line.series.color,
-      style: line.style,
-    }));
+  const showsBars = model.lines.some(({ style }) => style === "bar");
+  const xInset = start === end ? 1 : 0;
+  const xDomain: [number, number] = [start - xInset, end + xInset];
 
   return (
     <div className={cn("flex min-w-0 flex-col gap-2.5", className)}>
-      <div className="w-full" style={{ height }}>
+      <div
+        className="w-full"
+        style={{ height }}
+        onKeyDownCapture={(event) => {
+          if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") {
+            return;
+          }
+          const direction = event.key === "ArrowLeft" ? -1 : 1;
+          event.preventDefault();
+          event.stopPropagation();
+          const next = model.rows[model.rows.indexOf(inspected) + direction];
+          if (next) {
+            setSelectedId(next === last ? undefined : next.id);
+          }
+        }}
+      >
         <ResponsiveContainer width="100%" height="100%">
-          <LineChart
+          <ComposedChart
             data={model.rows}
             aria-label={model.label}
             margin={{
               top: 8,
-              right: model.axes.right && !baseline ? 0 : 6,
+              right: model.axes.right ? 0 : 6,
               // Without date labels, keep the lowest dots clear of the edge.
               bottom: model.xTicks.length === 0 ? 4 : 0,
-              left: model.axes.left && !baseline ? 0 : 6,
+              left: model.axes.left ? 0 : 6,
             }}
           >
             {gridAxis ? (
               <CartesianGrid
                 vertical={false}
                 yAxisId={gridAxis.side}
-                horizontalValues={baseline ? [gridAxis.domain[0]] : gridAxis.ticks}
+                horizontalValues={gridAxis.ticks}
                 stroke="var(--color-chart-grid)"
               />
             ) : null}
             <XAxis
               dataKey="x"
-              type="number"
-              domain={xDomain}
+              {...(showsBars
+                ? { type: "category", scale: "band" }
+                : { type: "number", domain: xDomain })}
               ticks={model.xTicks.map((tick) => tick.value)}
               interval={0}
               hide={model.xTicks.length === 0}
               height={24}
               tickSize={0}
               tickMargin={0}
-              tick={(props: XAxisTickContentProps) => <XTick {...props} ticks={model.xTicks} />}
+              tick={(props: XAxisTickContentProps) => (
+                <XTick {...props} ticks={model.xTicks} centered={showsBars} />
+              )}
               tickLine={false}
               axisLine={false}
             />
-            {renderYAxis(model.axes.left, baseline)}
-            {renderYAxis(model.axes.right, baseline)}
+            {renderYAxis(model.axes.left)}
+            {renderYAxis(model.axes.right)}
             {zeroLine ? (
               <ReferenceLine
                 y={0}
@@ -368,25 +465,33 @@ export function TrendChart({
                 strokeDasharray="3 3"
               />
             ) : null}
-            <Tooltip
-              cursor={{ stroke: "var(--color-border)", strokeDasharray: "3 3" }}
-              isAnimationActive={false}
-              content={(props) => (
-                <TrendTooltip
-                  active={props.active}
-                  payload={props.payload as TooltipPayload}
-                  model={model}
-                  period={options.period}
-                  locale={options.locale}
-                />
-              )}
-            />
-            {model.lines.map(renderLine)}
+            {model.lines.map((line) => (line.style === "bar" ? renderBar(line) : renderLine(line)))}
             {model.lines.map((line) => renderPartialLine(line, surface))}
-          </LineChart>
+            <ReferenceLine
+              x={inspected.x}
+              yAxisId={gridAxis?.side ?? "left"}
+              className="trend-chart-inspection-guide"
+              zIndex={DefaultZIndexes.cursorLine}
+              stroke="var(--color-tertiary-foreground)"
+              strokeDasharray="3 3"
+            />
+            <InspectionTarget
+              onSelect={(x) => {
+                const next = model.rows.find((row) => row.x === x);
+                if (next) {
+                  setSelectedId(next === last ? undefined : next.id);
+                }
+              }}
+            />
+          </ComposedChart>
         </ResponsiveContainer>
       </div>
-      {legend ? <ChartLegend items={legendItems} /> : null}
+      <TrendInspection
+        row={inspected}
+        model={model}
+        period={options.period}
+        locale={options.locale}
+      />
     </div>
   );
 }

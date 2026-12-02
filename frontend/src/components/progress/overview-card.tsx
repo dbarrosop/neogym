@@ -72,16 +72,6 @@ export function OverviewHeadline({
   );
 }
 
-/** First and last dates under an axis-less chart. */
-export function OverviewDateRange({ start, end }: { start: string; end?: string | null }) {
-  return (
-    <p className="flex justify-between gap-3 text-xs text-muted-foreground tabular-nums">
-      <span>{start}</span>
-      {end ? <span>{end}</span> : null}
-    </p>
-  );
-}
-
 /** Nothing to summarise yet. */
 export function OverviewMessage({ children }: { children: ReactNode }) {
   return <p className="text-sm text-muted-foreground">{children}</p>;

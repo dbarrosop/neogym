@@ -43,7 +43,7 @@ async function render(props: TrendChartProps) {
     ),
   );
   for (let attempt = 0; attempt < 50; attempt += 1) {
-    if (container.querySelector(".recharts-line-curve")) {
+    if (container.querySelector(".recharts-line-curve, .recharts-bar-rectangle")) {
       return;
     }
     // biome-ignore lint/performance/noAwaitInLoops: Let Recharts resolve dimensions and state.
@@ -66,6 +66,33 @@ function vertices(path: Element) {
     Number(match[1]),
     Number(match[2]),
   ]);
+}
+const inspection = () => one("[data-chart-inspection]");
+const guide = () => one(".trend-chart-inspection-guide line");
+async function stepInspection(chart: Element, key: "ArrowLeft" | "ArrowRight") {
+  await settle(() =>
+    chart.dispatchEvent(new window.KeyboardEvent("keydown", { key, bubbles: true })),
+  );
+}
+async function pointAt(
+  target: Element,
+  x: number,
+  type: "pointermove" | "pointerup",
+  pointerType: "mouse" | "touch",
+) {
+  const attr = (name: string) => Number(target.getAttribute(name));
+  target.getBoundingClientRect = () =>
+    new window.DOMRect(attr("x"), attr("y"), attr("width"), attr("height"));
+  await settle(() =>
+    target.dispatchEvent(
+      new window.PointerEvent(type, {
+        pointerType,
+        clientX: x,
+        clientY: attr("y") + 4,
+        bubbles: true,
+      }),
+    ),
+  );
 }
 function layer(style: string) {
   return one(`.trend-chart-line-${style}`);
@@ -161,28 +188,34 @@ try {
   assert.deepEqual(ticks, ["1,000", "2,000", "3,000"], "Rounded labels include today");
   const dates = all(".recharts-xAxis-tick-labels text").map((text) => text.textContent);
   assert.deepEqual(dates, ["6 Nov", "9 Nov", "12 Nov"]);
-  assert.equal(
-    container.querySelector("ul")?.textContent,
-    "Daily7-day avg",
-    "Legend: Daily / 7-day avg",
+  assert.equal(container.querySelector("ul"), null, "The readout is the only legend");
+  assert.equal(all('[data-chart-inspection] [data-swatch="daily"]').length, 1);
+
+  const readout = inspection();
+  const reservedHeight = (readout as HTMLElement).style.minBlockSize;
+  assert(reservedHeight, "Reserve space for more than one reading");
+  assert.equal(container.querySelector("svg [role=status]"), null);
+  assert.equal(guide().getAttribute("stroke-dasharray"), "3 3");
+  assert.equal(Number(guide().getAttribute("x1")), openX);
+  assert(readout.textContent?.includes("Thu 12 Nov · so far"));
+  assert(readout.textContent?.includes("Daily1,461 kcal"));
+  assert(
+    readout.textContent?.includes("7-day avg—No reading for this date"),
+    "The legend stays visible without inventing a value",
   );
-  assert.equal(all('[data-swatch="daily"]').length, 1);
 
   await settle(() => chart.dispatchEvent(new window.FocusEvent("focusin", { bubbles: true })));
-  const tooltip = one(".recharts-tooltip-wrapper") as HTMLElement;
-  assert.equal(tooltip.style.visibility, "visible");
-  assert(tooltip.textContent?.includes("Fri 6 Nov"), tooltip.textContent ?? "");
-  assert(tooltip.textContent?.includes("Daily2,140 kcal"), tooltip.textContent ?? "");
+  assert(readout.textContent?.includes("Thu 12 Nov · so far"), "Focus does not reset selection");
   for (let step = 0; step < 4; step += 1) {
-    // biome-ignore lint/performance/noAwaitInLoops: Walk the keyboard cursor to today.
-    await settle(() =>
-      chart.dispatchEvent(
-        new window.KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }),
-      ),
-    );
+    // biome-ignore lint/performance/noAwaitInLoops: Walk the keyboard selection back to the first reading.
+    await stepInspection(chart, "ArrowLeft");
   }
-  assert(tooltip.textContent?.includes("Thu 12 Nov · so far"), tooltip.textContent ?? "");
-  assert(tooltip.textContent?.includes("Daily1,461 kcal"), tooltip.textContent ?? "");
+  assert(readout.textContent?.includes("Fri 6 Nov"), readout.textContent ?? "");
+  assert(readout.textContent?.includes("Daily2,140 kcal"));
+  assert(readout.textContent?.includes("7-day avg2,140 kcal"));
+  assert.equal((readout as HTMLElement).style.minBlockSize, reservedHeight);
+  await settle(() => chart.dispatchEvent(new window.FocusEvent("focusout", { bubbles: true })));
+  assert(readout.textContent?.includes("Fri 6 Nov"), "The last selection survives blur");
 
   // 2. Net: orange by metric, zero kept, one series reads inline.
   await render({
@@ -232,7 +265,6 @@ try {
       {
         id: "volume",
         name: "Volume",
-        legendLabel: "Volume (kg)",
         color: "chart-1",
         points: sessions.map((date, index) => ({ date, value: volume[index] ?? 0 })),
         format: metricFormat.volume,
@@ -240,7 +272,6 @@ try {
       {
         id: "e1rm",
         name: "Est. 1RM",
-        legendLabel: "Est. 1RM (kg)",
         color: "chart-2",
         axis: "right",
         points: sessions.map((date, index) => ({ date, value: estimate[index] ?? 0 })),
@@ -264,7 +295,8 @@ try {
     ),
     labels,
   );
-  assert.equal(container.querySelector("ul")?.textContent, "Volume (kg)Est. 1RM (kg)");
+  assert.equal(container.querySelector("ul"), null);
+  assert.match(inspection().textContent ?? "", /Volume.*kg.*Est. 1RM.*kg/);
   assert.deepEqual(
     all(".recharts-xAxis-tick-labels text").map((text) => text.textContent),
     ["8 Oct", "22 Oct", "12 Nov"],
@@ -301,21 +333,12 @@ try {
   const dots = all("circle.trend-chart-dot-line");
   assert.equal(dots.length, 2);
   assert.notEqual(dots[0]?.getAttribute("cx"), dots[1]?.getAttribute("cx"));
-  await settle(() => sameDay.dispatchEvent(new window.FocusEvent("focusin", { bubbles: true })));
-  const sameDayTooltip = one(".recharts-tooltip-wrapper");
-  assert(
-    sameDayTooltip.textContent?.includes("Thu 12 Nov · 08:00"),
-    sameDayTooltip.textContent ?? "Missing same-day tooltip",
-  );
-  assert(sameDayTooltip.textContent?.includes("Volume100 kg"));
-  assert(!sameDayTooltip.textContent?.includes("Volume200 kg"));
-  await settle(() =>
-    sameDay.dispatchEvent(
-      new window.KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }),
-    ),
-  );
-  assert(sameDayTooltip.textContent?.includes("Thu 12 Nov · 16:00"));
-  assert(sameDayTooltip.textContent?.includes("Volume200 kg"));
+  assert(inspection().textContent?.includes("Thu 12 Nov · 16:00"));
+  assert(inspection().textContent?.includes("Volume200 kg"));
+  await stepInspection(sameDay, "ArrowLeft");
+  assert(inspection().textContent?.includes("Thu 12 Nov · 08:00"));
+  assert(inspection().textContent?.includes("Volume100 kg"));
+  assert(!inspection().textContent?.includes("Volume200 kg"));
 
   // In a segmented line, rows with only the other series must not restart the curve.
   await render({
@@ -326,6 +349,7 @@ try {
       {
         id: "weight",
         name: "Weight change",
+        inspectionNote: "7-day avg vs prior 7 days",
         color: "chart-1",
         format: metricFormat.weightChange,
         points: [
@@ -345,21 +369,26 @@ try {
       },
     ],
   });
+  const context = all("[data-chart-inspection] p").find(
+    (p) => p.textContent === "7-day avg vs prior 7 days",
+  );
+  assert(
+    context?.classList.contains("text-muted-foreground"),
+    "Summary and change context stay neutral",
+  );
   const weightCurve = one('.recharts-line-curve[stroke="var(--color-chart-1)"]');
   const weightPath = weightCurve.getAttribute("d") ?? "";
   assert.deepEqual(weightPath.match(/[ML]/g), ["M", "L", "L", "M"], weightPath);
 
-  // 4. Weekly volume, dense daily history and baseline-only minis.
+  // 4. Compact charts still show value labels and a unit.
   const dense = Array.from({ length: 40 }, (_, index) => ({
     date: new Date(Date.UTC(2026, 9, 1 + index)).toISOString().slice(0, 10),
     value: 8 + (index % 4),
   }));
   await render({
     title: "Side delts weighted sets",
-    yAxis: "baseline",
     xTicks: "none",
-    legend: false,
-    axes: { left: { includeZero: true } },
+    axes: { left: { includeZero: true, unit: "sets" } },
     locale,
     series: [
       { id: "sets", name: "Sets", color: "chart-1", points: dense, format: metricFormat.sets },
@@ -371,9 +400,74 @@ try {
     denseDots.every((dot) => dot.getAttribute("r") === "1.8"),
     "Smaller dots past 31",
   );
-  assert.equal(all(".recharts-yAxis-tick-labels text").length, 0);
-  assert.equal(all(".recharts-cartesian-grid-horizontal line").length, 1, "Baseline only");
+  assert.equal(all(".recharts-yAxis-tick-labels text").length, 3);
+  assert.match(all(".recharts-yAxis-tick-labels text").at(-1)?.textContent ?? "", / sets$/);
+  assert.equal(all(".recharts-cartesian-grid-horizontal line").length, 3);
   assert.equal(container.querySelector("ul"), null);
+
+  const volumeBars = (dates: number[]): TrendChartProps => ({
+    title: "Workout volume bars",
+    period: "session",
+    xScale: "index",
+    axes: { left: { includeZero: true, unit: "kg" } },
+    locale,
+    series: [
+      {
+        id: "volume",
+        name: "Volume",
+        color: "chart-1",
+        style: "bar",
+        format: metricFormat.volume,
+        points: dates.map((date) => ({
+          date: day(date),
+          value: date * 100,
+          session: { id: String(date), startedAt: new Date(2026, 10, date, 9).getTime() },
+        })),
+      },
+    ],
+  });
+  await render(volumeBars([2, 6, 8]));
+  assert.equal(all(".recharts-bar-rectangle").length, 3);
+  const bars = one('svg[role="application"]');
+  assert(inspection().textContent?.includes("Volume800 kg"));
+  assert.equal(guide().getAttribute("stroke-dasharray"), "3 3");
+  await stepInspection(bars, "ArrowLeft");
+  assert(inspection().textContent?.includes("Volume600 kg"));
+  await render(volumeBars([6, 8, 9]));
+  assert(inspection().textContent?.includes("Volume600 kg"), "Keep the session, not its old index");
+  await render(volumeBars([8, 9]));
+  assert(
+    inspection().textContent?.includes("Volume900 kg"),
+    "Fall back to the latest visible session",
+  );
+  await render(volumeBars([6, 8, 9, 10]));
+  assert(
+    inspection().textContent?.includes("Volume1,000 kg"),
+    "Follow new data when on the latest session",
+  );
+
+  const target = one("[data-chart-inspection-target]");
+  const rects = all(".recharts-bar-rectangle path");
+  const x = (index: number) =>
+    Number(rects[index]?.getAttribute("x")) + Number(rects[index]?.getAttribute("width")) / 2;
+  await pointAt(target, x(0), "pointermove", "mouse");
+  assert(inspection().textContent?.includes("Volume600 kg"));
+  await settle(() =>
+    target.dispatchEvent(
+      new window.PointerEvent("pointerout", { pointerType: "mouse", bubbles: true }),
+    ),
+  );
+  assert(
+    inspection().textContent?.includes("Volume600 kg"),
+    "Pointer exit keeps the selected session",
+  );
+  await pointAt(target, x(1), "pointermove", "touch");
+  assert(
+    inspection().textContent?.includes("Volume600 kg"),
+    "Touch scrolling does not select while moving",
+  );
+  await pointAt(target, x(1), "pointerup", "touch");
+  assert(inspection().textContent?.includes("Volume800 kg"));
 } finally {
   act(() => root.unmount());
   await dom.happyDOM.close();

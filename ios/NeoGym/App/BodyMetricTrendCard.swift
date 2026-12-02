@@ -31,10 +31,6 @@ struct BodyMetricTrendCard: View {
                 }
             }
             .pickerStyle(.segmented)
-            AdaptiveRow(alignment: .top) {
-                if summary.weight.latest != nil { metricSummary(.weight, summary.weight) }
-                if summary.bodyFat.latest != nil { metricSummary(.bodyFat, summary.bodyFat) }
-            }
             if mode == .trend {
                 levelChart(summary, range: range)
             } else {
@@ -61,65 +57,23 @@ struct BodyMetricTrendCard: View {
         return range.lowerBound...max(range.lowerBound, end)
     }
 
-    private func metricSummary(_ kind: Metric, _ metric: BodyMetricTrend) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text("\(kind.title) · 7-day avg")
-                .font(.footnote)
-            Text(metric.weekAverage.map(kind.average) ?? "—")
-                .font(.title3.weight(.semibold))
-                .foregroundStyle(NeoGymTheme.text)
-            if let change = metric.weekChange {
-                Text("\(kind.change(change)) vs prior 7 days")
-                    .font(.footnote.weight(.semibold))
-            }
-            if let latest = metric.latest {
-                Text("Latest \(kind.reading(latest.value)) · \(DateOnly.formatShort(latest.day))")
-                    .font(.footnote)
-            }
-        }
-        .monospacedDigit()
-        .foregroundStyle(NeoGymTheme.textSecondary)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
-    }
-
     private func levelChart(_ summary: BodyTrendSummary, range: ClosedRange<Date>) -> some View {
         let weight = levelSeries(.weight, summary.weight, axis: .left, range: range)
         let hasWeight = !weight.isEmpty
         let fat = levelSeries(.bodyFat, summary.bodyFat, axis: hasWeight ? .right : .left, range: range)
         let paired = hasWeight && !fat.isEmpty
         let title = paired ? "Weight and body fat trend" : "\(hasWeight ? "Weight" : "Body fat") trend"
-        let units: [TimeSeriesChartAxis: String] = paired ? [.left: "kg", .right: "%"] : [.left: hasWeight ? "kg" : "%"]
         return VStack(alignment: .leading, spacing: NeoGymTheme.spacingXS) {
             TimeSeriesChartView(
-                series: weight + fat, maxRenderedPoints: .max, showsLegend: false,
+                series: weight + fat, maxRenderedPoints: .max, allowsSeriesToggling: false,
                 emptyMessage: "No measurements in this period.", accessibilityLabel: title,
-                localDatePlot: LocalDatePlot(days: range, height: 168, units: units, alignAveragesOnSharedDay: true)
+                localDatePlot: LocalDatePlot(days: range, height: 168, alignAveragesOnSharedDay: true)
             )
-            if hasWeight || !fat.isEmpty {
-                AdaptiveRow {
-                    if hasWeight { legend(.weight) }
-                    if !fat.isEmpty { legend(.bodyFat) }
-                }
-                Text("Strong lines: 7-day averages. Faint dots: daily readings.")
-                    .font(.footnote)
-                    .foregroundStyle(NeoGymTheme.textSecondary)
-            }
             if paired {
                 Text("Separate scales; similar slopes don’t mean equal changes.")
                     .font(.footnote)
                     .foregroundStyle(NeoGymTheme.textSecondary)
             }
-        }
-    }
-
-    private func legend(_ kind: Metric) -> some View {
-        HStack(spacing: NeoGymTheme.spacingXXS) {
-            LegendSwatch(color: kind.color)
-                .accessibilityHidden(true)
-            Text("\(kind.title) · \(kind.unit)")
-                .font(.footnote)
-                .foregroundStyle(NeoGymTheme.textSecondary)
         }
     }
 
@@ -132,11 +86,11 @@ struct BodyMetricTrendCard: View {
         return [
             TimeSeriesChartSeries(
                 id: "\(kind)-daily", name: "\(kind.title) · Daily", color: kind.color, style: .readings,
-                axis: axis, points: readings, valueFormatter: kind.reading
+                axis: axis, points: readings, axisUnit: kind.unit, valueFormatter: kind.reading
             ),
             TimeSeriesChartSeries(
                 id: "\(kind)-average", name: "\(kind.title) · 7-day avg", color: kind.color,
-                axis: axis, points: average, valueFormatter: kind.average, isRollingAverage: true
+                axis: axis, points: average, axisUnit: kind.unit, valueFormatter: kind.average, isRollingAverage: true
             )
         ]
     }
@@ -146,17 +100,17 @@ struct BodyMetricTrendCard: View {
         let series = TimeSeriesChartSeries(
             id: "\(kind)-weekly", name: kind.title, color: kind.color, includesZero: true,
             points: Self.changePoints(points),
-            valueFormatter: kind.change
+            axisUnit: kind.changeUnit, valueFormatter: kind.change
         )
         return VStack(alignment: .leading, spacing: NeoGymTheme.spacingXXS) {
             Text("\(kind.title) · \(kind.changeUnit)")
                 .font(.subheadline.weight(.semibold))
                 .accessibilityAddTraits(.isHeader)
             TimeSeriesChartView(
-                series: [series], maxRenderedPoints: .max, showsLegend: false,
+                series: [series], maxRenderedPoints: .max, allowsSeriesToggling: false,
                 emptyMessage: "No comparable weeks in this period.",
                 accessibilityLabel: "\(kind.title) weekly change in \(kind == .weight ? "kilograms" : "percentage points")",
-                localDatePlot: LocalDatePlot(days: range, height: 106, units: [.left: kind.changeUnit], zeroAxis: .left)
+                localDatePlot: LocalDatePlot(days: range, height: 106, zeroAxis: .left)
             )
         }
     }

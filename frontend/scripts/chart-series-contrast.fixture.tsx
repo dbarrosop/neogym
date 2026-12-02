@@ -177,7 +177,8 @@ try {
   assert.equal(xTicks(weeklyWeight).length, 2);
   assert.deepEqual(xTicks(weeklyWeight), xTicks(weeklyFat));
   assert.equal(
-    all(".recharts-reference-line-line").length,
+    all(".recharts-reference-line:not(.trend-chart-inspection-guide) .recharts-reference-line-line")
+      .length,
     2,
     "Both weekly plots draw a zero reference",
   );
@@ -224,9 +225,7 @@ try {
     ...new Set(all(".recharts-cartesian-grid line").map((line) => line.getAttribute("stroke"))),
   ];
   assert.deepEqual(grid, ["var(--color-chart-grid)"], "Grid lines use the separator token");
-  const legends = all("ul");
-  assert.equal(legends.length, 4);
-  assert(legends.every((legend) => legend.classList.contains("text-muted-foreground")));
+  assert.equal(all("ul").length, 0, "No separate legend duplicates the readout");
 
   for (const theme of ["light", "dark"] as const) {
     const color = palette(theme);
@@ -239,30 +238,28 @@ try {
     }
     assert(contrast(color("muted-foreground"), card) >= 4.5, `${theme}: legend text`);
     assert.deepEqual(color("chart-grid"), color("border"), `${theme}: grid is the separator`);
-    for (const text of ["popover-foreground", "muted-foreground"]) {
-      assert(contrast(color(text), color("popover")) >= 4.5, `${theme}: tooltip ${text}`);
+    for (const text of ["foreground", "muted-foreground"]) {
+      assert(
+        contrast(color(text), color("surface-inset")) >= 4.5,
+        `${theme}: chart readout ${text}`,
+      );
     }
   }
 
-  // Tooltip values stay neutral text, never series-coloured.
+  // Readout values stay neutral, never series-coloured. The initial week is the latest one.
   const chart = weeklyWeight.querySelector('svg[role="application"]');
   assert(chart);
-  await settle(() => chart.dispatchEvent(new window.FocusEvent("focusin", { bubbles: true })));
-  const rows = all(".recharts-tooltip-wrapper p.font-medium");
-  assert(rows.length > 0, "Tooltip rows render");
-  const tooltip = weeklyWeight.querySelector('[role="status"]');
-  assert.match(tooltip?.textContent ?? "", /−0.3 kg|−0.4 kg/);
-  assert.match(tooltip?.textContent ?? "", /Recent: 7 readings · Prior: 1 reading/);
+  const readout = weeklyWeight.querySelector("[data-chart-inspection]");
+  const rows = all("[data-chart-inspection] p.font-medium .text-foreground", weeklyWeight);
+  assert(rows.length > 0);
+  assert.match(readout?.textContent ?? "", /Recent: 7 readings · Prior: 5 readings/);
   await settle(() =>
-    chart.dispatchEvent(new window.KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true })),
+    chart.dispatchEvent(new window.KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true })),
   );
-  assert.match(
-    weeklyWeight.querySelector('[role="status"]')?.textContent ?? "",
-    /Prior: 2 readings/,
-  );
+  assert.match(readout?.textContent ?? "", /Prior: 4 readings/);
   for (const row of rows) {
-    assert(row.classList.contains("text-popover-foreground"));
-    assert.equal(row.getAttribute("style"), null, "Tooltip values use neutral text");
+    assert(row.classList.contains("text-foreground"));
+    assert.equal(row.getAttribute("style"), null, "Inspection values use neutral text");
   }
 } finally {
   act(() => root.unmount());

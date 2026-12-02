@@ -11,7 +11,7 @@ struct DailyEnergyTrendChartView: View {
         [
             TimeSeriesChartSeries(
                 id: "active",
-                name: "Active (kcal)",
+                name: "Active",
                 color: NeoGymTheme.chart2,
                 includesZero: true,
                 points: trendData.points.compactMap { point in
@@ -21,11 +21,11 @@ struct DailyEnergyTrendChartView: View {
                         )
                     }
                 },
-                valueFormatter: DailyEnergyFormatters.axisKcal
+                axisUnit: "kcal", valueFormatter: { "\(DailyEnergyFormatters.axisKcal($0)) kcal" }
             ),
             TimeSeriesChartSeries(
                 id: "resting",
-                name: "Resting (kcal)",
+                name: "Resting",
                 color: NeoGymTheme.chart1,
                 includesZero: true,
                 points: trendData.points.compactMap { point in
@@ -35,7 +35,7 @@ struct DailyEnergyTrendChartView: View {
                         )
                     }
                 },
-                valueFormatter: DailyEnergyFormatters.axisKcal
+                axisUnit: "kcal", valueFormatter: { "\(DailyEnergyFormatters.axisKcal($0)) kcal" }
             )
         ]
     }

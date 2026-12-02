@@ -31,12 +31,11 @@ export function DailyEnergyChart({
       title="Active and resting energy per day"
       domain={domain}
       height={240}
-      axes={{ left: { includeZero: true } }}
+      axes={{ left: { includeZero: true, unit: "kcal" } }}
       series={[
         {
           id: "active",
           name: "Active",
-          legendLabel: "Active (kcal)",
           color: "chart-2",
           points: trend.active,
           format: metricFormat.kcal,
@@ -44,7 +43,6 @@ export function DailyEnergyChart({
         {
           id: "resting",
           name: "Resting",
-          legendLabel: "Resting (kcal)",
           color: "chart-1",
           points: trend.resting,
           format: metricFormat.kcal,

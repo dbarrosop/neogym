@@ -69,7 +69,8 @@ The following representative workflows add intermediate states and assertions:
 - **Progress Overview and Calories:** the current driver scrolls to the
   permanent **Weight change & logged Net** card, checks the dual-axis chart and
   both detail links, then follows the Energy shortcut and changes only the
-  Calories period.
+  Calories period. These retained captures predate the [shared chart readout
+  (also the legend) and labeled mini charts](../developers/charts.md).
 - **Private progress photos:** open the gallery from the Body photo card, check
   in generated Front A and Back A illustrations on an earlier date, then a later
   Front A, and read the contact sheet with its Add slot. Step between the Front A
