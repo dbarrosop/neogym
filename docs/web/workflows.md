@@ -354,7 +354,7 @@ These are retained results, not a new run of the browser workflows.
 
 1. Create a food-only plan with Banana
 2. Open /nutrition/plans/new
-3. Create a meal-only plan with Breakfast bowl
+3. Create a meal-only plan with Chicken & rice
 4. Open /nutrition/plans/new
 
 **Verified outcomes**
@@ -975,7 +975,7 @@ These are retained results, not a new run of the browser workflows.
 
 1. Create a food-only plan with Banana
 2. Open /nutrition/plans/new
-3. Create a meal-only plan with Breakfast bowl
+3. Create a meal-only plan with Chicken & rice
 4. Open /nutrition/plans/new
 
 **Verified outcomes**

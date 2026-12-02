@@ -1283,10 +1283,10 @@
       "title": "New plan: one meal and no other entries",
       "file": "screenshots/desktop-plan-create-meal-draft.png",
       "workflow": "desktop-plan-create",
-      "capturedAt": "2026-12-02T15:17:42.604Z",
+      "capturedAt": "2026-12-02T18:16:57.104Z",
       "width": 1440,
       "height": 1000,
-      "sha256": "0752ca094923e5f513d3527d9afe65e7c974d650ad23965b7d07a5392c4e500f",
+      "sha256": "1f4f137c8959add6100900a41df98c580f91496d0e8f64d4f82db5afcc9f2cb3",
       "captureProfile": {
         "version": 2,
         "fixtureVersion": 4,
@@ -1317,7 +1317,7 @@
         }
       },
       "source": {
-        "revision": "be537de120a2f36424af8ad704c240e1f7caf225",
+        "revision": "de33f93d8d2a3aec753ca92c9076b90cabf29135",
         "dirty": true
       }
     },
@@ -1326,10 +1326,10 @@
       "title": "Plan detail: saved meal-only template",
       "file": "screenshots/desktop-plan-create-meal-saved.png",
       "workflow": "desktop-plan-create",
-      "capturedAt": "2026-12-02T15:17:47.823Z",
+      "capturedAt": "2026-12-02T18:17:02.311Z",
       "width": 1440,
       "height": 1000,
-      "sha256": "87174b2e24ac48a9c7281cf9b587ac46e6f813fd742c0a8d7cf8cf598b4e5178",
+      "sha256": "a31c1183fe2d11da4e9256d5742b7974b241a3f319f2d7740bb43ccf11ff4b5d",
       "captureProfile": {
         "version": 2,
         "fixtureVersion": 4,
@@ -1360,7 +1360,7 @@
         }
       },
       "source": {
-        "revision": "be537de120a2f36424af8ad704c240e1f7caf225",
+        "revision": "de33f93d8d2a3aec753ca92c9076b90cabf29135",
         "dirty": true
       }
     },
@@ -4637,10 +4637,10 @@
       "title": "New plan: one meal and no other entries",
       "file": "screenshots/mobile-plan-create-meal-draft.png",
       "workflow": "mobile-plan-create",
-      "capturedAt": "2026-12-02T15:19:13.555Z",
+      "capturedAt": "2026-12-02T18:17:11.543Z",
       "width": 390,
       "height": 844,
-      "sha256": "db181a33f1628cd4c29cef5d92aaaf4c3b0b9e22f7ccda44c2637a6d2e526ddb",
+      "sha256": "996e365a96866abc8d72862537dc43ad831b1568d8be3e04e1827bbf73b7a42c",
       "captureProfile": {
         "version": 2,
         "fixtureVersion": 4,
@@ -4671,7 +4671,7 @@
         }
       },
       "source": {
-        "revision": "be537de120a2f36424af8ad704c240e1f7caf225",
+        "revision": "de33f93d8d2a3aec753ca92c9076b90cabf29135",
         "dirty": true
       }
     },
@@ -4680,10 +4680,10 @@
       "title": "Plan detail: saved meal-only template",
       "file": "screenshots/mobile-plan-create-meal-saved.png",
       "workflow": "mobile-plan-create",
-      "capturedAt": "2026-12-02T15:19:18.740Z",
+      "capturedAt": "2026-12-02T18:17:16.725Z",
       "width": 390,
       "height": 844,
-      "sha256": "85368a9ec20b75a9d8830d44ea02613a603b612c82fc4a7011b09441925367f3",
+      "sha256": "1e34a2adeb7f8417fb8fed5bc635ff804acd4654f9056a3d1ef9955443b17468",
       "captureProfile": {
         "version": 2,
         "fixtureVersion": 4,
@@ -4714,7 +4714,7 @@
         }
       },
       "source": {
-        "revision": "be537de120a2f36424af8ad704c240e1f7caf225",
+        "revision": "de33f93d8d2a3aec753ca92c9076b90cabf29135",
         "dirty": true
       }
     },
@@ -6091,7 +6091,7 @@
       "steps": [
         "Create a food-only plan with Banana",
         "Open /nutrition/plans/new",
-        "Create a meal-only plan with Breakfast bowl",
+        "Create a meal-only plan with Chicken & rice",
         "Open /nutrition/plans/new"
       ],
       "checks": [
@@ -6099,10 +6099,10 @@
         "The meal-only plan opened its detail and a fresh read confirmed its single entry"
       ],
       "source": {
-        "revision": "be537de120a2f36424af8ad704c240e1f7caf225",
+        "revision": "de33f93d8d2a3aec753ca92c9076b90cabf29135",
         "dirty": true
       },
-      "verifiedAt": "2026-12-02T15:17:47.830Z"
+      "verifiedAt": "2026-12-02T18:17:02.315Z"
     },
     {
       "id": "desktop-plan-log",
@@ -6665,7 +6665,7 @@
       "steps": [
         "Create a food-only plan with Banana",
         "Open /nutrition/plans/new",
-        "Create a meal-only plan with Breakfast bowl",
+        "Create a meal-only plan with Chicken & rice",
         "Open /nutrition/plans/new"
       ],
       "checks": [
@@ -6673,10 +6673,10 @@
         "The meal-only plan opened its detail and a fresh read confirmed its single entry"
       ],
       "source": {
-        "revision": "be537de120a2f36424af8ad704c240e1f7caf225",
+        "revision": "de33f93d8d2a3aec753ca92c9076b90cabf29135",
         "dirty": true
       },
-      "verifiedAt": "2026-12-02T15:19:18.743Z"
+      "verifiedAt": "2026-12-02T18:17:16.729Z"
     },
     {
       "id": "mobile-progress-calories",
@@ -6791,9 +6791,9 @@
   "knownIssues": [],
   "lastRun": {
     "status": "passed",
-    "group": "all",
+    "group": "plan-create",
     "profile": "all",
-    "startedAt": "2026-12-02T15:19:55.671Z",
-    "finishedAt": "2026-12-02T15:22:48.701Z"
+    "startedAt": "2026-12-02T18:16:41.266Z",
+    "finishedAt": "2026-12-02T18:17:16.735Z"
   }
 }

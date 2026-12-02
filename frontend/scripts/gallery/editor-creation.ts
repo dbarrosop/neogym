@@ -5,8 +5,9 @@ import type { GalleryDriver } from "./driver";
 const PLAN_DETAIL = /\/nutrition\/plans\/[0-9a-f-]{36}$/;
 const WORKOUT_DETAIL = /\/train\/workouts\/[0-9a-f-]{36}$/;
 const PLANS = [
-  { kind: "food", item: "Banana" },
-  { kind: "meal", item: "Breakfast bowl" },
+  { kind: "food", item: "Banana", name: "Banana snack plan" },
+  // Earlier workflows edit Breakfast bowl; use an unchanged meal so a targeted capture matches a full run.
+  { kind: "meal", item: "Chicken & rice", name: "Chicken lunch plan" },
 ] as const;
 
 export const CREATION_CHECKS = {
@@ -24,9 +25,8 @@ export const CREATION_CHECKS = {
 
 export async function capturePlanCreation(guide: GalleryDriver, backend: CaptureBackend) {
   const { page } = guide;
-  await PLANS.reduce(async (previous, { kind, item }) => {
+  await PLANS.reduce(async (previous, { kind, item, name }) => {
     await previous;
-    const name = kind === "food" ? "Banana snack plan" : "Breakfast plan";
     guide.step(`Create a ${kind}-only plan with ${item}`);
     await guide.open("/nutrition/plans/new", "New plan");
     await page.getByLabel("Name", { exact: true }).fill(name);
