@@ -158,7 +158,6 @@ struct WorkoutEditView: View {
         Task {
             if await editor.delete() {
                 onDeleted()
-                presentationMode.wrappedValue.dismiss()
             }
         }
     }

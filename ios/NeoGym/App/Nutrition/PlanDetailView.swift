@@ -4,10 +4,9 @@ import SwiftUI
 struct NutritionPlanDetailView: View {
     @StateObject private var viewModel: NutritionPlanDetailViewModel
     let repository: any NutritionFoodMealRepositoryProtocol
-    var onDeleted: () -> Void
+    let reloadToken: Int
     var onMutated: () -> Void
 
-    @Environment(\.presentationMode) private var presentationMode
     @State private var isApplyingToToday = false
     @State private var applyMessage: String?
     @State private var applyFailed = false
@@ -15,12 +14,12 @@ struct NutritionPlanDetailView: View {
     init(
         planId: String,
         repository: any NutritionFoodMealRepositoryProtocol,
-        onDeleted: @escaping () -> Void,
+        reloadToken: Int,
         onMutated: @escaping () -> Void
     ) {
         _viewModel = StateObject(wrappedValue: NutritionPlanDetailViewModel(planId: planId, repository: repository))
         self.repository = repository
-        self.onDeleted = onDeleted
+        self.reloadToken = reloadToken
         self.onMutated = onMutated
     }
 
@@ -39,27 +38,14 @@ struct NutritionPlanDetailView: View {
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 if let plan = viewModel.plan {
-                    NavigationLink {
-                        NutritionPlanEditView(
-                            planId: plan.id,
-                            repository: repository,
-                            onSaved: {
-                                onMutated()
-                                Task { await viewModel.load() }
-                            },
-                            onDeleted: {
-                                onDeleted()
-                                presentationMode.wrappedValue.dismiss()
-                            }
-                        )
-                    } label: {
+                    NavigationLink(value: NutritionRoute.planEdit(plan.id)) {
                         Text("Edit")
                     }
                     .accessibilityLabel("Edit plan")
                 }
             }
         }
-        .task { if case .idle = viewModel.state { await viewModel.load() } }
+        .task(id: reloadToken) { await viewModel.load() }
         .refreshable { await viewModel.load() }
     }
 

@@ -5,14 +5,12 @@ struct DailyEnergyCreateView: View {
     @StateObject private var editor: DailyEnergyEditorViewModel
     @StateObject private var form: DailyEnergyFormModel
     var onCreated: (String) -> Void
-    var onFinished: () -> Void
 
-    @Environment(\.presentationMode) private var presentationMode
+    @Environment(\.dismiss) private var dismiss
 
     init(
         repository: any DailyEnergyRepositoryProtocol,
-        onCreated: @escaping (String) -> Void,
-        onFinished: @escaping () -> Void
+        onCreated: @escaping (String) -> Void
     ) {
         _editor = StateObject(wrappedValue: DailyEnergyEditorViewModel(entryId: nil, repository: repository))
         _form = StateObject(wrappedValue: DailyEnergyFormModel(initialValues: DailyEnergyFormValues(
@@ -22,7 +20,6 @@ struct DailyEnergyCreateView: View {
             notes: ""
         )))
         self.onCreated = onCreated
-        self.onFinished = onFinished
     }
 
     var body: some View {
@@ -32,10 +29,7 @@ struct DailyEnergyCreateView: View {
             isSubmitting: editor.saveState.isLoading,
             errorMessage: form.errorMessage ?? editor.saveState.errorMessage,
             onSubmit: submit,
-            onCancel: {
-                onFinished()
-                presentationMode.wrappedValue.dismiss()
-            }
+            onCancel: { dismiss() }
         )
         .navigationTitle("New energy")
         .navigationBarTitleDisplayMode(.inline)
@@ -46,7 +40,6 @@ struct DailyEnergyCreateView: View {
         Task {
             if let id = await editor.create(values: values) {
                 onCreated(id)
-                presentationMode.wrappedValue.dismiss()
             }
         }
     }
@@ -151,7 +144,6 @@ struct DailyEnergyEditView: View {
         Task {
             if await editor.delete() {
                 onDeleted()
-                presentationMode.wrappedValue.dismiss()
             }
         }
     }

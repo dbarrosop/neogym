@@ -39,6 +39,15 @@ final class WorkoutsRepositoryTests: XCTestCase {
         XCTAssertEqual(formValues.labels, [WorkoutLabelSelection(id: "label-1", name: "push")])
     }
 
+    func testEmptyWorkoutTemplateOmitsEmptyNestedInserts() {
+        let object = WorkoutsRepository.createWorkoutObject(WorkoutFormValues(
+            name: "Starter", description: "", exercises: [], labels: []
+        ))
+        XCTAssertNil(object["workoutExercises"])
+        XCTAssertNil(object["workoutLabels"])
+        XCTAssertEqual(object["name"], .string("Starter"))
+    }
+
     func testCreateWorkoutVariablesOmitForbiddenColumns() async throws {
         let fake = FakeGraphQLService(replies: [.json(.object([
             "insertWorkout": .object(["id": .string("workout-new")])
@@ -117,6 +126,20 @@ final class WorkoutsRepositoryTests: XCTestCase {
         let request = try XCTUnwrap(requests.first)
         XCTAssertEqual(request.operationName, "DeleteWorkout")
         XCTAssertEqual(request.variables, ["id": .string("workout-1")])
+    }
+
+    func testStartingFromAnEmptyWorkoutKeepsTheTemplateLink() async throws {
+        let fake = FakeGraphQLService(replies: [.json(.object([
+            "insertWorkoutSession": .object(["id": .string("session-1")])
+        ]))])
+        let repository = WorkoutsRepository(graphQL: fake)
+        let workout = WorkoutDetailModel(id: "workout-1", name: "Starter", isPublic: false)
+        let id = try await repository.startSession(from: workout, startedAt: Date(timeIntervalSince1970: 0))
+        XCTAssertEqual(id, "session-1")
+        let requests = await fake.requestsSnapshot()
+        let object = try XCTUnwrap(requests.first?.variables?["obj"])
+        XCTAssertEqual(object["workoutId"], .string("workout-1"))
+        XCTAssertNil(object["workoutSessionExercises"])
     }
 
     func testStartWorkoutSessionVariablesCopyOrderedExercisesAndOmitForbiddenColumns() async throws {

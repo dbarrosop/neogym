@@ -319,14 +319,18 @@ public extension JournalRepository {
     }
 
     static func createEntryObject(_ values: JournalEntryFormValues) -> JSONValue {
-        .object([
+        var object: [String: JSONValue] = [
             "entryDate": GraphQLScalars.date(values.entryDate),
             "title": values.title.isEmpty ? .null : .string(values.title),
-            "body": .string(values.body),
-            "journalEntryLabels": .object([
+            "body": .string(values.body)
+        ]
+        // Like the web client, omit empty nested inserts for Constellation.
+        if !values.labels.isEmpty {
+            object["journalEntryLabels"] = .object([
                 "data": .array(values.labels.map(labelInsertObject(journalEntryId: nil)))
             ])
-        ])
+        }
+        return .object(object)
     }
 
     static func saveEntryVariables(

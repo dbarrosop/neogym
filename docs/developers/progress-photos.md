@@ -114,9 +114,9 @@ If an upload response is lost, read the reservation before retrying: a ready fil
 
 ## Private reads and deletion
 
-The dedicated bucket requests `Cache-Control: private, no-store` and disables presigning. Photo rows are filtered by reservation owner. GraphQL file reads and Storage GET/HEAD/transforms are filtered by the stored uploader ID. Nothing grants access to other users or the public. Public reads of `exercise_images` are unchanged. A delegated credential with the ordinary `user` role has the same access for its owner.
+The dedicated bucket requests `Cache-Control: private, no-store` and disables presigning. Photo rows are filtered by reservation owner. Private file reads (including Storage GET/HEAD/transforms) and deletes require both the stored uploader ID and the associated reservation's owner to match the caller. Public reads of `exercise_images` are unchanged. A delegated credential with the ordinary `user` role has the same access for its owner.
 
-Account deletion nulls the reservation owner and hides the photo row immediately. File read and delete permissions do not check whether the uploader still has an Auth account. An already-issued access token can still read or delete that uploader's files until the token expires (access tokens are configured for 15 minutes) or the deleted-owner cleanup removes the file row, whichever comes first. Immediate revocation of Storage file access remains a release gate.
+Account deletion nulls the reservation owner, so an already-issued token can no longer read or delete the photo or its file. The deleted-owner job still removes the records and queues the bytes for cleanup. The local suite verifies access revocation through Hasura, Constellation, and Storage REST; verify the deployed behavior through the hosted CDN before enabling production writes.
 
 There is no app-role file update or replacement. The generic `insertFile` mutation can initialize a pending file for a valid reservation but cannot set `isUploaded`, the file owner, `etag` or custom metadata. It cannot make a photo ready. The bucket enforces the 1 byte–5 MiB range on Storage REST uploads; the GraphQL insert permission does not enforce that range on the declared `size`. Apps should send bytes via Storage REST, not a generic GraphQL file mutation.
 

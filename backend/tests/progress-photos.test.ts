@@ -875,7 +875,10 @@ test("account deletion revokes bearer access and the second pg_cron job removes 
 	const departed = await fixtureAccount();
 	const bare = await reserve(departed);
 	const attached = await reserve(departed);
-	await initializeFixture(attached, departed);
+	await uploadedFixture(attached, departed);
+	const headers = bearer(departed);
+	const path = `${STORAGE}/${attached}`;
+	expect((await fetchLocal(path, { headers })).status).toBe(200);
 	const retained = await reserve();
 	await adminGql(`mutation Remove($id: uuid!) { deleteUser(id: $id) { id } }`, {
 		id: departed.id,
@@ -894,10 +897,20 @@ test("account deletion revokes bearer access and the second pg_cron job removes 
 				)
 			).data?.file,
 		).toBeNull();
+		const deletion = await gql<{ deleteFile: unknown }>(
+			url,
+			DELETE_FILE,
+			{ id: attached },
+			headers,
+		);
+		expect(deletion.errors).toBeUndefined();
+		expect(deletion.data?.deleteFile).toBeNull();
 	}
-	expect((await upload(BUCKET, JPEG, bearer(departed), bare)).response.ok).toBe(
-		false,
-	);
+	for (const method of ["GET", "HEAD", "DELETE"]) {
+		expect((await fetchLocal(path, { method, headers })).ok).toBe(false);
+	}
+	expect(objectExists(attached)).toBe(true);
+	expect((await upload(BUCKET, JPEG, headers, bare)).response.ok).toBe(false);
 	const state = sql(`BEGIN;
 		SELECT public.delete_progress_photos_without_uploader();
 		SELECT json_build_array(

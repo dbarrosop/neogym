@@ -101,6 +101,7 @@ struct NutritionPlanFormScreen: View {
         .sheet(item: $quickFood) { request in
             NavigationStack {
                 QuickFoodEditorSheet(repository: repository, foodId: request.foodId) { _ in
+                    quickFood = nil
                     Task { await reloadOptions() }
                 }
             }
@@ -112,7 +113,10 @@ struct NutritionPlanFormScreen: View {
                         mealId: mealId,
                         repository: repository,
                         onSaved: { Task { await reloadOptions() } },
-                        onDeleted: { Task { await reloadOptions() } }
+                        onDeleted: {
+                            quickMeal = nil
+                            Task { await reloadOptions() }
+                        }
                     )
                 }
             }
@@ -235,8 +239,7 @@ struct NutritionPlanFormScreen: View {
                                 await reloadOptions()
                                 apply(request, id: id)
                             }
-                        },
-                        onFinished: {}
+                        }
                     )
                 }
             )

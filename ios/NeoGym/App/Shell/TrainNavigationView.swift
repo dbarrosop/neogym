@@ -128,7 +128,10 @@ struct TrainNavigationView: View {
                 exercisesRepository: exercisesRepository,
                 currentUserId: currentUserId,
                 onSessionStarted: openSession,
-                onDeleted: invalidateLists
+                onDeleted: {
+                    path.finishRoute(route)
+                    invalidateLists()
+                }
             )
         case .workoutCreate:
             WorkoutCreateView(

@@ -8,7 +8,6 @@ struct FoodDetailView: View {
     var onDeleted: () -> Void
     var onMutated: () -> Void
 
-    @Environment(\.presentationMode) private var presentationMode
 
     init(
         foodId: String,
@@ -46,10 +45,7 @@ struct FoodDetailView: View {
                                 onMutated()
                                 Task { await viewModel.load() }
                             },
-                            onDeleted: {
-                                onDeleted()
-                                presentationMode.wrappedValue.dismiss()
-                            }
+                            onDeleted: onDeleted
                         )
                     } label: {
                         Text("Edit")
@@ -133,18 +129,15 @@ struct FoodCreateView: View {
     @StateObject private var editor: FoodEditorViewModel
     @StateObject private var form = FoodFormModel(initialValues: .empty)
     var onCreated: (String) -> Void
-    var onFinished: () -> Void
 
-    @Environment(\.presentationMode) private var presentationMode
+    @Environment(\.dismiss) private var dismiss
 
     init(
         repository: any NutritionFoodMealRepositoryProtocol,
-        onCreated: @escaping (String) -> Void,
-        onFinished: @escaping () -> Void
+        onCreated: @escaping (String) -> Void
     ) {
         _editor = StateObject(wrappedValue: FoodEditorViewModel(foodId: nil, repository: repository))
         self.onCreated = onCreated
-        self.onFinished = onFinished
     }
 
     var body: some View {
@@ -154,10 +147,7 @@ struct FoodCreateView: View {
             isSubmitting: editor.saveState.isLoading,
             errorMessage: form.errorMessage ?? editor.saveState.errorMessage,
             onSubmit: submit,
-            onCancel: {
-                onFinished()
-                presentationMode.wrappedValue.dismiss()
-            }
+            onCancel: { dismiss() }
         )
         .navigationTitle("New food")
         .navigationBarTitleDisplayMode(.inline)
@@ -168,7 +158,6 @@ struct FoodCreateView: View {
         Task {
             if let id = await editor.create(values: values) {
                 onCreated(id)
-                presentationMode.wrappedValue.dismiss()
             }
         }
     }
@@ -271,7 +260,6 @@ struct FoodEditView: View {
         Task {
             if await editor.delete() {
                 onDeleted()
-                presentationMode.wrappedValue.dismiss()
             }
         }
     }

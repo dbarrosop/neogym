@@ -59,7 +59,10 @@ struct MeNavigationView: View {
             JournalEntryDetailView(
                 entryId: entryId,
                 repository: journalRepository,
-                onDeleted: invalidateLists,
+                onDeleted: {
+                    path.finishRoute(route)
+                    invalidateLists()
+                },
                 onMutated: invalidateLists
             )
         case .journalEntryCreate:
@@ -67,19 +70,9 @@ struct MeNavigationView: View {
                 repository: journalRepository,
                 onCreated: { id in
                     invalidateLists()
-                    openRouteAfterCurrentTransition(.journalEntryDetail(id))
-                },
-                onFinished: invalidateLists
+                    path.finishRoute(route, replacingWith: .journalEntryDetail(id))
+                }
             )
-        }
-    }
-
-    private func openRouteAfterCurrentTransition(_ route: MeRoute) {
-        // The create view calls `dismiss()` right after `onCreated`, which pops the
-        // create route synchronously; deferring the append to the next runloop tick
-        // lands the new detail above the section root (Back returns to the list).
-        DispatchQueue.main.async {
-            path.append(route)
         }
     }
 

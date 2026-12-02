@@ -3,6 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { graphql } from "@/gql";
 import { gqlRequest } from "@/lib/graphql";
+import { type SessionStart, sessionStartInsert } from "@/lib/workout-input";
 
 const StartSessionMutation = graphql(`
   mutation StartSession($obj: workoutSessions_insert_input!) {
@@ -12,38 +13,13 @@ const StartSessionMutation = graphql(`
   }
 `);
 
-interface FromWorkout {
-  workoutId: string;
-  exercises: Array<{ exerciseId: string; position: number }>;
-}
-
-interface FromExercise {
-  exerciseId: string;
-}
-
 export function useStartSession() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (vars: FromWorkout | FromExercise) => {
-      const startedAt = new Date().toISOString();
-      const obj =
-        "workoutId" in vars
-          ? {
-              workoutId: vars.workoutId,
-              startedAt,
-              workoutSessionExercises: { data: vars.exercises },
-            }
-          : {
-              workoutId: null,
-              startedAt,
-              workoutSessionExercises: {
-                data: [{ exerciseId: vars.exerciseId, position: 0 }],
-              },
-            };
-      return gqlRequest(StartSessionMutation, { obj });
-    },
+    mutationFn: (vars: SessionStart) =>
+      gqlRequest(StartSessionMutation, { obj: sessionStartInsert(vars, new Date().toISOString()) }),
     onSuccess: (res, vars) => {
       queryClient.invalidateQueries({ queryKey: ["sessions"] });
       queryClient.invalidateQueries({ queryKey: ["workouts", "detail"] });

@@ -189,7 +189,10 @@ struct ProgressNavigationView: View {
             BodyMeasurementDetailView(
                 measurementId: measurementId,
                 repository: bodyRepository,
-                onDeleted: invalidateLists,
+                onDeleted: {
+                    path.finishRoute(route)
+                    invalidateLists()
+                },
                 onMutated: invalidateLists
             )
         case .bodyMeasurementCreate:
@@ -197,9 +200,8 @@ struct ProgressNavigationView: View {
                 repository: bodyRepository,
                 onCreated: { id in
                     invalidateLists()
-                    openRouteAfterCurrentTransition(.bodyMeasurementDetail(id))
-                },
-                onFinished: invalidateLists
+                    path.finishRoute(route, replacingWith: .bodyMeasurementDetail(id))
+                }
             )
         case .progressPhotoGallery, .progressPhotoCreate, .progressPhotoDetail, .progressPhotoEdit, .progressPhotoCompare:
             PhotoRouteBoundary(route: route, path: $path, selectedTab: $selectedTab, onBackground: { retirePhotoForm(route) }) { repository, scope in
@@ -210,7 +212,10 @@ struct ProgressNavigationView: View {
                 entryId: entryId,
                 repository: energyRepository,
                 nutritionRepository: nutritionRepository,
-                onDeleted: invalidateLists,
+                onDeleted: {
+                    path.finishRoute(route)
+                    invalidateLists()
+                },
                 onMutated: invalidateLists
             )
         case .energyCreate:
@@ -218,9 +223,8 @@ struct ProgressNavigationView: View {
                 repository: energyRepository,
                 onCreated: { id in
                     invalidateLists()
-                    openRouteAfterCurrentTransition(.energyDetail(id))
-                },
-                onFinished: invalidateLists
+                    path.finishRoute(route, replacingWith: .energyDetail(id))
+                }
             )
         }
     }
@@ -302,15 +306,6 @@ struct ProgressNavigationView: View {
         switch route {
         case .progressPhotoCreate, .progressPhotoEdit: path.removeLast()
         default: break
-        }
-    }
-
-    private func openRouteAfterCurrentTransition(_ route: ProgressRoute) {
-        // The create view calls `dismiss()` right after `onCreated`, which pops the
-        // create route synchronously; deferring the append to the next runloop tick
-        // lands the new detail above the section root (Back returns to the list).
-        DispatchQueue.main.async {
-            path.append(route)
         }
     }
 

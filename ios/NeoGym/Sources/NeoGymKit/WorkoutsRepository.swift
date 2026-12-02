@@ -126,10 +126,12 @@ public struct WorkoutsRepository: WorkoutsRepositoryProtocol {
     }
 
     public func startSession(from workout: WorkoutDetailModel, startedAt: Date) async throws -> String {
-        let object: JSONValue = .object([
+        var object: [String: JSONValue] = [
             "workoutId": GraphQLScalars.uuid(workout.id),
-            "startedAt": GraphQLScalars.timestamptz(startedAt),
-            "workoutSessionExercises": .object([
+            "startedAt": GraphQLScalars.timestamptz(startedAt)
+        ]
+        if !workout.workoutExercises.isEmpty {
+            object["workoutSessionExercises"] = .object([
                 "data": .array(workout.workoutExercises.map { row in
                     .object([
                         "exerciseId": GraphQLScalars.uuid(row.exercise.id),
@@ -137,10 +139,10 @@ public struct WorkoutsRepository: WorkoutsRepositoryProtocol {
                     ])
                 })
             ])
-        ])
+        }
         let data: StartWorkoutSessionData = try await graphQL.execute(
             query: Self.startSessionMutation,
-            variables: ["obj": object],
+            variables: ["obj": .object(object)],
             operationName: "StartSession"
         )
         guard let id = data.insertWorkoutSession?.id else {
@@ -331,21 +333,27 @@ public extension WorkoutsRepository {
     """
 
     static func createWorkoutObject(_ values: WorkoutFormValues) -> JSONValue {
-        .object([
+        var object: [String: JSONValue] = [
             "name": .string(values.name),
-            "description": values.description.isEmpty ? .null : .string(values.description),
-            "workoutExercises": .object([
+            "description": values.description.isEmpty ? .null : .string(values.description)
+        ]
+        // Constellation rejects empty nested inserts.
+        if !values.exercises.isEmpty {
+            object["workoutExercises"] = .object([
                 "data": .array(values.exercises.enumerated().map { index, exercise in
                     .object([
                         "exerciseId": GraphQLScalars.uuid(exercise.exerciseId),
                         "position": .number(Double(index + 1))
                     ])
                 })
-            ]),
-            "workoutLabels": .object([
+            ])
+        }
+        if !values.labels.isEmpty {
+            object["workoutLabels"] = .object([
                 "data": .array(values.labels.map(labelInsertObject(workoutId: nil)))
             ])
-        ])
+        }
+        return .object(object)
     }
 
     static func saveWorkoutVariables(

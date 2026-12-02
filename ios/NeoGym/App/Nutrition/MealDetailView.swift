@@ -7,7 +7,6 @@ struct MealDetailView: View {
     var onDeleted: () -> Void
     var onMutated: () -> Void
 
-    @Environment(\.presentationMode) private var presentationMode
 
     init(
         mealId: String,
@@ -42,10 +41,7 @@ struct MealDetailView: View {
                                 onMutated()
                                 Task { await viewModel.load() }
                             },
-                            onDeleted: {
-                                onDeleted()
-                                presentationMode.wrappedValue.dismiss()
-                            }
+                            onDeleted: onDeleted
                         )
                     } label: {
                         Text("Edit")

@@ -150,6 +150,9 @@ select_permissions:
               _eq: progress_photos
             uploaded_by_user_id:
               _eq: X-Hasura-User-Id
+            progressPhoto:
+              user_id:
+                _eq: X-Hasura-User-Id
 delete_permissions:
   - role: user
     permission:
@@ -158,3 +161,6 @@ delete_permissions:
           _eq: progress_photos
         uploaded_by_user_id:
           _eq: X-Hasura-User-Id
+        progressPhoto:
+          user_id:
+            _eq: X-Hasura-User-Id

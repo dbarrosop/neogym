@@ -4,19 +4,16 @@ import SwiftUI
 struct MealCreateView: View {
     @StateObject private var editor: MealEditorViewModel
     var onCreated: (String) -> Void
-    var onFinished: () -> Void
 
-    @Environment(\.presentationMode) private var presentationMode
+    @Environment(\.dismiss) private var dismiss
     @State private var form: MealFormModel?
 
     init(
         repository: any NutritionFoodMealRepositoryProtocol,
-        onCreated: @escaping (String) -> Void,
-        onFinished: @escaping () -> Void
+        onCreated: @escaping (String) -> Void
     ) {
         _editor = StateObject(wrappedValue: MealEditorViewModel(mealId: nil, repository: repository))
         self.onCreated = onCreated
-        self.onFinished = onFinished
         self.editorRepository = repository
     }
 
@@ -28,10 +25,7 @@ struct MealCreateView: View {
             formTitle: "New meal",
             submitLabel: "Create meal",
             onSubmit: submit,
-            onCancel: {
-                onFinished()
-                presentationMode.wrappedValue.dismiss()
-            }
+            onCancel: { dismiss() }
         )
         .navigationTitle("New meal")
         .navigationBarTitleDisplayMode(.inline)
@@ -52,7 +46,6 @@ struct MealCreateView: View {
         Task {
             if let id = await editor.create(values: values) {
                 onCreated(id)
-                presentationMode.wrappedValue.dismiss()
             }
         }
     }
@@ -187,7 +180,6 @@ struct MealEditView: View {
         Task {
             if await editor.delete() {
                 onDeleted()
-                presentationMode.wrappedValue.dismiss()
             }
         }
     }
@@ -281,6 +273,7 @@ struct MealFormScreen: View {
         .sheet(item: $quickFood) { request in
             NavigationStack {
                 QuickFoodEditorSheet(repository: repository, foodId: request.foodId) { _ in
+                    quickFood = nil
                     Task { await reloadOptions() }
                 }
             }
@@ -472,11 +465,9 @@ struct QuickFoodEditorSheet: View {
             if let foodId {
                 if await editor.save(values: values) {
                     onSaved(foodId)
-                    dismiss()
                 }
             } else if let id = await editor.create(values: values) {
                 onSaved(id)
-                dismiss()
             }
         }
     }

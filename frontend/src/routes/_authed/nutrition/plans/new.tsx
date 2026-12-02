@@ -5,6 +5,7 @@ import { NutritionPlanForm, type NutritionPlanFormValues } from "@/components/nu
 import { FormPage } from "@/components/patterns/form-page";
 import { graphql } from "@/gql";
 import { gqlRequest } from "@/lib/graphql";
+import { nutritionPlanInsert } from "@/lib/nutrition-plan-input";
 
 const CreateNutritionPlanMutation = graphql(`
   mutation CreateNutritionPlan($object: nutritionPlans_insert_input!) {
@@ -31,31 +32,7 @@ function NewNutritionPlanRoute() {
   const createMutation = useMutation({
     mutationFn: (values: NutritionPlanFormValues) =>
       gqlRequest(CreateNutritionPlanMutation, {
-        object: {
-          name: values.name,
-          description: values.description === "" ? null : values.description,
-          nutritionPlanMeals: {
-            data: values.entries
-              .filter((entry) => entry.kind === "meal")
-              .map((entry) => ({
-                mealId: entry.mealId,
-                slotTime: entry.slotTime,
-                label: entry.label === "" ? null : entry.label,
-                position: entry.position,
-              })),
-          },
-          nutritionPlanFoods: {
-            data: values.entries
-              .filter((entry) => entry.kind === "food")
-              .map((entry) => ({
-                foodId: entry.foodId,
-                grams: entry.grams,
-                slotTime: entry.slotTime,
-                label: entry.label === "" ? null : entry.label,
-                position: entry.position,
-              })),
-          },
-        },
+        object: nutritionPlanInsert(values),
       }),
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["nutrition", "plans"] });

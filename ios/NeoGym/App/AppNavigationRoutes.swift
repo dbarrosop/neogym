@@ -114,6 +114,7 @@ enum TrainRoute: Hashable {
 
 enum NutritionRoute: Hashable {
     case planDetail(String)
+    case planEdit(String)
     case planCreate
     case foodDetail(String)
     case foodCreate
@@ -137,4 +138,16 @@ enum ProgressRoute: Hashable {
 enum MeRoute: Hashable {
     case journalEntryDetail(String)
     case journalEntryCreate
+}
+
+extension Array where Element: Equatable {
+    /// A mutation may finish after Back. Only replace or pop its own route.
+    mutating func finishRoute(_ route: Element, replacingWith replacement: Element? = nil) {
+        guard last == route else { return }
+        if let replacement {
+            self[count - 1] = replacement
+        } else {
+            removeLast()
+        }
+    }
 }
