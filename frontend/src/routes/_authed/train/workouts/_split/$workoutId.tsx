@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Loader2, Play } from "lucide-react";
 import { useMemo, useState } from "react";
+import { TrendChart } from "@/components/charts/trend-chart";
 import { ExerciseThumbnail } from "@/components/exercise-thumbnail";
 import { Markdown } from "@/components/markdown";
 import { EmptyState, ErrorState } from "@/components/patterns/query-states";
@@ -10,9 +11,10 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { graphql } from "@/gql";
 import type { WorkoutDetailQuery as WorkoutDetailData } from "@/gql/graphql";
-import { localTimeZone } from "@/lib/dates";
+import { formatDateShort, localTimeZone } from "@/lib/dates";
 import { gqlRequest } from "@/lib/graphql";
 import { useStartSession } from "@/lib/hooks/use-start-session";
+import { metricFormat } from "@/lib/metric-format";
 import { useAuth } from "@/lib/nhost/auth-provider";
 import { formatTopSet } from "@/lib/set-summary";
 import { useLocalToday } from "@/lib/use-local-today";
@@ -89,8 +91,6 @@ export const Route = createFileRoute("/_authed/train/workouts/_split/$workoutId"
 });
 
 type Workout = NonNullable<WorkoutDetailData["workout"]>;
-
-const volumeFormat = new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 });
 
 function WorkoutDetailRoute() {
   const { workoutId } = Route.useParams();
@@ -184,60 +184,50 @@ function WorkoutDetailRoute() {
 }
 
 function VolumeBars({ rows }: { rows: WorkoutDetailData["workoutStrengthReport"] }) {
-  const points = [...rows].reverse().map((row) => ({
-    id: row.sessionId,
-    date: new Date(row.startedAt),
-    volume: Number(row.volume ?? 0),
-  }));
-  const values = points.map((p) => p.volume);
-  const max = Math.max(...values, 0) || 1;
+  const points = [...rows].reverse().map((row) => {
+    const start = new Date(row.startedAt);
+    return {
+      date: start.toLocaleDateString("en-CA"),
+      value: Number(row.volume ?? 0),
+      session: { id: row.sessionId, startedAt: start.getTime() },
+    };
+  });
   return (
-    <div className="flex flex-col gap-2">
-      <span className="text-[13px] font-semibold text-muted-foreground">
+    <div className="min-w-0 space-y-2">
+      <h3 className="text-[13px] font-semibold text-muted-foreground">
         Volume by session · past year
-      </span>
-      <ol
-        className="grid h-36 auto-cols-[minmax(0,1fr)] grid-flow-col grid-rows-[auto_minmax(0,1fr)_auto] gap-x-3 gap-y-1.5"
-        aria-label={`Volume by session: ${points
-          .map(
-            (p) =>
-              `${p.date.toLocaleDateString(undefined, { day: "numeric", month: "short" })} ${volumeFormat.format(p.volume)} kilograms`,
-          )
-          .join(", ")}`}
-      >
-        {points.map((point, index) => {
-          const ratio = point.volume / max;
-          const last = index === points.length - 1;
-          return (
-            <li
-              key={point.id}
-              className="row-span-3 grid min-w-0 grid-rows-subgrid justify-items-center"
+      </h3>
+      <TrendChart
+        title="Workout volume by session"
+        period="session"
+        xScale="index"
+        axes={{ left: { includeZero: true, unit: "kg" } }}
+        height={144}
+        series={[
+          {
+            id: "volume",
+            name: "Volume",
+            color: "chart-1",
+            style: "bar",
+            points,
+            format: metricFormat.volume,
+          },
+        ]}
+      />
+      <ul aria-label="Open a recent session" className="flex flex-wrap gap-x-3 text-xs">
+        {points.map(({ date, session }) => (
+          <li key={session.id}>
+            <Link
+              to="/train/sessions/$sessionId"
+              params={{ sessionId: session.id }}
+              className="inline-flex min-h-11 items-center text-link underline underline-offset-2"
+              aria-label={`Open session on ${formatDateShort(date)} at ${new Date(session.startedAt).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`}
             >
-              <span className="max-w-full min-w-0 text-center text-[12px] font-semibold wrap-anywhere tabular-nums">
-                {point.volume >= 1000
-                  ? `${(point.volume / 1000).toFixed(1)}k`
-                  : volumeFormat.format(point.volume)}
-              </span>
-              <div className="flex size-full items-end justify-center">
-                <Link
-                  to="/train/sessions/$sessionId"
-                  params={{ sessionId: point.id }}
-                  aria-hidden="true"
-                  tabIndex={-1}
-                  className={cn(
-                    "w-full max-w-12 rounded-md transition-opacity hover:opacity-80",
-                    last ? "bg-primary" : "bg-primary/50",
-                  )}
-                  style={{ height: `${ratio * 100}%` }}
-                />
-              </div>
-              <span className="max-w-full min-w-0 text-center text-[12px] wrap-anywhere text-muted-foreground tabular-nums">
-                {point.date.toLocaleDateString(undefined, { day: "numeric", month: "short" })}
-              </span>
-            </li>
-          );
-        })}
-      </ol>
+              {formatDateShort(date)}
+            </Link>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

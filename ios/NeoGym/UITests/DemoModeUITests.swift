@@ -24,6 +24,114 @@ final class DemoModeUITests: XCTestCase {
         XCTAssertFalse(app.buttons["Change email"].exists)
     }
 
+    func testTodayAndEnergySummaryLabelsInDemo() {
+        launch(screen: "today", reset: false)
+        let actual = summaryText(containing: "Energy updated")
+        for _ in 0..<4 where !actual.isHittable { scrollSummaryPage() }
+        XCTAssertTrue(actual.isHittable)
+        let estimate = summaryText(containing: "By end of day, estimated")
+        XCTAssertTrue(estimate.exists)
+        XCTAssertLessThan(actual.frame.minY, estimate.frame.minY)
+        attachScreenshot("Today — recorded balance and end-of-day estimate")
+
+        app.tabBars.buttons["Progress"].tap()
+        let overviewCoverage = summaryText(containing: "dates with food and energy · through")
+        for _ in 0..<8 where !overviewCoverage.isHittable { scrollSummaryPage() }
+        XCTAssertTrue(overviewCoverage.isHittable)
+        attachScreenshot("Overview — matched logged energy dates")
+        app.buttons["See all energy"].tap()
+
+        let out = summaryText(containing: "recorded days ·")
+        XCTAssertTrue(out.waitForExistence(timeout: 10))
+        XCTAssertTrue(out.label.contains("Average out"))
+        attachScreenshot("Energy — recorded dates behind Average out")
+        let caloriesCoverage = summaryText(containing: "dates with food and energy · through")
+        for _ in 0..<7 where !caloriesCoverage.isHittable { scrollSummaryPage() }
+        XCTAssertTrue(caloriesCoverage.isHittable)
+        attachScreenshot("Calories — logged Net coverage")
+    }
+
+    func testOverviewShowsOneWeightAndNetChartWithBothDetailActions() {
+        launch(screen: "progress/overview", reset: false)
+
+        revealOverviewElement(app.buttons["See all body"])
+        revealOverviewElement(app.buttons["See all energy"])
+        let chart = bodyPlot("Weekly weight change and logged Net 7-day average")
+        revealOverviewElement(chart)
+        XCTAssertTrue(app.staticTexts["Weight change & logged Net"].exists)
+        XCTAssertTrue((chart.value as? String)?.contains("Left axis: kg") == true)
+        XCTAssertTrue((chart.value as? String)?.contains("Right axis: kcal") == true)
+        XCTAssertFalse(app.buttons["Compare weight & logged Net"].exists)
+        XCTAssertFalse(app.sliders["Comparison date"].exists)
+        attachScreenshot("Overview — dual-axis Weight change & logged Net chart")
+    }
+
+    private func revealOverviewElement(_ element: XCUIElement) {
+        for _ in 0..<10 where !element.isHittable { scrollSummaryPage() }
+        XCTAssertTrue(element.isHittable)
+    }
+
+    private func summaryText(containing text: String) -> XCUIElement {
+        app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+    }
+
+    private func scrollSummaryPage() {
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.96, dy: 0.75))
+        start.press(forDuration: 0.02, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.96, dy: 0.30)))
+    }
+
+    func testBodyChartModesKeepOnePeriodAndExposeUnits() {
+        launch(screen: "progress/body", reset: false)
+        let log = app.navigationBars.buttons["Log measurement"]
+        XCTAssertTrue(log.waitForExistence(timeout: 10))
+        log.tap()
+        let cancel = app.navigationBars.buttons["Cancel"]
+        XCTAssertTrue(cancel.waitForExistence(timeout: 10))
+        cancel.tap()
+
+        let trend = bodyPlot("Weight and body fat trend")
+        XCTAssertTrue(trend.waitForExistence(timeout: 10))
+        let trendSummary = trend.value as? String
+        XCTAssertTrue(trendSummary?.contains("Left axis: kg. Right axis: percent.") == true)
+        XCTAssertTrue(trendSummary?.contains("The averages align on") == true)
+        attachScreenshot("Body trend, shared-date weight and body-fat axes")
+
+        let period = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Period, ")).firstMatch
+        XCTAssertEqual(period.label, "Period, Last 30d")
+        period.tap()
+        app.buttons["Last 90d"].tap()
+        app.buttons["Weekly change"].tap()
+        XCTAssertEqual(period.label, "Period, Last 90d")
+        XCTAssertFalse(trend.exists)
+        let weekly = bodyPlot("Weight and body fat weekly change")
+        XCTAssertTrue(weekly.waitForExistence(timeout: 5))
+        XCTAssertFalse(bodyPlot("Weight weekly change in kilograms").exists)
+        XCTAssertFalse(bodyPlot("Body fat weekly change in percentage points").exists)
+        let value = weekly.value as? String ?? ""
+        XCTAssertTrue(value.contains("Left axis: kg. Right axis: percentage points."), value)
+        XCTAssertTrue(value.contains("Shared dashed zero line."), value)
+        for _ in 0..<4 where !weekly.isHittable { scrollPhotoPage(end: 0.50) }
+        XCTAssertTrue(weekly.isHittable)
+        weekly.coordinate(withNormalizedOffset: CGVector(dx: 0.70, dy: 0.42)).tap()
+        let selected = weekly.value as? String ?? ""
+        XCTAssertTrue(selected.contains("Recent:") && selected.contains("Prior:"), selected)
+        attachScreenshot("Body weekly changes, both axes on a shared zero line")
+        if !app.buttons["Trend"].isHittable { app.swipeDown() }
+        app.buttons["Trend"].tap()
+        XCTAssertTrue(trend.waitForExistence(timeout: 5))
+        XCTAssertEqual(period.label, "Period, Last 90d")
+
+        let photos = app.buttons["progressPhotos.open"]
+        for _ in 0..<5 where !photos.isHittable { scrollPhotoPage() }
+        XCTAssertTrue(photos.isHittable)
+        photos.tap()
+        XCTAssertTrue(app.navigationBars["Progress photos"].waitForExistence(timeout: 5))
+    }
+
+    private func bodyPlot(_ label: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch
+    }
+
     func testBodyKeepsMeasurementLoggingAndShowsReadOnlyProgressPhotos() {
         launch(screen: "progress/body", reset: true)
         let measurement = app.navigationBars.buttons["Log measurement"]

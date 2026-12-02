@@ -10,6 +10,7 @@ import {
   type ChartAxisScale,
   roundedAxisScale,
   startAlignedAxisScales,
+  zeroCenteredAxisScale,
 } from "@/lib/chart-axis-scale";
 import { type SummaryPeriod, summarizeChart } from "@/lib/chart-summary";
 import { formatChartDate } from "@/lib/metric-format";
@@ -23,31 +24,33 @@ export type ChartColor = "chart-1" | "chart-2";
  * daily readings with dots, drawn under their `average`: a solid 2.5 px rolling
  * average without dots.
  */
-export type TrendSeriesStyle = "line" | "daily" | "average";
+export type TrendSeriesStyle = "line" | "daily" | "average" | "bar";
 
 export type TrendAxisSide = "left" | "right";
 
 export interface TrendChartPoint extends TrendPoint {
   /** Optional observation identity for indexed session charts. */
   session?: { id: string; startedAt: number };
+  /** A discontinuous series only joins points in the same segment. */
+  segment?: number;
+  /** Extra context for an inspected point, such as its comparison counts. */
+  detail?: string;
 }
 
 export interface TrendChartSeries {
   /** Stable key, unique within the chart. */
   id: string;
-  /** Name in the tooltip and spoken summary: "Weight", "Daily", "7-day avg", "Resting". */
+  /** Name in the readout and spoken summary: "Weight", "Daily", "7-day avg", "Resting". */
   name: string;
-  /** Legend text when it differs from `name`: "Resting (kcal)". */
-  legendLabel?: string;
+  /** Distinct summary or context, independent of the selected date. */
+  inspectionNote?: string | null;
   color: ChartColor;
   style?: TrendSeriesStyle;
   axis?: TrendAxisSide;
   /** Readings; only the last may be `partial` (today or this week). */
   points: readonly TrendChartPoint[];
-  /** The metric formatter (`metricFormat.*`) for tooltips and the summary. */
+  /** The metric formatter (`metricFormat.*`) for the readout and the summary. */
   format: (value: number) => string;
-  /** Leave the series out of the legend. */
-  hideInLegend?: boolean;
   /**
    * A rolling average: the summary skips its own average. Defaults to
    * `style === "average"`; set it for a dotted `line` of 7-day averages.
@@ -58,10 +61,14 @@ export interface TrendChartSeries {
 export interface TrendChartAxisOptions {
   /** Keep zero on the axis (counts, energy, net). Ignored for start-aligned pairs. */
   includeZero?: boolean;
+  /** Use symmetric signed ticks to put zero at the middle of this value axis. */
+  centerZero?: boolean;
   /** Unit after the top label: "72 kg". */
   unit?: string;
   /** Label notation (default `number`; `duration` for seconds). */
   format?: AxisValueFormat;
+  /** Reserve equal label gutters across stacked charts. */
+  width?: number;
 }
 
 export interface TrendChartModelOptions {
@@ -76,6 +83,10 @@ export interface TrendChartModelOptions {
   xScale?: "time" | "index";
   xTicks?: "first-middle-last" | "first-last" | "none";
   axes?: { left?: TrendChartAxisOptions; right?: TrendChartAxisOptions };
+  /** Keep both value scales independent instead of aligning their starts. */
+  alignAxes?: boolean;
+  /** Align the averages only on their earliest shared date, not their separate starts. */
+  sharedAverageAlignment?: { minimumStep: number };
   /** Replaces the generated spoken summary. */
   ariaLabel?: string;
   /** Sentence after the statistics; start-aligned charts get one by default. */
@@ -89,16 +100,20 @@ export interface TrendChartEntry {
   seriesIndex: number;
   value: number;
   partial: boolean;
+  segment?: number;
+  detail?: string;
 }
 
 export interface TrendChartRow {
+  /** Stable observation identity, independent of the current time window. */
+  id: string;
   /** Day number (time scale) or position (index scale). */
   x: number;
   date: string;
   sessionTime?: number;
   /** Plotted values by line key; null where the series has no reading. */
   values: Record<string, number | null>;
-  /** What the tooltip lists for this observation. */
+  /** What the readout lists for this observation. */
   entries: TrendChartEntry[];
 }
 
@@ -151,6 +166,7 @@ const DOT_RADIUS: Record<TrendSeriesStyle, [number, number]> = {
   line: [3, 1.8],
   daily: [2.5, 1.5],
   average: [0, 0],
+  bar: [0, 0],
 };
 
 export function chartColor(color: ChartColor): string {
@@ -205,7 +221,7 @@ function buildAxis(
     domain: [scale.min, axisMax(scale)],
     ticks: axisTicks(scale),
     labels,
-    width: labelWidth(labels),
+    width: options?.width ?? labelWidth(labels),
   };
 }
 
@@ -220,26 +236,56 @@ function axisValues(split: SplitSeries[], lines: readonly TrendChartSeries[], si
     .map((point) => point.value);
 }
 
+function sharedAverageAnchors(series: readonly TrendChartSeries[], split: SplitSeries[]) {
+  const average = (side: TrendAxisSide) =>
+    split[series.findIndex((line) => (line.axis ?? "left") === side && line.style === "average")]
+      ?.complete ?? [];
+  const rightByDate = new Map(average("right").map((point) => [point.date, point.value]));
+  for (const point of average("left")) {
+    const right = rightByDate.get(point.date);
+    if (right !== undefined) {
+      return { date: point.date, values: [point.value, right] as const };
+    }
+  }
+  return null;
+}
+
 function buildAxes(
   options: TrendChartModelOptions,
   split: SplitSeries[],
-): { left: TrendAxisModel | null; right: TrendAxisModel | null; startAligned: boolean } {
+): {
+  left: TrendAxisModel | null;
+  right: TrendAxisModel | null;
+  startAligned: boolean;
+  alignmentDate?: string;
+} {
   const left = axisValues(split, options.series, "left");
   const right = axisValues(split, options.series, "right");
   const { locale } = options;
-  const aligned = startAlignedAxisScales(left, right);
+  const shared = options.sharedAverageAlignment;
+  const anchor = shared ? sharedAverageAnchors(options.series, split) : null;
+  const aligned =
+    options.alignAxes !== false &&
+    !options.axes?.left?.centerZero &&
+    !options.axes?.right?.centerZero &&
+    (!shared || anchor)
+      ? startAlignedAxisScales(left, right, anchor?.values, shared?.minimumStep)
+      : null;
   if (aligned) {
     return {
       left: buildAxis("left", aligned[0], options.axes?.left, locale),
       right: buildAxis("right", aligned[1], options.axes?.right, locale),
       startAligned: true,
+      ...(anchor ? { alignmentDate: anchor.date } : {}),
     };
   }
   const scaleFor = (values: number[], axis: TrendChartAxisOptions | undefined) =>
-    roundedAxisScale(values, {
-      includeZero: axis?.includeZero ?? false,
-      format: axis?.format ?? "number",
-    });
+    axis?.centerZero
+      ? zeroCenteredAxisScale(values)
+      : roundedAxisScale(values, {
+          includeZero: axis?.includeZero ?? false,
+          format: axis?.format ?? "number",
+        });
   const leftScale = scaleFor(left, options.axes?.left);
   const rightScale = scaleFor(right, options.axes?.right);
   return {
@@ -289,8 +335,18 @@ function buildTicks(
   });
 }
 
-function summaryNote(options: TrendChartModelOptions, startAligned: boolean): string | undefined {
-  if (options.summaryNote !== undefined || !startAligned) {
+function summaryNote(
+  options: TrendChartModelOptions,
+  axes: ReturnType<typeof buildAxes>,
+): string | undefined {
+  if (options.sharedAverageAlignment && axes.left && axes.right) {
+    const date = axes.alignmentDate;
+    const alignment = date
+      ? `The averages align on ${formatChartDate(date, { locale: options.locale })}.`
+      : "No shared observation date.";
+    return [options.summaryNote, alignment].filter(Boolean).join(" ");
+  }
+  if (options.summaryNote !== undefined || !axes.startAligned) {
     return options.summaryNote;
   }
   const names = (side: TrendAxisSide) =>
@@ -316,6 +372,7 @@ function layoutX(options: TrendChartModelOptions, split: SplitSeries[], keyFor: 
   if (options.xScale === "index") {
     positions.forEach(([key, { date, session }], index) => {
       rows.set(key, {
+        id: key,
         x: index,
         date,
         ...(session ? { sessionTime: session.startedAt } : {}),
@@ -338,7 +395,7 @@ function layoutX(options: TrendChartModelOptions, split: SplitSeries[], keyFor: 
   for (const [key, { date }] of positions) {
     const x = dayNumber(date);
     if (x >= xDomain[0] && x <= xDomain[1]) {
-      rows.set(key, { x, date, values: {}, entries: [] });
+      rows.set(key, { id: key, x, date, values: {}, entries: [] });
     }
   }
   return { xDomain, dateAt: dateFromDayNumber, rows };
@@ -356,7 +413,13 @@ function buildLine(
     const row = rows.get(keyFor(point));
     if (row) {
       row.values[key] = point.value;
-      row.entries.push({ seriesIndex, value: point.value, partial: false });
+      row.entries.push({
+        seriesIndex,
+        value: point.value,
+        partial: false,
+        ...(point.segment === undefined ? {} : { segment: point.segment }),
+        ...(point.detail === undefined ? {} : { detail: point.detail }),
+      });
     }
   }
   const partialRow = partial ? rows.get(keyFor(partial)) : undefined;
@@ -388,11 +451,15 @@ function buildLine(
   };
 }
 
-function chartLabel(options: TrendChartModelOptions, split: SplitSeries[], startAligned: boolean) {
+function chartLabel(
+  options: TrendChartModelOptions,
+  split: SplitSeries[],
+  axes: ReturnType<typeof buildAxes>,
+) {
   if (options.ariaLabel !== undefined) {
     return options.ariaLabel;
   }
-  const note = summaryNote(options, startAligned);
+  const note = summaryNote(options, axes);
   return summarizeChart({
     title: options.title,
     period: options.period ?? "day",
@@ -434,7 +501,7 @@ export function buildTrendChartModel(options: TrendChartModelOptions): TrendChar
     startAligned: axes.startAligned,
     xDomain: layout.xDomain,
     xTicks: buildTicks(options, layout.xDomain, layout.dateAt),
-    label: chartLabel(options, split, axes.startAligned),
+    label: chartLabel(options, split, axes),
     isEmpty: rows.size === 0,
   };
 }

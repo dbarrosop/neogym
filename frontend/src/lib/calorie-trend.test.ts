@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { buildCalorieTrend, type CalorieHistoryData } from "./calorie-trend";
+import { buildCalorieTrend, type CalorieHistoryData, wholeKcalNetBreakdown } from "./calorie-trend";
 
 const day = (value: number) => `2026-11-${String(value).padStart(2, "0")}`;
 
@@ -68,6 +68,15 @@ describe("calorie trend", () => {
     expect(trend.consumed).toEqual([{ date: day(2), value: 2_000 }]);
     expect(trend.consumedAverage).toEqual([{ date: day(2), value: 2_500 }]);
     expect(trend.netAverage).toEqual([{ date: day(2), value: 250 }]);
+    expect(trend.latestNetWindow).toEqual({
+      end: day(2),
+      days: 2,
+      consumed: 2_500,
+      burned: 2_250,
+      net: 250,
+    });
+    const past = buildCalorieTrend(data, { today: day(12), start: day(3) });
+    expect(past.latestNetWindow).toBeNull();
   });
 
   test("grouped and standalone entries add up from snapshots", () => {
@@ -89,6 +98,12 @@ describe("calorie trend", () => {
     expect(trend.consumed).toEqual([{ date: day(10), value: 350 }]);
     expect(trend.net).toEqual([]);
     expect(trend.latestNetWindow).toBeNull();
+  });
+
+  test("the overview breakdown reconciles in whole kcal without rounding the chart data", () => {
+    const window = { end: day(9), days: 7, consumed: 1926.4, burned: 2318.8, net: -392.4 };
+    expect(wholeKcalNetBreakdown(window)).toEqual({ consumed: 1926, burned: 2318 });
+    expect(window.burned).toBe(2318.8);
   });
 
   test("nothing logged is empty", () => {

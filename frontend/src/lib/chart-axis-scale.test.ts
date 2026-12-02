@@ -9,6 +9,7 @@ import {
   niceStep,
   roundedAxisScale,
   startAlignedAxisScales,
+  zeroCenteredAxisScale,
 } from "./chart-axis-scale";
 
 // Mirrors ios/NeoGym/Tests/NeoGymKitTests/ChartAxisScaleTests.swift.
@@ -36,6 +37,16 @@ describe("chart axis scale", () => {
     expect(axisTicks(scale)).toEqual([0, 10, 20]);
     const tight = required(roundedAxisScale([3, 9, 10], { includeZero: true }));
     expect(axisTicks(tight)).toEqual([0, 5, 10]);
+  });
+
+  test("signed axes share a middle zero while rounding their own ranges", () => {
+    const weight = required(zeroCenteredAxisScale([-0.7, 1.4]));
+    const fat = required(zeroCenteredAxisScale([-0.24, -0.07]));
+    const unchanged = required(zeroCenteredAxisScale([0]));
+    expect(axisTicks(weight)).toEqual([-2, 0, 2]);
+    expect(axisLabels(fat, enGB)).toEqual(["−0.25", "0", "+0.25"]);
+    expect(axisLabels(unchanged, enGB)).toEqual(["−0.1", "0", "+0.1"]);
+    expect(zeroCenteredAxisScale([])).toBeNull();
   });
 
   test("a body weight axis hugs the readings", () => {
@@ -82,6 +93,15 @@ describe("chart axis scale", () => {
     const fractional = axisScale(0, 2.5);
     expect(axisLabel(fractional, 2.5, enGB)).toBe("2.5");
     expect(axisLabel(fractional, 5, enGB)).toBe("5");
+  });
+
+  test("rounded quarter-step axes label the actual tick values", () => {
+    const positive = required(roundedAxisScale([0.05, 0.45], { includeZero: true }));
+    const signed = required(roundedAxisScale([-0.25, 0.2], { includeZero: true }));
+    const small = required(roundedAxisScale([0.005, 0.045], { includeZero: true }));
+    expect(axisLabels(positive, enGB)).toEqual(["0", "0.25", "0.5"]);
+    expect(axisLabels(signed, enGB)).toEqual(["−0.25", "0", "+0.25"]);
+    expect(axisLabels(small, enGB)).toEqual(["0", "0.025", "0.05"]);
   });
 
   test("close ticks keep distinct labels, including compact-range and start-aligned axes", () => {

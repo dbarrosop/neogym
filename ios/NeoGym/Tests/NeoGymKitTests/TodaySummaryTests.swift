@@ -247,6 +247,23 @@ final class TodaySummaryTests: XCTestCase {
         XCTAssertFalse(body.isEmpty)
     }
 
+    func testTodayBodyUsesFourteenDatesOfTheDisplayedRangeWithoutLosingWarmup() {
+        let points = [
+            ("2026-03-01", 90.0), ("2026-03-06", 84.0), ("2026-03-18", 82.0),
+            ("2026-03-19", 80.0), ("2026-03-20", 999.0)
+        ].map { day, weight in
+            BodyMeasurementChartPoint(id: day, measuredOn: day, date: IntakeGrouping.localDateToDate(day, calendar: calendar)!, weightKg: weight, bodyFatPct: nil)
+        }
+        // The loaded cache ends yesterday. Anchor the window and both caption means there.
+        let summary = BodyTrendSummary.todayCard(points: points, through: "2026-03-19", calendar: calendar)
+        XCTAssertEqual(summary.weight.readings.map(\.day), ["2026-03-06", "2026-03-18", "2026-03-19"])
+        XCTAssertEqual(summary.weight.rollingAverage.first?.value, 87)
+        XCTAssertEqual(summary.latestWeightOn, "2026-03-19")
+        XCTAssertEqual(summary.weekChangeKg, -3)
+        let warmupOnly = BodyTrendSummary.todayCard(points: Array(points.prefix(1)), through: "2026-03-19", calendar: calendar)
+        XCTAssertTrue(warmupOnly.isEmpty)
+    }
+
     func testBodyFatOnlyReadingsStandAlone() {
         let point = BodyMeasurementChartPoint(
             id: "f", measuredOn: "2026-11-12",

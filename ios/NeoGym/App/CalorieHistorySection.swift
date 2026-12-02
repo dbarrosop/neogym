@@ -11,17 +11,11 @@ struct CalorieHistorySection: View {
     /// awaits this chart as well as the energy list without resetting its period.
     @ObservedObject var viewModel: NutritionCalorieHistoryViewModel
     @Binding var range: ChartHistoryRange
-    @State private var trend: CalorieTrend?
+    private var trend: CalorieTrend? { viewModel.trend() }
 
     var body: some View {
         SectionShell(title: "Calories", subtitle: "Daily values and 7-day averages", isLoading: viewModel.state.isLoading) {
             content
-        }
-        .onReceive(viewModel.$state) { state in
-            // Loading and failed states keep the last chart, including offline cached emissions.
-            if case let .loaded(history) = state {
-                trend = CalorieTrend(history: history, today: IntakeGrouping.formatLocalDate())
-            }
         }
     }
 
@@ -43,18 +37,25 @@ struct CalorieHistorySection: View {
                 }
                 TimeSeriesTrendChartView(
                     panels: trend.map(Self.panels) ?? [],
-                    chartHeight: 200,
+                    plotHeight: 156,
                     initialPeriod: .last30Days,
+                    filtersToSelectedRange: false,
                     onVisibleRangeChange: { start, end in
                         let next = ChartHistoryRange(visibleStart: start, endExclusive: end)
                         if next != range { range = next }
                     }
                 )
-                Text("Today so far is the open dot after the dashed line; averages use full days only.")
-                    .font(.caption)
-                    .foregroundStyle(NeoGymTheme.textTertiary)
+                if trend?.consumedToday != nil {
+                    Text("Today so far is the open dot after the dashed line; averages exclude today.")
+                        .font(.caption)
+                        .foregroundStyle(NeoGymTheme.textTertiary)
+                }
                 if let through = viewModel.cachedThrough {
-                    Text("Showing saved data through \(through); newer dates may be missing.")
+                    SavedCaloriesThrough(through: through)
+                } else if let displayed = viewModel.displayedRange, displayed != range {
+                    let start = TodayBodyCard.dayLabel(displayed.visibleFrom())
+                    let end = TodayBodyCard.dayLabel(displayed.through)
+                    Text("Showing previous period: \(start)–\(end).")
                         .font(.footnote)
                         .foregroundStyle(NeoGymTheme.textSecondary)
                 }
@@ -66,9 +67,12 @@ struct CalorieHistorySection: View {
     }
 
     private func averages(_ trend: CalorieTrend) -> some View {
-        AdaptiveRow(spacing: NeoGymTheme.spacingSM, alignment: .top) {
-            average("Consumed · 7-day avg", trend.latestConsumedAverage.map(MetricFormat.whole))
-            average("Net · 7-day avg", trend.latestNetAverage.map(MetricFormat.signedWhole))
+        VStack(alignment: .leading, spacing: NeoGymTheme.spacingXXS) {
+            AdaptiveRow(spacing: NeoGymTheme.spacingSM, alignment: .top) {
+                average("Consumed · 7-day avg", trend.latestConsumedAverage.map(MetricFormat.whole))
+                average("Net · 7-day avg", trend.latestNetAverage.map(MetricFormat.signedWhole))
+            }
+            if let window = trend.latestNetWindow { LoggedNetCoverage(window: window, prefix: "Net: ") }
         }
     }
 
@@ -94,11 +98,11 @@ struct CalorieHistorySection: View {
                 series: [
                     TimeSeriesChartSeries(
                         id: "consumed-daily", name: "Daily", color: NeoGymTheme.chart1, style: .readings,
-                        points: consumedDaily, valueFormatter: kcalText
+                        points: consumedDaily, axisUnit: "kcal", valueFormatter: kcalText
                     ),
                     TimeSeriesChartSeries(
                         id: "consumed-average", name: "7-day avg", color: NeoGymTheme.chart1,
-                        points: trend.consumedAverage.map(point), valueFormatter: kcalText, isRollingAverage: true
+                        points: trend.consumedAverage.map(point), axisUnit: "kcal", valueFormatter: kcalText, isRollingAverage: true
                     )
                 ],
                 emptyMessage: "No food logged in this range.",
@@ -110,11 +114,11 @@ struct CalorieHistorySection: View {
                 series: [
                     TimeSeriesChartSeries(
                         id: "net-daily", name: "Daily", color: NeoGymTheme.chart2, style: .readings,
-                        includesZero: true, points: trend.net.map(point), valueFormatter: signedKcalText
+                        includesZero: true, points: trend.net.map(point), axisUnit: "kcal", valueFormatter: signedKcalText
                     ),
                     TimeSeriesChartSeries(
                         id: "net-average", name: "7-day avg", color: NeoGymTheme.chart2,
-                        includesZero: true, points: trend.netAverage.map(point), valueFormatter: signedKcalText,
+                        includesZero: true, points: trend.netAverage.map(point), axisUnit: "kcal", valueFormatter: signedKcalText,
                         isRollingAverage: true
                     )
                 ],
@@ -136,5 +140,26 @@ struct CalorieHistorySection: View {
         if value < 0 { return "−\(NutritionMath.formatMacro(abs(value), unit: "kcal"))" }
         if value > 0 { return "+\(NutritionMath.formatMacro(value, unit: "kcal"))" }
         return NutritionMath.formatMacro(0, unit: "kcal")
+    }
+}
+
+struct LoggedNetCoverage: View {
+    let window: CalorieTrend.NetWindow
+    var prefix = ""
+
+    var body: some View {
+        Text("\(prefix)\(window.days) of 7 dates with food and energy · through \(TodayBodyCard.dayLabel(window.end))")
+            .font(.footnote)
+            .foregroundStyle(NeoGymTheme.textSecondary)
+    }
+}
+
+struct SavedCaloriesThrough: View {
+    let through: String
+
+    var body: some View {
+        Text("Showing saved data through \(TodayBodyCard.dayLabel(through)); newer dates may be missing.")
+            .font(.footnote)
+            .foregroundStyle(NeoGymTheme.textSecondary)
     }
 }

@@ -200,7 +200,7 @@ public final class BodyMeasurementsListViewModel: ObservableObject {
 @MainActor
 public final class BodyMeasurementsChartViewModel: ObservableObject {
     @Published public private(set) var state: Loadable<BodyMeasurementTrendData> = .idle
-    @Published public private(set) var cachedThrough: String?
+    @Published public private(set) var displayedThrough: String?
     private let repository: any BodyMeasurementsRepositoryProtocol
     private let calendar: Calendar
     private var requestGeneration = 0
@@ -222,7 +222,7 @@ public final class BodyMeasurementsChartViewModel: ObservableObject {
                 guard generation == requestGeneration, !Task.isCancelled else { return }
                 if let cached = try? await repository.cachedMeasurementChart(range: candidate) {
                     guard generation == requestGeneration, !Task.isCancelled else { return }
-                    cachedThrough = candidate == range ? nil : candidate.through
+                    displayedThrough = candidate.through
                     state = .loaded(BodyMeasurementTrendBuilder.make(from: cached, calendar: calendar))
                     break
                 }
@@ -231,7 +231,7 @@ public final class BodyMeasurementsChartViewModel: ObservableObject {
         do {
             for try await measurements in repository.measurementChartUpdates(range: range) {
                 guard generation == requestGeneration, !Task.isCancelled else { return }
-                cachedThrough = nil
+                displayedThrough = range.through
                 state = .loaded(BodyMeasurementTrendBuilder.make(from: measurements, calendar: calendar))
             }
         } catch where GraphQLDomainError.isCancellation(error) {

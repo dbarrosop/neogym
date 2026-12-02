@@ -87,9 +87,11 @@ struct TodayView: View {
                         openEnergy: { actions.openProgress(.energy) }
                     )
                     TodayBodyCard(
-                        summary: bodyChartModel.state.value.map { BodyTrendSummary(points: $0.points, today: today) },
+                        summary: bodyChartModel.state.value.map {
+                            BodyTrendSummary.todayCard(points: $0.points, through: bodyThrough)
+                        },
                         errorMessage: bodyChartModel.state.value == nil ? bodyChartModel.state.errorMessage : nil,
-                        cachedThrough: bodyChartModel.cachedThrough,
+                        cachedThrough: bodyThrough < today ? bodyThrough : nil,
                         healthStatus: healthStatus,
                         openTrend: { actions.openProgress(.body) }
                     )
@@ -121,6 +123,7 @@ struct TodayView: View {
     // MARK: - Derived values
 
     private var today: String { IntakeGrouping.formatLocalDate() }
+    private var bodyThrough: String { bodyChartModel.displayedThrough ?? today }
 
     private var dateHeading: String {
         AppClock.now().formatted(.dateTime.weekday(.wide).day().month(.wide))
@@ -179,12 +182,12 @@ struct TodayView: View {
         isLoadingPipeline = true
         defer { isLoadingPipeline = false }
 
-        let bodyRange = ChartHistoryRange.recentDays(14)
+        let bodyRange = ChartHistoryRange.recentDays(BodyTrendSummary.todayWindowDays)
         async let training: Void = trainingModel.load()
         async let overview: Void = overviewModel.load()
         async let bodyChart: Void = bodyChartModel.load(
             range: bodyRange,
-            cacheCandidates: ChartHistoryRange.recentCacheCandidates(14)
+            cacheCandidates: ChartHistoryRange.recentCacheCandidates(BodyTrendSummary.todayWindowDays)
         )
         async let bodySync: Bool = bodySyncModel.syncHealthMeasurementsOnly()
         await training

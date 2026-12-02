@@ -57,6 +57,8 @@ final class DailyEnergyOutAverageTests: XCTestCase {
         ]
         let average = DailyEnergyOutAverage(entries: entries, today: "2026-11-12")
         XCTAssertEqual(average?.dayCount, 2)
+        XCTAssertEqual(average?.firstDate, "2026-11-10")
+        XCTAssertEqual(average?.lastDate, "2026-11-11")
         XCTAssertEqual(average?.kcalPerDay ?? 0, 2_200, accuracy: 0.001)
         XCTAssertNil(DailyEnergyOutAverage(entries: [entries[0]], today: "2026-11-12"))
         XCTAssertTrue(HealthImportMarker.isImported("Imported from Apple Health "))

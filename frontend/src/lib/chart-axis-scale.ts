@@ -121,6 +121,17 @@ export function roundedAxisScale(
   return { min: bottom, step, format };
 }
 
+/** A signed scale whose middle tick is exactly zero, independent of the other axis. */
+export function zeroCenteredAxisScale(values: readonly number[]): ChartAxisScale | null {
+  const finite = values.filter(Number.isFinite);
+  if (finite.length === 0) {
+    return null;
+  }
+  const limit = finite.reduce((max, value) => Math.max(max, Math.abs(value)), 0.1);
+  const step = niceStep(limit);
+  return axisScale(-step, step);
+}
+
 function spread(values: readonly number[], start: number) {
   return { below: start - Math.min(...values), above: Math.max(...values) - start };
 }
@@ -135,11 +146,13 @@ function spread(values: readonly number[], start: number) {
 export function startAlignedAxisScales(
   first: readonly number[],
   second: readonly number[],
+  anchors?: readonly [number, number],
+  minimumStep = 0,
 ): [ChartAxisScale, ChartAxisScale] | null {
   const firstValues = first.filter((value) => Number.isFinite(value));
   const secondValues = second.filter((value) => Number.isFinite(value));
-  const firstStart = firstValues[0];
-  const secondStart = secondValues[0];
+  const firstStart = anchors?.[0] ?? firstValues[0];
+  const secondStart = anchors?.[1] ?? secondValues[0];
   if (firstStart === undefined || secondStart === undefined) {
     return null;
   }
@@ -158,9 +171,17 @@ export function startAlignedAxisScales(
     if (range <= 0) {
       range = Math.max(Math.abs(start) * 0.1, 1);
     }
+    range = Math.max(range, 2 * minimumStep);
     return { ...axisScale(start - fraction * range, range / 2), fixedDecimals: true };
   };
   return [scale(firstStart, firstSpread), scale(secondStart, secondSpread)];
+}
+
+/** Exactly label the 2.5 family of rounded steps, e.g. 0.25 or 0.025. */
+function roundedStepDecimals(step: number): number {
+  const exponent = Math.floor(Math.log10(step));
+  const mantissa = step / 10 ** exponent;
+  return Math.abs(mantissa - 2.5) < 1e-9 ? 1 - exponent : 0;
 }
 
 const labelFormats = new Map<string, Intl.NumberFormat>();
@@ -222,7 +243,11 @@ export function axisLabel(
     }
     // Compact steps smaller than 0.1k use full values. For very close
     // readings, keep enough decimal places to distinguish adjacent ticks.
-    const precision = Math.min(20, Math.max(decimals, Math.ceil(-Math.log10(scale.step))));
+    const roundedDecimals = scale.fixedDecimals ? 0 : roundedStepDecimals(scale.step);
+    const precision = Math.min(
+      20,
+      Math.max(decimals, roundedDecimals, Math.ceil(-Math.log10(scale.step))),
+    );
     digits = labelFormat(locale, precision, true, scale.fixedDecimals).format(Math.abs(snapped));
   }
   if (snapped < 0 && digits !== "0") {

@@ -2,22 +2,13 @@ import { useMemo } from "react";
 import { TrendChart } from "@/components/charts/trend-chart";
 import {
   OverviewCard,
-  OverviewDateRange,
   OverviewHeadline,
   OverviewMessage,
   OverviewQueryState,
 } from "@/components/progress/overview-card";
 import { useStrengthProgress } from "@/components/progress/progress-queries";
-import { formatChartDate, formatWeekOf, metricFormat } from "@/lib/metric-format";
-import { buildWeeklyStrength, type WeeklyVolume, weeklyVolumeLabel } from "@/lib/strength-progress";
-
-/** "This week so far 20.5k, dashed" (the chart's dashed last segment). */
-export function thisWeekCaption(week: WeeklyVolume | null): string {
-  if (!week || week.volume <= 0) {
-    return "No sets this week yet";
-  }
-  return `This week so far ${metricFormat.weeklyVolume(week.volume)}, dashed`;
-}
+import { formatChartDate, metricFormat } from "@/lib/metric-format";
+import { buildWeeklyStrength, weeklyVolumeLabel } from "@/lib/strength-progress";
 
 /**
  * Overview › Strength: the best week and this week's volume so far over the
@@ -42,15 +33,14 @@ export function OverviewStrengthCard() {
           <OverviewHeadline
             value={metricFormat.weeklyVolume(best.volume)}
             unit={`kg · best week, ${formatChartDate(best.weekStart)}`}
-            caption={thisWeekCaption(weekly.thisWeek)}
+            caption={weekly.thisWeek?.volume ? null : "No sets this week yet"}
           />
           <TrendChart
             title="Weekly strength volume"
             period="week"
             height={120}
-            yAxis="baseline"
-            xTicks="none"
-            legend={false}
+            axes={{ left: { unit: "kg" } }}
+            xTicks="first-last"
             series={[
               {
                 id: "volume",
@@ -60,10 +50,6 @@ export function OverviewStrengthCard() {
                 format: weeklyVolumeLabel,
               },
             ]}
-          />
-          <OverviewDateRange
-            start={formatWeekOf(first.weekStart)}
-            end={weekly.thisWeek ? "This week" : null}
           />
         </>
       ) : null}

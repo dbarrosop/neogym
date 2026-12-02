@@ -4,7 +4,7 @@ import SwiftUI
 /// Progress › Overview, the Progress tab's first section: one card per
 /// section with "See all". Muscles and Strength read the area root's view
 /// models (so their sections open already loaded); Body and Energy read the
-/// cached measurement list and the last 30 days of calories.
+/// cached measurement list and a shared calorie read for both energy charts.
 struct ProgressOverviewView: View {
     @ObservedObject var muscleModel: MuscleSetProgressViewModel
     @ObservedObject var strengthModel: StrengthProgressViewModel
@@ -18,6 +18,7 @@ struct ProgressOverviewView: View {
 
     @StateObject private var bodyModel: BodyMeasurementsListViewModel
     @StateObject private var calorieModel: NutritionCalorieHistoryViewModel
+    @State private var now = AppClock.now()
     @Environment(\.scenePhase) private var scenePhase
 
     init(
@@ -44,12 +45,18 @@ struct ProgressOverviewView: View {
 
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: NeoGymTheme.spacingSM) {
+            // Five cards only. Keep their accessibility elements available when a tall
+            // card's heading has scrolled behind the navigation bar.
+            VStack(alignment: .leading, spacing: NeoGymTheme.spacingSM) {
                 AreaSectionHeader()
                 musclesCard
                 strengthCard
                 bodyCard
                 energyCard
+                ProgressWeightNetCard(
+                    bodyModel: bodyModel, calorieModel: calorieModel,
+                    today: DateOnly.formatLocalISO(now), dayCount: Self.windowDays
+                )
             }
             .frame(maxWidth: NeoGymTheme.contentMaxWidth)
             .padding(.horizontal, NeoGymTheme.screenHorizontalPadding)
@@ -61,7 +68,11 @@ struct ProgressOverviewView: View {
         .task(id: reloadToken) { await loadBodyAndCalories(useCache: true) }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
+            now = AppClock.now()
             Task { await loadBodyAndCalories(useCache: false) }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
+            now = AppClock.now()
         }
         .refreshable {
             async let muscles: Void = muscleModel.load()
@@ -73,11 +84,19 @@ struct ProgressOverviewView: View {
 
     private func loadBodyAndCalories(useCache: Bool) async {
         async let body: Void = bodyModel.load()
-        async let calories: Void = calorieModel.load(
-            range: ChartHistoryRange.recentDays(Self.windowDays),
-            cacheCandidates: useCache ? ChartHistoryRange.recentCacheCandidates(Self.windowDays) : []
-        )
+        async let calories: Void = loadCalories(useCache: useCache)
         _ = await (body, calories)
+    }
+
+    private func loadCalories(useCache: Bool) async {
+        let requestedAt = AppClock.now()
+        // Include today plus 30 completed dates for the comparison's seven-day averages.
+        let historyDays = Self.windowDays + 1
+        await calorieModel.load(
+            range: ChartHistoryRange.recentDays(historyDays, now: requestedAt),
+            cacheCandidates: useCache ? ChartHistoryRange.recentCacheCandidates(historyDays, now: requestedAt) : [],
+            today: DateOnly.formatLocalISO(requestedAt)
+        )
     }
 
     // MARK: - Muscles
@@ -157,10 +176,11 @@ struct ProgressOverviewView: View {
                             unit: "kg · best week, \(best.weekStart.formatted(.dateTime.day().month(.abbreviated)))"
                         )
                     }
-                    Text(thisWeekCaption(overview.thisWeek))
-                        .font(.footnote.weight(.semibold))
-                        .monospacedDigit()
-                        .foregroundStyle(NeoGymTheme.textSecondary)
+                    if (overview.thisWeek?.volume ?? 0) <= 0 {
+                        Text("No sets this week yet")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(NeoGymTheme.textSecondary)
+                    }
                 }
                 .accessibilityElement(children: .combine)
                 TimeSeriesChartView(
@@ -173,20 +193,14 @@ struct ProgressOverviewView: View {
                                 id: week.weekStart.ISO8601Format(), date: week.weekStart, value: week.volume, isPartial: true
                             )
                         },
-                        valueFormatter: { "\(MetricFormat.compact($0)) kg" },
+                        axisUnit: "kg", valueFormatter: { "\(MetricFormat.compact($0)) kg" },
                         periodUnit: .week
                     )],
-                    showsAxes: false,
-                    showsLegend: false,
+                    plotHeight: 112,
+                    allowsSeriesToggling: false,
+                    showsMiddleDate: false,
                     accessibilityLabel: "Weekly strength volume"
                 )
-                .frame(height: 80)
-                if let first = overview.fullWeeks.first ?? overview.thisWeek {
-                    OverviewDateRange(
-                        start: "Week of \(first.weekStart.formatted(.dateTime.day().month(.abbreviated)))",
-                        end: overview.thisWeek == nil ? nil : "This week"
-                    )
-                }
             } else {
                 OverviewPlaceholder(
                     state: strengthModel.rows == nil ? placeholderState(strengthModel.state) : .empty,
@@ -196,19 +210,14 @@ struct ProgressOverviewView: View {
         }
     }
 
-    private func thisWeekCaption(_ week: StrengthWeeklyVolume?) -> String {
-        guard let week, week.volume > 0 else { return "No sets this week yet" }
-        return "This week so far \(MetricFormat.compact(week.volume)), dashed"
-    }
-
     // MARK: - Body
 
     /// Body and Energy cover the same 30 days as their sections' charts.
     private static let windowDays = 30
 
-    /// The 7-day averages above one chart that pairs them: weight on the left
+    /// One chart pairing the averages: weight on the left
     /// axis, body fat on the right, both starting at the same height (a
-    /// summary card may pair units; the Body tab keeps one per chart).
+    /// summary keeps its first-value alignment, unlike Body detail).
     private var bodyCard: some View {
         OverviewCard(title: "Body") { onSeeAll(.body) } content: {
             if bodyModel.state.value == nil {
@@ -222,111 +231,76 @@ struct ProgressOverviewView: View {
                 if weight.isEmpty && fat.isEmpty {
                     OverviewPlaceholder(state: .empty, emptyMessage: "No measurements in the last 30 days.")
                 } else {
-                    AdaptiveRow(spacing: NeoGymTheme.spacingMD, alignment: .top) {
-                        if !weight.isEmpty {
-                            bodyColumn("Weight", summary.weight, unit: "kg", color: NeoGymTheme.chart1)
-                        }
-                        if !fat.isEmpty {
-                            bodyColumn("Body fat", summary.bodyFat, unit: "%", color: NeoGymTheme.chart2)
-                        }
-                    }
                     TimeSeriesChartView(
                         series: [
                             TimeSeriesChartSeries(
                                 id: "overview-weight-average", name: "Weight · 7-day avg", color: NeoGymTheme.chart1,
                                 points: BodyMetricTrendCard.points(weight),
-                                valueFormatter: { "\(MetricFormat.decimal($0)) kg" },
-                                isRollingAverage: true
+                                axisUnit: "kg", valueFormatter: { "\(MetricFormat.decimal($0)) kg" },
+                                isRollingAverage: true, inspectionNote: weeklyBodyContext(summary.weight, unit: "kg")
                             ),
                             TimeSeriesChartSeries(
                                 id: "overview-body-fat-average", name: "Body fat · 7-day avg", color: NeoGymTheme.chart2,
-                                axis: .right, points: BodyMetricTrendCard.points(fat),
-                                valueFormatter: { "\(MetricFormat.decimal($0)) %" },
-                                isRollingAverage: true
+                                axis: weight.isEmpty ? .left : .right, points: BodyMetricTrendCard.points(fat),
+                                axisUnit: "%", valueFormatter: { "\(MetricFormat.decimal($0)) %" },
+                                isRollingAverage: true, inspectionNote: weeklyBodyContext(summary.bodyFat, unit: "pp")
                             )
                         ],
-                        showsLegend: false,
+                        plotHeight: 130,
+                        allowsSeriesToggling: false,
                         showsMiddleDate: false,
                         accessibilityLabel: "Weight and body fat 7-day averages"
                     )
-                    .frame(height: 130)
                 }
             }
         }
     }
 
-    private func bodyColumn(_ title: String, _ metric: BodyMetricTrend, unit: String, color: Color) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: 6) {
-                LegendSwatch(color: color).accessibilityHidden(true)
-                Text("\(title) · 7-day avg")
-                    .font(.footnote)
-                    .foregroundStyle(NeoGymTheme.textSecondary)
-            }
-            MetricValueText(
-                value: metric.weekAverage.map { MetricFormat.decimal($0) } ?? "—",
-                unit: unit,
-                size: .title2.weight(.bold)
-            )
-            Text(metric.weekChange.map { "\(MetricFormat.signedDecimal($0)) vs prior 7 days" } ?? "No prior week to compare")
-                .font(.footnote.weight(.semibold))
-                .monospacedDigit()
-                .foregroundStyle(NeoGymTheme.textSecondary)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
+    private func weeklyBodyContext(_ metric: BodyMetricTrend, unit: String) -> String? {
+        metric.weekChange.map { "Latest week: \(MetricFormat.signedDecimal($0)) \(unit) vs prior 7 days" }
     }
 
     // MARK: - Energy
 
     private var energyCard: some View {
         OverviewCard(title: "Energy") { onSeeAll(.energy) } content: {
-            if let history = calorieModel.history {
-                let today = IntakeGrouping.formatLocalDate()
-                let firstDay = IntakeGrouping.addLocalDateDays(today, days: -(Self.windowDays - 1))
-                let trend = CalorieTrend(history: history, today: today)
-                let net = trend.net.filter { $0.day >= firstDay }
-                let average = trend.netAverage.filter { $0.day >= firstDay }
-                if let latest = trend.latestNetAverage, !net.isEmpty {
+            if let trend = calorieModel.trend(today: DateOnly.formatLocalISO(now), visibleDays: Self.windowDays) {
+                if let latest = trend.latestNetWindow {
                     VStack(alignment: .leading, spacing: 2) {
-                        MetricValueText(value: MetricFormat.signedWhole(latest), unit: "kcal net · 7-day avg")
-                        if let consumed = trend.latestConsumedAverage, let burned = trend.latestBurnedAverage {
-                            Text("Consumed \(MetricFormat.whole(consumed)) · burned \(MetricFormat.whole(burned)) per day")
-                                .font(.footnote.weight(.semibold))
-                                .monospacedDigit()
-                                .foregroundStyle(NeoGymTheme.textSecondary)
-                        }
+                        Text("Net calories").font(.footnote.weight(.semibold))
+                        Text("Consumed \(MetricFormat.whole(latest.consumed)) · burned \(MetricFormat.whole(latest.wholeKcalBurned)) per day")
+                            .font(.footnote)
+                            .monospacedDigit()
+                            .foregroundStyle(NeoGymTheme.textSecondary)
+                        LoggedNetCoverage(window: latest)
                     }
                     .accessibilityElement(children: .combine)
                     TimeSeriesChartView(
                         series: [
                             TimeSeriesChartSeries(
                                 id: "overview-net-daily", name: "Daily", color: NeoGymTheme.chart2, style: .readings,
-                                points: net.map(CalorieHistorySection.point), valueFormatter: CalorieHistorySection.signedKcalText
+                                points: trend.net.map(CalorieHistorySection.point), axisUnit: "kcal", valueFormatter: CalorieHistorySection.signedKcalText
                             ),
                             TimeSeriesChartSeries(
                                 id: "overview-net-average", name: "7-day avg", color: NeoGymTheme.chart2,
-                                points: average.map(CalorieHistorySection.point),
-                                valueFormatter: CalorieHistorySection.signedKcalText,
+                                points: trend.netAverage.map(CalorieHistorySection.point),
+                                axisUnit: "kcal", valueFormatter: CalorieHistorySection.signedKcalText,
                                 isRollingAverage: true
                             )
                         ],
-                        showsAxes: false,
-                        showsLegend: false,
+                        plotHeight: 112,
+                        allowsSeriesToggling: false,
+                        showsMiddleDate: false,
                         accessibilityLabel: "Net calories, daily and 7-day average"
                     )
-                    .frame(height: 80)
-                    if let first = net.first, let last = net.last {
-                        OverviewDateRange(
-                            start: TodayBodyCard.dayLabel(first.day),
-                            end: last.day == first.day ? nil : TodayBodyCard.dayLabel(last.day)
-                        )
-                    }
                 } else {
                     OverviewPlaceholder(
                         state: .empty,
                         emptyMessage: "No full days with food logged and energy recorded in the last 30 days."
                     )
+                }
+                if let through = calorieModel.cachedThrough {
+                    SavedCaloriesThrough(through: through)
                 }
             } else {
                 OverviewPlaceholder(state: placeholderState(calorieModel.state), emptyMessage: "")
@@ -340,10 +314,10 @@ struct ProgressOverviewView: View {
     }
 }
 
-/// A Progress › Overview card: the section title with "See all", then content.
-private struct OverviewCard<Content: View>: View {
+/// A Progress › Overview card: a title, an optional section link, then content.
+struct OverviewCard<Content: View>: View {
     let title: String
-    let onSeeAll: () -> Void
+    var onSeeAll: (() -> Void)?
     @ViewBuilder let content: Content
 
     var body: some View {
@@ -354,44 +328,28 @@ private struct OverviewCard<Content: View>: View {
                     .foregroundStyle(NeoGymTheme.text)
                     .accessibilityAddTraits(.isHeader)
                 Spacer()
-                Button(action: onSeeAll) {
-                    HStack(spacing: 2) {
-                        Text("See all")
-                        Image(systemName: "chevron.right")
-                            .font(.footnote.weight(.semibold))
+                if let onSeeAll {
+                    Button(action: onSeeAll) {
+                        HStack(spacing: 2) {
+                            Text("See all")
+                            Image(systemName: "chevron.right")
+                                .font(.footnote.weight(.semibold))
+                        }
+                        .frame(minHeight: NeoGymTheme.minimumTapTarget)
+                        .contentShape(Rectangle())
                     }
-                    .frame(minHeight: NeoGymTheme.minimumTapTarget)
-                    .contentShape(Rectangle())
+                    .buttonStyle(.plain)
+                    .foregroundStyle(NeoGymTheme.accentText)
+                    .accessibilityLabel("See all \(title.lowercased())")
                 }
-                .buttonStyle(.plain)
-                .foregroundStyle(NeoGymTheme.accentText)
-                .accessibilityLabel("See all \(title.lowercased())")
             }
             content
         }
         .padding(.horizontal, NeoGymTheme.spacingMD)
-        .padding(.top, NeoGymTheme.spacingXXS)
+        .padding(.top, onSeeAll == nil ? NeoGymTheme.spacingMD : NeoGymTheme.spacingXXS)
         .padding(.bottom, NeoGymTheme.spacingMD)
         .frame(maxWidth: .infinity, alignment: .leading)
         .cardSurface()
-    }
-}
-
-/// First and last labels under a sparkline.
-private struct OverviewDateRange: View {
-    let start: String
-    let end: String?
-
-    var body: some View {
-        HStack {
-            Text(start)
-            Spacer()
-            if let end { Text(end) }
-        }
-        .font(.caption2)
-        .monospacedDigit()
-        .foregroundStyle(NeoGymTheme.textTertiary)
-        .accessibilityHidden(true)
     }
 }
 

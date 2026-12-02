@@ -153,6 +153,8 @@ export const metricFormat = {
   weightAverage: (value: number) => formatKg(value, { decimals: 1, minDecimals: 1 }),
   /** Body fat, reading or average: "12.6 %". */
   bodyFat: (value: number) => formatPercent(value),
+  weightChange: (value: number) => `${formatSignedDelta(value)} kg`,
+  bodyFatChange: (value: number) => `${formatSignedDelta(value)} pp`,
   /** Energy or intake: "2,370 kcal". */
   kcal: (value: number) => formatKcal(value),
   /** Net calories (consumed − burned): "−371 kcal". */

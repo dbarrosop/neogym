@@ -606,11 +606,11 @@ function StrengthProgressChart({
       period="session"
       xScale="index"
       height={220}
+      axes={{ left: { unit: "kg" }, right: { unit: "kg" } }}
       series={[
         {
           id: "volume",
           name: "Volume",
-          legendLabel: "Volume (kg)",
           color: "chart-1",
           points: points.map((point) => ({
             date: point.date,
@@ -622,7 +622,6 @@ function StrengthProgressChart({
         {
           id: "e1rm",
           name: "Est. 1RM",
-          legendLabel: "Est. 1RM (kg)",
           color: "chart-2",
           axis: "right",
           points: points.map((point) => ({
@@ -708,11 +707,10 @@ function CardioProgressChart({
       period="session"
       xScale="index"
       height={200}
-      legend={false}
       axes={{
         left: {
           ...(primary.format === "duration_seconds" ? { format: "duration" as const } : {}),
-          ...(primary.unit ? { unit: primary.unit } : {}),
+          ...(primary.unit && primary.format !== "duration_seconds" ? { unit: primary.unit } : {}),
         },
       }}
       series={[

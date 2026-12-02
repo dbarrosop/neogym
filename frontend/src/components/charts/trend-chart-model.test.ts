@@ -3,6 +3,12 @@ import { metricFormat } from "@/lib/metric-format";
 import { dayNumber } from "@/lib/rolling-average";
 import { buildTrendChartModel, type TrendChartSeries } from "./trend-chart-model";
 
+function assertDomain(domain: [number, number] | undefined): asserts domain is [number, number] {
+  if (!domain) {
+    throw new Error("Expected plotted axis");
+  }
+}
+
 const locale = "en-GB";
 const weeks = ["2026-09-21", "2026-09-28", "2026-10-05", "2026-10-12", "2026-10-19", "2026-10-26"];
 const weekly: TrendChartSeries = {
@@ -136,6 +142,95 @@ describe("trend chart model", () => {
     });
     expect(energy.axes.left?.labels).toEqual(["0", "1,000", "2,000"]);
     expect(energy.xTicks.map((tick) => tick.label)).toEqual(["11 Nov"]);
+  });
+
+  test("Body aligns averages on the earliest shared plotted day, not raw or warm-up readings", () => {
+    const warmup = "2026-10-31";
+    const early = "2026-11-01";
+    const shared = "2026-11-03";
+    const late = "2026-11-05";
+    const average = (
+      side: "left" | "right",
+      points: TrendChartSeries["points"],
+    ): TrendChartSeries => ({
+      id: side,
+      name: side,
+      color: side === "left" ? "chart-1" : "chart-2",
+      style: "average",
+      axis: side,
+      points,
+      format: side === "left" ? metricFormat.weightAverage : metricFormat.bodyFat,
+    });
+    const options = {
+      title: "Body trend",
+      domain: { start: early, end: late },
+      sharedAverageAlignment: { minimumStep: 0.1 },
+      axes: { left: { unit: "kg" }, right: { unit: "%" } },
+      locale,
+    };
+    const weight = average("left", [
+      { date: warmup, value: 66 },
+      { date: early, value: 70 },
+      { date: shared, value: 71 },
+      { date: late, value: 71.001 },
+    ]);
+    const fat = average("right", [
+      { date: warmup, value: 22 },
+      { date: shared, value: 24 },
+      { date: late, value: 24 },
+    ]);
+    const raw: TrendChartSeries = {
+      ...weight,
+      id: "raw",
+      style: "daily",
+      points: [{ date: shared, value: 72 }],
+    };
+    const model = buildTrendChartModel({ ...options, series: [raw, weight, fat] });
+    const height = (value: number, domain: [number, number] | undefined) => {
+      assertDomain(domain);
+      return (value - domain[0]) / (domain[1] - domain[0]);
+    };
+    expect(model.startAligned).toBe(true);
+    expect(model.label).toContain("The averages align on 3 Nov.");
+    expect(height(71, model.axes.left?.domain)).toBeCloseTo(
+      height(24, model.axes.right?.domain),
+      10,
+    );
+    expect(height(70, model.axes.left?.domain)).not.toBeCloseTo(
+      height(24, model.axes.right?.domain),
+      2,
+    );
+    expect(height(72, model.axes.left?.domain)).toBeLessThanOrEqual(1);
+    expect(model.rows.map((row) => row.x)).toEqual([
+      dayNumber(early),
+      dayNumber(shared),
+      dayNumber(late),
+    ]);
+    expect(model.axes.left?.labels.at(-1)).toEndWith(" kg");
+    expect(model.axes.right?.labels.at(-1)).toEndWith(" %");
+
+    const coincident = buildTrendChartModel({
+      ...options,
+      series: [
+        average("left", [
+          { date: shared, value: 70 },
+          { date: late, value: 70.001 },
+        ]),
+        fat,
+      ],
+    });
+    expect(coincident.startAligned).toBe(true);
+    expect(coincident.axes.left?.scale.step).toBeGreaterThanOrEqual(0.1);
+    expect(new Set(coincident.axes.left?.labels).size).toBe(3);
+    const disjoint = buildTrendChartModel({
+      ...options,
+      series: [average("left", [{ date: early, value: 70 }]), fat],
+    });
+    expect(disjoint.startAligned).toBe(false);
+    expect(disjoint.label).toContain("No shared observation date.");
+    const single = buildTrendChartModel({ ...options, series: [weight] });
+    expect(single.axes.right).toBeNull();
+    expect(single.startAligned).toBe(false);
   });
 
   test("index scale spaces sessions evenly; empty input is empty", () => {

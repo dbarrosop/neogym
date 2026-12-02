@@ -43,25 +43,27 @@ struct TimeSeriesTrendChartView: View {
     let panels: [TimeSeriesChartPanel]
     var maxRenderedPoints = 64
     var maxPointMarkers = 31
-    /// Each panel's chart plus its legend.
-    var chartHeight: CGFloat = 240
+    /// Height of the plot and inline dates; inspection and legend grow below.
+    var plotHeight: CGFloat
+    var showsSessionTime: Bool
+    /// False if the parent supplies already-clipped points from the last successfully loaded range.
+    var filtersToSelectedRange: Bool
     var onVisibleRangeChange: ((Date, Date) -> Void)?
 
-    @State private var period: TimeSeriesChartPeriod
-    @State private var customStart: Date
-    @State private var customEnd: Date
+    @State private var selection: TimeSeriesPeriodSelection
 
     init(
         series: [TimeSeriesChartSeries],
         maxRenderedPoints: Int = 64,
         maxPointMarkers: Int = 31,
-        chartHeight: CGFloat = 240,
+        plotHeight: CGFloat = 194,
         emptyMessage: String = "No data in this range.",
         accessibilityLabel: String = "Time series chart",
         accessibilityValue: String? = nil,
         initialPeriod: TimeSeriesChartPeriod = .last90Days,
         now: Date = AppClock.now(),
         calendar: Calendar = AppClock.calendar,
+        showsSessionTime: Bool = false,
         onVisibleRangeChange: ((Date, Date) -> Void)? = nil
     ) {
         self.init(
@@ -74,10 +76,11 @@ struct TimeSeriesTrendChartView: View {
             )],
             maxRenderedPoints: maxRenderedPoints,
             maxPointMarkers: maxPointMarkers,
-            chartHeight: chartHeight,
+            plotHeight: plotHeight,
             initialPeriod: initialPeriod,
             now: now,
             calendar: calendar,
+            showsSessionTime: showsSessionTime,
             onVisibleRangeChange: onVisibleRangeChange
         )
     }
@@ -86,34 +89,35 @@ struct TimeSeriesTrendChartView: View {
         panels: [TimeSeriesChartPanel],
         maxRenderedPoints: Int = 64,
         maxPointMarkers: Int = 31,
-        chartHeight: CGFloat = 240,
+        plotHeight: CGFloat = 194,
         initialPeriod: TimeSeriesChartPeriod = .last90Days,
         now: Date = AppClock.now(),
         calendar: Calendar = AppClock.calendar,
+        filtersToSelectedRange: Bool = true,
+        showsSessionTime: Bool = false,
         onVisibleRangeChange: ((Date, Date) -> Void)? = nil
     ) {
         self.panels = panels
         self.maxRenderedPoints = maxRenderedPoints
         self.maxPointMarkers = maxPointMarkers
-        self.chartHeight = chartHeight
+        self.plotHeight = plotHeight
+        self.showsSessionTime = showsSessionTime
+        self.filtersToSelectedRange = filtersToSelectedRange
         self.onVisibleRangeChange = onVisibleRangeChange
-        _period = State(initialValue: initialPeriod)
-        _customStart = State(initialValue: calendar.date(byAdding: .day, value: -30, to: now) ?? now)
-        _customEnd = State(initialValue: now)
+        _selection = State(initialValue: TimeSeriesPeriodSelection(period: initialPeriod, now: now, calendar: calendar))
     }
 
+    private var dateRange: Range<Date> { selection.range() }
+
     private func filtered(_ series: [TimeSeriesChartSeries]) -> [TimeSeriesChartSeries] {
-        guard let dateRange else { return series }
-        return series.map { singleSeries in
-            singleSeries.filtered { point in
-                point.date >= dateRange.start && point.date < dateRange.endExclusive
-            }
-        }
+        guard filtersToSelectedRange else { return series }
+        let range = dateRange
+        return series.map { $0.filtered { range.contains($0.date) } }
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            periodControls
+            TimeSeriesPeriodPicker(selection: $selection)
             ForEach(panels) { panel in
                 VStack(alignment: .leading, spacing: NeoGymTheme.spacingXS) {
                     if let title = panel.title {
@@ -127,30 +131,32 @@ struct TimeSeriesTrendChartView: View {
                         series: filtered(panel.series),
                         maxRenderedPoints: maxRenderedPoints,
                         maxPointMarkers: maxPointMarkers,
-                        showsAxes: true,
-                        showsLegend: true,
+                        plotHeight: plotHeight,
+                        showsSessionTime: showsSessionTime,
                         emptyMessage: panel.emptyMessage,
                         accessibilityLabel: panel.accessibilityLabel,
                         accessibilityValue: panel.accessibilityValue
                     )
-                    .frame(height: chartHeight)
                 }
             }
         }
         .onAppear(perform: notifyVisibleRangeChange)
-        .onChange(of: period) { _, _ in notifyVisibleRangeChange() }
-        .onChange(of: customStart) { _, _ in notifyVisibleRangeChange() }
-        .onChange(of: customEnd) { _, _ in notifyVisibleRangeChange() }
-        // Refresh preset ranges if the view remains mounted across a local midnight.
+        .onChange(of: selection.period) { _, _ in notifyVisibleRangeChange() }
+        .onChange(of: selection.customStart) { _, _ in notifyVisibleRangeChange() }
+        .onChange(of: selection.customEnd) { _, _ in notifyVisibleRangeChange() }
         .onChange(of: AppClock.calendar.startOfDay(for: AppClock.now())) { _, _ in notifyVisibleRangeChange() }
     }
 
     private func notifyVisibleRangeChange() {
-        guard let dateRange else { return }
-        onVisibleRangeChange?(dateRange.start, dateRange.endExclusive)
+        let range = dateRange
+        onVisibleRangeChange?(range.lowerBound, range.upperBound)
     }
+}
 
-    private var periodControls: some View {
+struct TimeSeriesPeriodPicker: View {
+    @Binding var selection: TimeSeriesPeriodSelection
+
+    var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text("Period")
@@ -158,7 +164,7 @@ struct TimeSeriesTrendChartView: View {
                     .textCase(.uppercase)
                     .foregroundColor(NeoGymTheme.textSecondary)
                 Spacer()
-                Picker("Period", selection: $period) {
+                Picker("Period", selection: $selection.period) {
                     ForEach(TimeSeriesChartPeriod.allCases) { option in
                         Text(option.label).tag(option)
                     }
@@ -166,29 +172,39 @@ struct TimeSeriesTrendChartView: View {
                 .pickerStyle(.menu)
             }
 
-            if period == .custom {
-                HStack(spacing: 12) {
-                    DatePicker("From", selection: $customStart, displayedComponents: .date)
-                    DatePicker("To", selection: $customEnd, displayedComponents: .date)
+            if selection.period == .custom {
+                AdaptiveRow {
+                    DatePicker("From", selection: $selection.customStart, displayedComponents: .date)
+                    DatePicker("To", selection: $selection.customEnd, displayedComponents: .date)
                 }
                 .datePickerStyle(.compact)
                 .font(.caption)
             }
         }
     }
+}
 
-    private var dateRange: (start: Date, endExclusive: Date)? {
-        let calendar = AppClock.calendar
-        if period == .last8Weeks, let currentWeek = calendar.dateInterval(of: .weekOfYear, for: AppClock.now()) {
+struct TimeSeriesPeriodSelection {
+    var period: TimeSeriesChartPeriod
+    var customStart: Date
+    var customEnd: Date
+
+    init(period: TimeSeriesChartPeriod, now: Date = AppClock.now(), calendar: Calendar = AppClock.calendar) {
+        self.period = period
+        customStart = calendar.date(byAdding: .day, value: -30, to: now) ?? now
+        customEnd = now
+    }
+
+    func range(now: Date = AppClock.now(), calendar: Calendar = AppClock.calendar) -> Range<Date> {
+        if period == .last8Weeks, let currentWeek = calendar.dateInterval(of: .weekOfYear, for: now) {
             let start = calendar.date(byAdding: .weekOfYear, value: -7, to: currentWeek.start) ?? currentWeek.start
-            let endExclusive = calendar.date(byAdding: .weekOfYear, value: 1, to: currentWeek.start) ?? AppClock.now()
-            return (start, endExclusive)
+            return start..<currentWeek.end
         }
         if let days = period.days {
-            let end = calendar.startOfDay(for: AppClock.now())
-            let endExclusive = calendar.dateInterval(of: .day, for: end)?.end ?? AppClock.now()
+            let end = calendar.startOfDay(for: now)
+            let endExclusive = calendar.dateInterval(of: .day, for: end)?.end ?? now
             let start = calendar.date(byAdding: .day, value: -days + 1, to: end) ?? end
-            return (start, endExclusive)
+            return start..<endExclusive
         }
 
         let startDay = calendar.startOfDay(for: customStart)
@@ -196,7 +212,7 @@ struct TimeSeriesTrendChartView: View {
         let start = min(startDay, endDay)
         let inclusiveEnd = max(startDay, endDay)
         let endExclusive = calendar.dateInterval(of: .day, for: inclusiveEnd)?.end ?? inclusiveEnd
-        return (start, endExclusive)
+        return start..<endExclusive
     }
 }
 

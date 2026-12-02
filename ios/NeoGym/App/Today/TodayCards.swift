@@ -45,8 +45,9 @@ struct TodayTrainingCard: View {
                     emptyDay(summary)
                 } else {
                     ForEach(summary.sessions) { session in
-                        sessionBlock(session, recentCount: summary.recentCount)
+                        sessionBlock(session)
                     }
+                    StatTile(label: "Last 7 days", value: sessionsCount(summary.recentCount))
                 }
             } else if let message = state.errorMessage {
                 AppErrorStateView(title: "Couldn't load training", message: message, retry: retry)
@@ -56,7 +57,7 @@ struct TodayTrainingCard: View {
         }
     }
 
-    private func sessionBlock(_ session: TodaySessionSummary, recentCount: Int) -> some View {
+    private func sessionBlock(_ session: TodaySessionSummary) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             Button {
                 openSession(session.id)
@@ -91,7 +92,6 @@ struct TodayTrainingCard: View {
             AdaptiveRow {
                 StatTile(label: "Volume", value: "\(MetricFormat.whole(session.totals.volume)) kg")
                 StatTile(label: "Sets", value: "\(session.totals.sets)")
-                StatTile(label: "Last 7 days", value: sessionsCount(recentCount))
             }
         }
     }
@@ -348,10 +348,10 @@ struct TodayBalanceCard: View {
         }
     }
 
-    /// "Today so far · 13:40": the time today's energy was last recorded.
+    /// Attribute the timestamp to energy, not the food log.
     private func soFarCaption(_ summary: TodayBalanceSummary) -> String {
         guard let updated = summary.energyUpdatedAt else { return "Today so far" }
-        return "Today so far · \(updated.formatted(date: .omitted, time: .shortened))"
+        return "Today so far · Energy updated \(updated.formatted(date: .omitted, time: .shortened))"
     }
 
     private func estimate(_ label: String, _ value: String) -> some View {
@@ -416,113 +416,61 @@ struct TodayBodyCard: View {
     @ViewBuilder
     private func content(_ summary: BodyTrendSummary) -> some View {
         if summary.isEmpty {
-            CardMessage(text: "No measurements in the last three weeks.")
+            CardMessage(text: "No measurements in the last 14 days.")
         } else {
-            TodayBodyChart(weight: summary.weight.readings, bodyFat: summary.bodyFat.readings)
-            Divider().overlay(NeoGymTheme.separator)
-            // Weight and body fat render independently: a body-fat-only
-            // reading still shows. Both stay neutral: NeoGym has no weight goal.
-            AdaptiveRow(spacing: NeoGymTheme.spacingMD, alignment: .top) {
-                if summary.weight.latest != nil {
-                    metricColumn("Weight", summary.weight, unit: "kg", digits: 2, color: NeoGymTheme.chart1)
-                }
-                if summary.bodyFat.latest != nil {
-                    metricColumn("Body fat", summary.bodyFat, unit: "%", digits: 1, color: NeoGymTheme.chart2)
-                }
-            }
+            TodayBodyChart(weight: summary.weight, bodyFat: summary.bodyFat)
         }
-    }
-
-    private func metricColumn(
-        _ title: String, _ metric: BodyMetricTrend, unit: String, digits: Int, color: Color
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: 6) {
-                Capsule().fill(color).frame(width: 12, height: 3)
-                    .accessibilityHidden(true)
-                Text(caption(title, metric))
-                    .font(.footnote)
-                    .foregroundStyle(NeoGymTheme.textSecondary)
-            }
-            MetricValueText(value: MetricFormat.decimal(metric.latest?.value ?? 0, digits: digits), unit: unit)
-            if let average = metric.weekAverage {
-                Text("7-day avg \(MetricFormat.decimal(average))")
-                    .font(.footnote.weight(.semibold))
-                    .monospacedDigit()
-                    .foregroundStyle(NeoGymTheme.textSecondary)
-            }
-            if let change = metric.weekChange {
-                Text("\(change < 0 ? "−" : "+")\(MetricFormat.decimal(abs(change))) vs prior week")
-                    .font(.footnote.weight(.semibold))
-                    .monospacedDigit()
-                    .foregroundStyle(NeoGymTheme.textSecondary)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
-    }
-
-    private func caption(_ title: String, _ metric: BodyMetricTrend) -> String {
-        guard let day = metric.latest?.day else { return title }
-        return "\(title) · \(Self.dayLabel(day))"
     }
 }
 
 /// Weight (chart 1) and body fat (chart 2) as raw daily readings with a dot
 /// each, on their own axes scaled so both start at the same height (they
 /// overlap where they move in step), joined across missing days, with the
-/// first and last dates below. No value labels: the columns carry the numbers.
+/// first and last dates below and recent-week context in the readout.
 private struct TodayBodyChart: View {
-    let weight: [BodyReading]
-    let bodyFat: [BodyReading]
+    let weight: BodyMetricTrend
+    let bodyFat: BodyMetricTrend
 
-    private var days: [String] { (weight + bodyFat).map(\.day).sorted() }
+    private var days: [String] { (weight.readings + bodyFat.readings).map(\.day).sorted() }
 
     var body: some View {
-        VStack(spacing: 4) {
-            TimeSeriesChartView(
-                series: [
-                    TimeSeriesChartSeries(
-                        id: "today-weight", name: "Weight", color: NeoGymTheme.chart1,
-                        points: BodyMetricTrendCard.points(weight),
-                        valueFormatter: { "\(MetricFormat.trimmed($0, digits: 2)) kg" }
-                    ),
-                    TimeSeriesChartSeries(
-                        id: "today-body-fat", name: "Body fat", color: NeoGymTheme.chart2, axis: .right,
-                        points: BodyMetricTrendCard.points(bodyFat),
-                        valueFormatter: { "\(MetricFormat.trimmed($0, digits: 1)) %" }
-                    )
-                ],
-                showsAxes: false,
-                showsLegend: false,
-                accessibilityLabel: "Weight and body fat",
-                accessibilityValue: accessibilityText
-            )
-            .frame(height: 100)
-            .overlay(alignment: .bottom) {
-                Rectangle().fill(NeoGymTheme.separator).frame(height: NeoGymTheme.hairline)
-            }
-            if let first = days.first, let last = days.last {
-                HStack {
-                    Text(TodayBodyCard.dayLabel(first))
-                    Spacer()
-                    if last != first { Text(TodayBodyCard.dayLabel(last)) }
-                }
-                .font(.caption2)
-                .monospacedDigit()
-                .foregroundStyle(NeoGymTheme.textTertiary)
-                .accessibilityHidden(true)
-            }
-        }
+        TimeSeriesChartView(
+            series: [
+                TimeSeriesChartSeries(
+                    id: "today-weight", name: "Weight", color: NeoGymTheme.chart1,
+                    points: BodyMetricTrendCard.points(weight.readings),
+                    axisUnit: "kg", valueFormatter: { "\(MetricFormat.trimmed($0, digits: 2)) kg" },
+                    inspectionNote: recentWeek(weight)
+                ),
+                TimeSeriesChartSeries(
+                    id: "today-body-fat", name: "Body fat", color: NeoGymTheme.chart2, axis: weight.readings.isEmpty ? .left : .right,
+                    points: BodyMetricTrendCard.points(bodyFat.readings),
+                    axisUnit: "%", valueFormatter: { "\(MetricFormat.trimmed($0, digits: 1)) %" },
+                    inspectionNote: recentWeek(bodyFat)
+                )
+            ],
+            plotHeight: 124,
+            allowsSeriesToggling: false,
+            showsMiddleDate: false,
+            accessibilityLabel: "Weight and body fat",
+            accessibilityValue: accessibilityText
+        )
+    }
+
+    private func recentWeek(_ metric: BodyMetricTrend) -> String? {
+        guard let average = metric.weekAverage else { return nil }
+        let averageLabel = "7-day avg \(MetricFormat.decimal(average))"
+        guard let change = metric.weekChange else { return averageLabel }
+        return "\(averageLabel) · \(MetricFormat.signedDecimal(change)) vs prior week"
     }
 
     private var accessibilityText: String {
         guard let first = days.first, let last = days.last else { return "No body measurements" }
         var parts = ["From \(TodayBodyCard.dayLabel(first)) to \(TodayBodyCard.dayLabel(last)), both starting at the same height"]
-        if let start = weight.first, let end = weight.last {
+        if let start = weight.readings.first, let end = weight.readings.last {
             parts.append("weight \(MetricFormat.decimal(start.value, digits: 2)) to \(MetricFormat.decimal(end.value, digits: 2)) kilograms")
         }
-        if let start = bodyFat.first, let end = bodyFat.last {
+        if let start = bodyFat.readings.first, let end = bodyFat.readings.last {
             parts.append("body fat \(MetricFormat.decimal(start.value)) to \(MetricFormat.decimal(end.value)) percent")
         }
         return parts.joined(separator: ", ")

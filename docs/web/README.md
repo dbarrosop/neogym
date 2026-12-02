@@ -66,8 +66,11 @@ The following representative workflows add intermediate states and assertions:
 - **Nutrition editors:** move a food into an existing plan slot and verify both
   items' saved time and position. Change an ingredient in a meal, inspect live
   totals, and check that the plan reference prevents deletion.
-- **Progress Overview and Calories:** follow the Energy shortcut, inspect the
-  Consumed and Net charts, and change only the Calories period.
+- **Progress Overview and Calories:** the current driver scrolls to the
+  permanent **Weight change & logged Net** card, checks the dual-axis chart and
+  both detail links, then follows the Energy shortcut and changes only the
+  Calories period. These retained captures predate the [shared chart readout
+  (also the legend) and labeled mini charts](../developers/charts.md).
 - **Private progress photos:** open the gallery from the Body photo card, check
   in generated Front A and Back A illustrations on an earlier date, then a later
   Front A, and read the contact sheet with its Add slot. Step between the Front A
@@ -78,6 +81,18 @@ The following representative workflows add intermediate states and assertions:
 - **Journal create/edit/delete:** save Markdown, edit the title, confirm deletion
   and return to the list. Fresh backend reads confirm each outcome.
 - **Appearance:** select Light, navigate to Today, then restore Dark.
+
+The current **Progress › Body** card keeps one Period when switching between
+**Trend** (kg and % on separate axes) and **Weekly change** (kg on the left and
+percentage points on the right, sharing a dashed zero line). Focus the chart
+and use the arrow keys to inspect the readings behind each point. The retained Body captures predate this chart
+layout; the published catalog does not show Weekly change.
+
+The retained Today frames show the old card order and per-exercise set rows in
+Training. They predate the 14-day Body window and the **Energy updated** label.
+The retained Progress Overview and Energy frames also predate the recorded-date
+labels. The permanent **Weight change & logged Net** card is below Energy in the
+current app; it is not shown in the retained frames.
 
 A section-root screenshot is a visible-viewport overview, not proof of every
 control or everything below the fold. Recorded checks prove only their stated

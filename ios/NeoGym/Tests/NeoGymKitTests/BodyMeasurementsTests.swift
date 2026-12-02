@@ -138,7 +138,7 @@ final class BodyMeasurementsChartViewModelTests: XCTestCase {
         await viewModel.load(range: today, cacheCandidates: [today, yesterday])
 
         XCTAssertEqual(viewModel.trendData.points.map(\.measuredOn), ["2026-06-25"])
-        XCTAssertEqual(viewModel.cachedThrough, "2026-06-26")
+        XCTAssertEqual(viewModel.displayedThrough, "2026-06-26")
         XCTAssertNotNil(viewModel.state.errorMessage)
         let cacheReads = await fake.cachedOnlyRequestsSnapshot()
         XCTAssertEqual(cacheReads.count, 2)

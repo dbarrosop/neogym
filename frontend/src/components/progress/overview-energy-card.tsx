@@ -2,57 +2,53 @@ import { TrendChart } from "@/components/charts/trend-chart";
 import {
   OVERVIEW_WINDOW_DAYS,
   OverviewCard,
-  OverviewDateRange,
-  OverviewHeadline,
   OverviewMessage,
   OverviewQueryState,
 } from "@/components/progress/overview-card";
-import { useCalorieHistory } from "@/lib/hooks/use-calorie-history";
-import { formatChartDate, formatKcalNumber, formatNumber, metricFormat } from "@/lib/metric-format";
+import { loggedNetCoverage, wholeKcalNetBreakdown } from "@/lib/calorie-trend";
+import type { useCalorieHistory } from "@/lib/hooks/use-calorie-history";
+import { formatKcalNumber, metricFormat } from "@/lib/metric-format";
 import { addLocalDateDays } from "@/lib/nutrition";
-import { chartWindow } from "@/lib/rolling-average";
-import { useLocalToday } from "@/lib/use-local-today";
+import type { ChartWindow } from "@/lib/rolling-average";
 
 /**
  * Overview › Energy: the latest 7-day average net (consumed − burned) with
  * the consumed and burned per day behind it, over daily net and its 7-day
  * average for the last 30 days. Today is partial, so net ends yesterday.
- * Shares Progress › Energy's 30-day calorie-history query.
+ * Uses the same loaded rows as the comparison, clipped to this card's own window.
  */
-export function OverviewEnergyCard() {
-  const today = useLocalToday();
-  const range = chartWindow(OVERVIEW_WINDOW_DAYS, today);
-  const { query, trend } = useCalorieHistory(range);
-  const yesterday = addLocalDateDays(today, -1);
-  const latest = trend?.latestNetAverage ?? null;
+export function OverviewEnergyCard({
+  range,
+  history: { query, trend },
+}: {
+  range: ChartWindow;
+  history: ReturnType<typeof useCalorieHistory>;
+}) {
+  const yesterday = addLocalDateDays(range.end, -1);
   const perDay = trend?.latestNetWindow ?? null;
+  const breakdown = perDay && wholeKcalNetBreakdown(perDay);
   return (
     <OverviewCard title="Energy" to="/progress/energy">
       <OverviewQueryState query={query} errorTitle="Couldn't load calories" />
-      {trend && latest === null ? (
+      {trend && !perDay ? (
         <OverviewMessage>
           No full days with food logged and energy recorded in the last {OVERVIEW_WINDOW_DAYS} days.
         </OverviewMessage>
       ) : null}
-      {trend && latest !== null ? (
+      {trend && perDay && breakdown ? (
         <>
-          <OverviewHeadline
-            value={formatNumber(latest, { signed: true })}
-            unit="kcal net · 7-day avg"
-            caption={
-              perDay
-                ? `Consumed ${formatKcalNumber(perDay.consumed)} · burned ${formatKcalNumber(perDay.burned)} per day`
-                : null
-            }
-          />
+          <p className="text-[13px] font-semibold text-muted-foreground">Net calories</p>
+          <p className="text-[13px] text-muted-foreground">
+            Consumed {formatKcalNumber(breakdown.consumed)} · burned{" "}
+            {formatKcalNumber(breakdown.burned)} per day
+          </p>
+          <p className="text-[13px] text-muted-foreground">{loggedNetCoverage(perDay)}</p>
           <TrendChart
             title="Net calories, daily and 7-day average"
             height={120}
-            yAxis="baseline"
-            xTicks="none"
-            legend={false}
+            xTicks="first-last"
             domain={{ start: range.start, end: yesterday }}
-            axes={{ left: { includeZero: true } }}
+            axes={{ left: { includeZero: true, unit: "kcal" } }}
             series={[
               {
                 id: "daily",
@@ -71,10 +67,6 @@ export function OverviewEnergyCard() {
                 format: metricFormat.netKcal,
               },
             ]}
-          />
-          <OverviewDateRange
-            start={formatChartDate(range.start)}
-            end={formatChartDate(yesterday)}
           />
         </>
       ) : null}

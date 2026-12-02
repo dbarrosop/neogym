@@ -249,8 +249,7 @@ function MuscleHistory({
       <TrendChart
         title={`${muscle.name} trailing seven-day weighted sets`}
         height={240}
-        legend={false}
-        axes={{ left: { includeZero: true } }}
+        axes={{ left: { includeZero: true, unit: "sets" } }}
         series={[
           {
             id: "weighted",

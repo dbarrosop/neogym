@@ -28,11 +28,25 @@ const stamp = (day: string) => {
   return date.getTime();
 };
 
+let search: { days?: number } = {};
 mock.module("@tanstack/react-router", () => ({
   createFileRoute: () => (options: unknown) => ({
     options,
-    useSearch: () => ({}),
-    useNavigate: () => () => undefined,
+    useSearch: () => search,
+    useNavigate:
+      () =>
+      ({
+        search: update,
+        replace,
+      }: {
+        search?: (previous: typeof search) => typeof search;
+        replace?: boolean;
+      } = {}) => {
+        if (update) {
+          assert.equal(replace, true);
+          search = update(search);
+        }
+      },
   }),
   Link: ({ to, children, className }: { to: string; children: ReactNode; className?: string }) => (
     <a href={to} className={className}>
@@ -66,7 +80,7 @@ const { ResponsiveContainer } = await import("recharts");
 const { Route: Muscles } = await import("@/routes/_authed/progress/muscles");
 const { Route: Strength } = await import("@/routes/_authed/progress/strength");
 const { Route: Overview } = await import("@/routes/_authed/progress/overview");
-const { formatChartDate, metricFormat } = await import("@/lib/metric-format");
+const { formatChartDate, formatDateRange, metricFormat } = await import("@/lib/metric-format");
 const { weekStartOf, weeklyVolumeLabel } = await import("@/lib/strength-progress");
 const { chartWindow } = await import("@/lib/rolling-average");
 const { calorieHistoryQueryKey } = await import("@/lib/hooks/use-calorie-history");
@@ -199,9 +213,8 @@ async function checkChart(route: ChartRoute, labels: string[], keyboard = true) 
     assert(chart);
     assert.equal(chart.getAttribute("tabindex"), "0", "Keep Recharts keyboard accessibility");
     assert.equal(chart.closest('[role="img"]'), null, "Do not hide the interactive SVG");
-    await settle(() => chart.dispatchEvent(new window.FocusEvent("focusin", { bubbles: true })));
-    const tooltip = container.querySelector<HTMLElement>(".recharts-tooltip-wrapper");
-    assert.equal(tooltip?.style.visibility, "visible");
+    const readout = container.querySelector<HTMLElement>("[data-chart-inspection]");
+    assert(readout?.textContent?.trim(), "An observation is selected before focus");
   }
   for (const query of client.getQueryCache().getAll()) {
     assert.equal(query.state.error, null, "Seeded chart queries must not fail silently");
@@ -246,14 +259,30 @@ try {
     `Bench Press volume and estimated one-rep max, ${chartDate(start)} to ${chartDate(today)}. Volume: lowest 500 kg, highest 500 kg, average 500 kg, latest 500 kg on ${chartDate(today)}. Est. 1RM: lowest 92.5 kg, highest 100 kg, average ${metricFormat.estimatedOneRepMax(96.25)}, latest 100 kg on ${chartDate(middle)}. Volume on the left axis, Est. 1RM ${bothAxes}`,
     `Row volume, ${chartDate(start)} to ${chartDate(today)}: lowest 0 kg, highest 100 kg, average 50 kg, latest 100 kg on ${chartDate(today)}.`,
   ]);
-  // Body: one chart per metric, daily readings under the 7-day average.
+  // Body: one paired plot, not two independent first-value alignments.
   const { weight, weightAverage, bodyFat: fat, kcal } = metricFormat;
   const weightMean = (82.4 + 81.7 + 80.9) / 3;
   const fatMean = (18.2 + 17.5) / 2;
-  await checkChart(Body, [
-    `Weight, daily readings and 7-day average, ${chartDate(start)} to ${chartDate(today)}. Daily: lowest 80.9 kg, highest 82.4 kg, average ${weight(weightMean)}, latest 80.9 kg on ${chartDate(today)}. 7-day avg: lowest ${weightAverage(weightMean)}, highest 82.4 kg, latest ${weightAverage(weightMean)} on ${chartDate(today)}.`,
-    `Body fat, daily readings and 7-day average, ${chartDate(middle)} to ${chartDate(today)}. Daily: lowest 17.5 %, highest 18.2 %, average ${fat(fatMean)}, latest 17.5 % on ${chartDate(today)}. 7-day avg: lowest ${fat(fatMean)}, highest 18.2 %, latest ${fat(fatMean)} on ${chartDate(today)}.`,
-  ]);
+  const bodyLabel = `Weight and body fat trend, ${chartDate(start)} to ${chartDate(today)}. Weight · Daily: lowest 80.9 kg, highest 82.4 kg, average ${weight(weightMean)}, latest 80.9 kg on ${chartDate(today)}. Weight · 7-day avg: lowest ${weightAverage(weightMean)}, highest 82.4 kg, latest ${weightAverage(weightMean)} on ${chartDate(today)}. Body fat · Daily: lowest 17.5 %, highest 18.2 %, average ${fat(fatMean)}, latest 17.5 % on ${chartDate(today)}. Body fat · 7-day avg: lowest ${fat(fatMean)}, highest 18.2 %, latest ${fat(fatMean)} on ${chartDate(today)}. Weight in kg on the left, body fat in percent on the right. Separate scales; similar slopes don’t mean equal changes. The averages align on ${chartDate(middle)}.`;
+  await checkChart(Body, [bodyLabel]);
+  function bodyRadio(value: string) {
+    const input = container.querySelector<HTMLInputElement>(
+      `input[type="radio"][value="${value}"]`,
+    );
+    assert(input);
+    return input;
+  }
+  assert.equal(bodyRadio("30").checked, true);
+  await settle(() => bodyRadio("90").click());
+  assert.equal(search.days, 90);
+  await settle(() => bodyRadio("weekly").click());
+  assert.equal(bodyRadio("90").checked, true, "Changing modes preserves the selected period");
+  assert.equal(container.querySelectorAll('svg[role="application"]').length, 0);
+  assert.equal(container.querySelectorAll('section[aria-label="Measurements"] tbody tr').length, 3);
+  assert.match(container.textContent ?? "", /No comparable weeks in this period/);
+  await settle(() => bodyRadio("trend").click());
+  await checkChart(Body, [bodyLabel]);
+  search = {};
   // Energy: today's partial row closes the energy-out summary; Calories
   // consumed adds today's intake so far, net uses full days only.
   const signed = metricFormat.netKcal;
@@ -265,31 +294,42 @@ try {
   // "Average out" covers the full days in the chart's window, never today.
   const averageOut = () =>
     container.querySelector('section[aria-label="Energy trend"] dt')?.textContent?.trim();
-  assert.equal(averageOut(), "Average out · 2 full days");
+  const coverage = `2 of 7 dates with food and energy · through ${chartDate(middle)}`;
+  assert(container.textContent?.includes(coverage));
+  assert.equal(
+    averageOut(),
+    `Average out · 2 recorded days · ${chartDate(start)}–${chartDate(middle)}`,
+  );
   await settle(() =>
     client.setQueryData(dailyEnergyRangeQueryKey(energyRange.start, today, "test-user"), {
       dailyEnergyEntries: energyRows.slice(0, 1),
     }),
   );
-  assert.equal(averageOut(), "Average out · 1 full day");
+  assert.equal(averageOut(), `Average out · 1 recorded day · ${chartDate(start)}`);
   assert.equal(
     container.querySelector('section[aria-label="Energy days"] [aria-live]')?.textContent,
     "3 of 3 days",
   );
 
-  // Overview: every card shares its section's cache (Muscles and Strength at
-  // 8 weeks, Body's measurement list, Energy's 30-day calorie history);
-  // Body and Energy are re-seeded here so the expectations below stay local.
-  const overviewRange = chartWindow(30, today);
+  // Overview shares Muscles/Strength's eight-week cache and Body's measurement list.
+  // Its calorie query covers today and 30 completed dates, with the usual warm-up.
+  const overviewRange = chartWindow(31, today);
+  const prior = addLocalDateDays(today, -10);
   client.setQueryData(bodyMeasurementsQueryKey("test-user"), {
     bodyMeasurements: [
       { id: "body-3", measuredOn: today, weightKg: 80.9, bodyFatPct: 17.5 },
       { id: "body-2", measuredOn: middle, weightKg: 81.7, bodyFatPct: 18.2 },
       { id: "body-1", measuredOn: start, weightKg: 82.4, bodyFatPct: null },
+      { id: "body-prior", measuredOn: prior, weightKg: 80, bodyFatPct: null },
     ],
   });
   client.setQueryData(calorieHistoryQueryKey(overviewRange.fetchFrom, today, "test-user"), {
     nutritionDays: [
+      {
+        id: "food-only",
+        logDate: addLocalDateDays(today, -3),
+        nutritionLogEntries: [{ id: "food-only-entry", grams: 1000, snapshotKcalPer100g: 900 }],
+      },
       {
         id: "day-1",
         logDate: start,
@@ -316,12 +356,51 @@ try {
   const net = metricFormat.netKcal;
   await checkChart(Overview, [
     weeklyVolumeSummary(),
-    `Weight and body fat 7-day averages, ${chartDate(start)} to ${chartDate(today)}. Weight: lowest ${metricFormat.weightAverage(Math.min(...weights))}, highest ${metricFormat.weightAverage(Math.max(...weights))}, latest ${metricFormat.weightAverage(weights[2] ?? 0)} on ${chartDate(today)}. Body fat: lowest ${metricFormat.bodyFat(bodyFat[1] ?? 0)}, highest 18.2 %, latest ${metricFormat.bodyFat(bodyFat[1] ?? 0)} on ${chartDate(today)}. Weight on the left axis, Body fat ${bothAxes}`,
+    `Weight and body fat 7-day averages, ${chartDate(prior)} to ${chartDate(today)}. Weight · 7-day avg: lowest ${metricFormat.weightAverage(80)}, highest ${metricFormat.weightAverage(Math.max(...weights))}, latest ${metricFormat.weightAverage(weights[2] ?? 0)} on ${chartDate(today)}. Body fat · 7-day avg: lowest ${metricFormat.bodyFat(bodyFat[1] ?? 0)}, highest 18.2 %, latest ${metricFormat.bodyFat(bodyFat[1] ?? 0)} on ${chartDate(today)}. Weight · 7-day avg on the left axis, Body fat · 7-day avg ${bothAxes} No readings ${formatDateRange(addLocalDateDays(prior, 1), addLocalDateDays(start, -1))}; the lines join across the gap.`,
     `Net calories, daily and 7-day average, ${chartDate(start)} to ${chartDate(middle)}. Daily: lowest ${net(-150)}, highest ${net(250)}, average ${net(50)}, latest ${net(250)} on ${chartDate(middle)}. 7-day avg: lowest ${net(-150)}, highest ${net(50)}, latest ${net(50)} on ${chartDate(middle)}.`,
+    `Weekly weight change and logged Net 7-day average, ${chartDate(start)} to ${chartDate(middle)}. Weight change: lowest ${metricFormat.weightChange((weights[1] ?? 0) - 80)}, highest ${metricFormat.weightChange(2.4)}, average ${metricFormat.weightChange((2.4 + (weights[1] ?? 0) - 80) / 2)}, latest ${metricFormat.weightChange((weights[1] ?? 0) - 80)} on ${chartDate(middle)}. Logged Net · 7-day avg: lowest ${net(-150)}, highest ${net(50)}, latest ${net(50)} on ${chartDate(middle)}. Weight change on the left axis (kg): latest seven days versus the preceding seven. Gaps in weight change mean no comparison; isolated points can use a single reading in a week. Logged Net on the right axis (kcal), with a dashed zero line.`,
   ]);
+  assert(container.textContent?.includes(coverage));
+  assert(container.textContent?.includes("Consumed 2,250 · burned 2,200 per day"));
   assert.equal(
     container.querySelector('[role="img"][aria-label^="Most trained"]')?.getAttribute("aria-label"),
     "Most trained muscles over the last 7 days: Chest 12.5",
+  );
+
+  // A pause in weigh-ins can break the weight line even when logged Net continues.
+  const observations = Array.from({ length: 28 }, (_, i) => ({
+    offset: i + 1,
+    date: addLocalDateDays(today, -(i + 1)),
+  }));
+  await settle(() => {
+    client.setQueryData(bodyMeasurementsQueryKey("test-user"), {
+      bodyMeasurements: observations
+        .filter(({ offset }) => offset < 8 || offset > 18)
+        .map(({ date, offset }) => ({ id: date, measuredOn: date, weightKg: 80 + offset / 20 })),
+    });
+    client.setQueryData(calorieHistoryQueryKey(overviewRange.fetchFrom, today, "test-user"), {
+      nutritionDays: observations.map(({ date }) => ({
+        id: date,
+        logDate: date,
+        nutritionLogEntries: [{ grams: 100, snapshotKcalPer100g: 1700 }],
+      })),
+      dailyEnergyEntries: observations.map(({ date }) => ({
+        id: date,
+        energyOn: date,
+        activeKcal: 450,
+        restingKcal: 1450,
+      })),
+    });
+  });
+  const comparison = container.querySelector(
+    'svg[aria-label^="Weekly weight change and logged Net"]',
+  );
+  const comparisonLabel = comparison?.getAttribute("aria-label") ?? "";
+  assert(comparisonLabel.includes("Gaps in weight change mean no comparison"), comparisonLabel);
+  assert(comparisonLabel.includes("Logged Net · 7-day avg: lowest −200 kcal"), comparisonLabel);
+  assert(
+    !comparisonLabel.includes("No readings") && !comparisonLabel.includes("join across"),
+    comparisonLabel,
   );
 } finally {
   act(() => root.unmount());

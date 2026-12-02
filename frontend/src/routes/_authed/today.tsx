@@ -2,7 +2,6 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ChevronRight, Play } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
-import { ChartSwatch } from "@/components/charts/chart-legend";
 import { TrendChart, type TrendChartProps } from "@/components/charts/trend-chart";
 import type { ChartColor } from "@/components/charts/trend-chart-model";
 import { MeterBar, RingMeter, SectionCard, StatTile } from "@/components/patterns/metrics";
@@ -16,16 +15,9 @@ import type { TodayOverviewQuery as TodayOverviewData } from "@/gql/graphql";
 import { type BodyMetricTrend, buildBodyTrend } from "@/lib/body-trend";
 import { parseDateOnly } from "@/lib/dates";
 import { gqlRequest } from "@/lib/graphql";
-import {
-  formatChartDate,
-  formatKcal,
-  formatKcalNumber,
-  formatSignedKcal,
-  metricFormat,
-} from "@/lib/metric-format";
+import { formatKcal, formatKcalNumber, formatSignedKcal, metricFormat } from "@/lib/metric-format";
 import { useAuth } from "@/lib/nhost/auth-provider";
 import {
-  addLocalDateDays,
   formatWholeGrams,
   groupPlanEntriesByTimeSlot,
   loggedMacroTotals,
@@ -34,8 +26,8 @@ import {
   planEntriesMacroTotals,
   timeToInputValue,
 } from "@/lib/nutrition";
+import { chartWindow } from "@/lib/rolling-average";
 import { sessionDisplayName } from "@/lib/sessions";
-import { formatSetsSummary } from "@/lib/set-summary";
 import {
   bodyWeekSummary,
   energySplitLabel,
@@ -181,8 +173,7 @@ export const Route = createFileRoute("/_authed/today")({
 
 type Overview = TodayOverviewData;
 
-/** Body readings plotted on Today: the last 21 local dates (three weeks). */
-const BODY_WINDOW_DAYS = 21;
+const BODY_WINDOW_DAYS = 14;
 
 function overviewVariables(today: string) {
   const start = parseDateOnly(today) ?? new Date();
@@ -192,7 +183,7 @@ function overviewVariables(today: string) {
   weekStart.setDate(weekStart.getDate() - 6);
   return {
     today,
-    bodySince: addLocalDateDays(today, 1 - BODY_WINDOW_DAYS),
+    bodySince: chartWindow(BODY_WINDOW_DAYS, today).fetchFrom,
     dayStart: start.toISOString(),
     dayEnd: end.toISOString(),
     weekStart: weekStart.toISOString(),
@@ -219,7 +210,7 @@ function TodayRoute() {
   const data = query.data;
 
   return (
-    <PageShell maxWidth="6xl">
+    <PageShell maxWidth="6xl" contentClassName="@container">
       <PageHeader
         eyebrow={heading}
         title="Today"
@@ -250,23 +241,11 @@ function TodayRoute() {
       ) : null}
 
       {data || query.isPending ? (
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(440px,100%),1fr))] items-start gap-5">
-          <div className="flex min-w-0 flex-col gap-5">
-            {data ? <TrainingCard data={data} /> : <CardSkeleton title="Training" />}
-            {data ? <BodyCard data={data} today={today} /> : <CardSkeleton title="Body" />}
-          </div>
-          <div className="flex min-w-0 flex-col gap-5">
-            {data ? (
-              <NutritionCard data={data} today={today} />
-            ) : (
-              <CardSkeleton title="Nutrition" />
-            )}
-            {data ? (
-              <BalanceCard data={data} userId={user?.id} />
-            ) : (
-              <CardSkeleton title="Balance" />
-            )}
-          </div>
+        <div className="grid items-start gap-5 @min-[900px]:grid-cols-2">
+          {data ? <TrainingCard data={data} /> : <CardSkeleton title="Training" />}
+          {data ? <NutritionCard data={data} today={today} /> : <CardSkeleton title="Nutrition" />}
+          {data ? <BalanceCard data={data} userId={user?.id} /> : <CardSkeleton title="Balance" />}
+          {data ? <BodyCard data={data} today={today} /> : <CardSkeleton title="Body" />}
         </div>
       ) : null}
     </PageShell>
@@ -286,16 +265,6 @@ function CardSkeleton({ title }: { title: string }) {
 // Training
 
 type TodaySession = Overview["todaySessions"][number];
-type TodaySessionExercise = TodaySession["workoutSessionExercises"][number];
-
-function setSummary(row: TodaySessionExercise): string {
-  if (row.exercise.kind === "cardio") {
-    const count = row.workoutSessionCardioEntries_aggregate.aggregate?.count ?? 0;
-    return `${count} ${count === 1 ? "entry" : "entries"}`;
-  }
-  return formatSetsSummary(row.workoutSessionStrengthSets) ?? "No sets yet";
-}
-
 function sessionTotals(session: TodaySession) {
   let sets = 0;
   let reps = 0;
@@ -366,19 +335,16 @@ function TrainingCard({ data }: { data: Overview }) {
       link={{ label: "Sessions", to: "/train/sessions" }}
     >
       {data.todaySessions.map((session) => (
-        <TrainingSession key={session.id} session={session} recentCountLabel={recentCountLabel} />
+        <TrainingSession key={session.id} session={session} />
       ))}
+      <div className="grid grid-cols-2 gap-2.5">
+        <StatTile label="Last 7 days" value={recentCountLabel} />
+      </div>
     </SectionCard>
   );
 }
 
-function TrainingSession({
-  session,
-  recentCountLabel,
-}: {
-  session: TodaySession;
-  recentCountLabel: string;
-}) {
+function TrainingSession({ session }: { session: TodaySession }) {
   const totals = sessionTotals(session);
   const name = sessionDisplayName({
     workoutName: session.workout?.name,
@@ -404,26 +370,11 @@ function TrainingSession({
           className="size-4 text-chart-muted transition-colors group-hover:text-foreground"
         />
       </Link>
-      {/* Four tiles once the card has room for "12,435 kg", else two by two. */}
-      <div className="@container">
-        <div className="grid grid-cols-2 gap-2.5 @[30rem]:grid-cols-4">
-          <StatTile label="Sets" value={totals.sets} />
-          <StatTile label="Reps" value={totals.reps} />
-          <StatTile label="Volume" value={metricFormat.volume(totals.volume)} />
-          <StatTile label="Last 7 days" value={recentCountLabel} />
-        </div>
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+        <StatTile label="Sets" value={totals.sets} />
+        <StatTile label="Reps" value={totals.reps} />
+        <StatTile label="Volume" value={metricFormat.volume(totals.volume)} />
       </div>
-      <ul className="flex flex-col">
-        {session.workoutSessionExercises.map((row) => (
-          <li
-            key={row.id}
-            className="flex min-h-9 items-center justify-between gap-3 border-t text-sm"
-          >
-            <span className="min-w-0 truncate">{row.exercise.name}</span>
-            <span className="shrink-0 text-muted-foreground tabular-nums">{setSummary(row)}</span>
-          </li>
-        ))}
-      </ul>
     </div>
   );
 }
@@ -651,7 +602,7 @@ function Legend({ className, children }: { className: string; children: ReactNod
 
 // ---------------------------------------------------------------------------
 // Body: raw weight and body-fat readings on start-aligned scales, then a
-// column per metric (latest reading, 7-day average, change vs prior week)
+// one readout showing selected readings and recent-week context
 
 function bodySeries(
   name: string,
@@ -659,13 +610,20 @@ function bodySeries(
   metric: BodyMetricTrend,
   format: (value: number) => string,
 ): TrendChartProps["series"][number] {
-  return { id: name, name, color, points: metric.readings, format };
+  return {
+    id: name,
+    name,
+    color,
+    points: metric.readings,
+    format,
+    inspectionNote: bodyWeekSummary(metric),
+  };
 }
 
 function BodyCard({ data, today }: { data: Overview; today: string }) {
   const body = buildBodyTrend(data.bodyMeasurements, {
     today,
-    start: addLocalDateDays(today, 1 - BODY_WINDOW_DAYS),
+    start: chartWindow(BODY_WINDOW_DAYS, today).start,
   });
   const plotted = [
     ...(body.weight.readings.length > 0
@@ -675,87 +633,23 @@ function BodyCard({ data, today }: { data: Overview; today: string }) {
       ? [bodySeries("Body fat", "chart-2", body.bodyFat, metricFormat.bodyFat)]
       : []),
   ].map((series, index) => (index === 1 ? { ...series, axis: "right" as const } : series));
-  const dates = plotted.flatMap((series) => series.points.map((point) => point.date)).sort();
-  const first = dates[0];
-  const last = dates.at(-1);
 
   return (
     <SectionCard title="Body" aria-label="Body" link={{ label: "Trend", to: "/progress/body" }}>
       {body.isEmpty ? (
-        <p className="text-sm text-muted-foreground">No measurements in the last three weeks.</p>
+        <p className="text-sm text-muted-foreground">No measurements in the last 14 days.</p>
       ) : (
-        <>
-          <div className="flex flex-col gap-1">
-            <TrendChart
-              title="Weight and body fat"
-              series={plotted}
-              height={110}
-              yAxis="baseline"
-              xTicks="none"
-              legend={false}
-            />
-            {first && last ? (
-              <div
-                aria-hidden="true"
-                className="flex justify-between text-xs text-tertiary-foreground tabular-nums"
-              >
-                <span>{formatChartDate(first)}</span>
-                {last === first ? null : <span>{formatChartDate(last)}</span>}
-              </div>
-            ) : null}
-          </div>
-          <div className="grid grid-cols-2 gap-5 border-t pt-3.5">
-            {body.weight.latest ? (
-              <BodyColumn
-                name="Weight"
-                color="chart-1"
-                metric={body.weight}
-                format={metricFormat.weight}
-              />
-            ) : null}
-            {body.bodyFat.latest ? (
-              <BodyColumn
-                name="Body fat"
-                color="chart-2"
-                metric={body.bodyFat}
-                format={metricFormat.bodyFat}
-              />
-            ) : null}
-          </div>
-        </>
+        <TrendChart
+          title="Weight and body fat"
+          series={plotted}
+          height={124}
+          axes={{
+            left: { unit: body.weight.readings.length > 0 ? "kg" : "%" },
+            right: { unit: "%" },
+          }}
+          xTicks="first-last"
+        />
       )}
     </SectionCard>
-  );
-}
-
-function BodyColumn({
-  name,
-  color,
-  metric,
-  format,
-}: {
-  name: string;
-  color: ChartColor;
-  metric: BodyMetricTrend;
-  format: (value: number) => string;
-}) {
-  const latest = metric.latest;
-  if (!latest) {
-    return null;
-  }
-  const summary = bodyWeekSummary(metric);
-  return (
-    <div className="flex min-w-0 flex-col gap-0.5">
-      <span className="flex items-center gap-1.5 text-[13px] text-muted-foreground tabular-nums">
-        <ChartSwatch color={color} className="w-3" />
-        {name} · {formatChartDate(latest.date)}
-      </span>
-      <strong className="text-[26px] font-bold tabular-nums">{format(latest.value)}</strong>
-      {summary ? (
-        <span className="text-[13px] font-semibold text-muted-foreground tabular-nums">
-          {summary}
-        </span>
-      ) : null}
-    </div>
   );
 }

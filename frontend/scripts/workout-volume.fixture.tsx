@@ -16,6 +16,9 @@ Object.assign(globalThis, {
   navigator: window.navigator,
   HTMLElement: window.HTMLElement,
   Node: window.Node,
+  ResizeObserver: window.ResizeObserver,
+  requestAnimationFrame: window.requestAnimationFrame.bind(window),
+  cancelAnimationFrame: window.cancelAnimationFrame.bind(window),
   IS_REACT_ACT_ENVIRONMENT: true,
 });
 const workoutId = "00000000-0000-4000-8000-000000000001";
@@ -94,6 +97,7 @@ mock.module("@/lib/graphql", () => ({
 
 const { createRoot } = await import("react-dom/client");
 const { QueryClient, QueryClientProvider } = await import("@tanstack/react-query");
+const { ResponsiveContainer } = await import("recharts");
 const { Route } = await import("@/routes/_authed/train/workouts/_split/$workoutId");
 const Detail = Route.options.component;
 assert(Detail);
@@ -117,34 +121,41 @@ async function waitFor(condition: () => boolean) {
   }
   throw new Error(`Timed out waiting for workout detail: ${container.textContent}`);
 }
+function sessionLinks() {
+  return [
+    ...container.querySelectorAll<HTMLAnchorElement>('ul[aria-label="Open a recent session"] a'),
+  ];
+}
 function bars() {
-  return [...container.querySelectorAll<HTMLAnchorElement>("ol li a")];
+  return [...container.querySelectorAll(".trend-chart-bar .recharts-rectangle")];
 }
 await settle(() =>
   root.render(
     <QueryClientProvider client={client}>
-      <Detail />
+      <ResponsiveContainer width={410} height={144}>
+        <Detail />
+      </ResponsiveContainer>
     </QueryClientProvider>,
   ),
 );
 await waitFor(() => bars().length === 6);
 assert.deepEqual(
-  bars().map((bar) => bar.getAttribute("href")),
+  sessionLinks().map((link) => link.getAttribute("href")),
   positiveSessions.map((session) => `/train/sessions/${session.sessionId}`),
 );
-assert.deepEqual(
-  bars().map((bar) => bar.style.height),
-  ["5%", "5%", "12.5%", "25%", "50%", "100%"],
-);
-assert(
-  bars().at(-1)?.classList.contains("bg-primary"),
-  "Highlight the latest positive-volume session",
-);
+const heights = bars().map((bar) => Number(bar.getAttribute("height")));
+const tallest = heights.at(-1) ?? 0;
+assert(tallest > 0);
+for (const [index, ratio] of [0.05, 0.05, 0.125, 0.25, 0.5, 1].entries()) {
+  assert(Math.abs((heights[index] ?? 0) / tallest - ratio) < 1e-6);
+}
+assert.equal(bars().at(-1)?.getAttribute("fill-opacity"), "1", "Highlight the latest session");
+assert.match(container.querySelector(".recharts-yAxis-tick-labels")?.textContent ?? "", / kg$/);
 assert(container.textContent?.includes("Keep these workout notes visible."));
 
 sessions = zeroSessions;
 await settle(() => client.invalidateQueries({ queryKey: ["workouts", "detail"] }));
-await waitFor(() => !container.querySelector("ol"));
+await waitFor(() => !container.querySelector("svg.recharts-surface"));
 assert(!container.textContent?.includes("Volume by session"), "No chart for strength-free history");
 assert(container.textContent?.includes("Keep these workout notes visible."));
 
@@ -152,11 +163,8 @@ assert(container.textContent?.includes("Keep these workout notes visible."));
 applyServerFilter = false;
 sessions = [row("zero", 1, 0), row("positive", 2, 0.5)];
 await settle(() => client.invalidateQueries({ queryKey: ["workouts", "detail"] }));
-await waitFor(() => bars().length === 2);
-assert.deepEqual(
-  bars().map((bar) => bar.style.height),
-  ["0%", "100%"],
-);
+await waitFor(() => sessionLinks().length === 2 && bars().length === 1);
+assert(Number(bars()[0]?.getAttribute("height")) > 0);
 
 await settle(() => root.unmount());
 client.clear();

@@ -70,7 +70,7 @@ export function todayBalanceSoFar({
   };
 }
 
-/** "Today so far · 13:40" (the energy row's last write, local time), or "Today so far". */
+/** "Today so far · Energy updated 13:40" (the energy row's last write, local time), or "Today so far". */
 export function todayBalanceCaption(
   updatedAt: Date | null,
   { locale }: { locale?: string } = {},
@@ -79,7 +79,7 @@ export function todayBalanceCaption(
     return "Today so far";
   }
   const time = updatedAt.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
-  return `Today so far · ${time}`;
+  return `Today so far · Energy updated ${time}`;
 }
 
 /** Spoken label of the resting/active split bar. */

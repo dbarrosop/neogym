@@ -9,7 +9,7 @@ const SKIP_REST = /^Skip/;
 const OCCUPIED_SLOT = /Food is already logged at 7:15 AM/;
 const EDIT_PATH = /\/edit$/;
 const DARK_CLASS = /dark/;
-const ACTUAL_BALANCE = /^Today so far · \d{1,2}:\d{2} [AP]M$/;
+const ACTUAL_BALANCE = /^Today so far · Energy updated \d{1,2}:\d{2} [AP]M$/;
 const BODY_CARD_CHART = /^Weight and body fat/;
 const BODY_PATH = /\/progress\/body$/;
 const BENCH_CHART = /^Bench press volume and estimated one-rep max/i;
@@ -330,8 +330,19 @@ export async function captureProgressCalories(guide: GalleryDriver) {
   const seeEnergy = page.getByRole("link", { name: "See all energy", exact: true });
   await seeEnergy.scrollIntoViewIfNeeded();
   await guide.shot("overview-energy", "Progress Overview: Energy card and its See all link");
+  guide.step("View the always-visible Weight change & logged Net card");
+  const weightNet = page.getByRole("region", { name: "Weight change & logged Net", exact: true });
+  await weightNet.scrollIntoViewIfNeeded();
+  await expect(
+    weightNet.getByLabel("Weekly weight change and logged Net 7-day average"),
+  ).toBeVisible();
+  await expect(page.getByRole("link", { name: "See all body", exact: true })).toBeVisible();
+  await expect(seeEnergy).toBeVisible();
+  guide.check(
+    "One dual-axis chart shows weekly weight change and average Net; both detail links remain",
+  );
   guide.step("Follow See all energy to compare consumed and net calories");
-  // Activate the link without leaving a pointer over a chart as Energy mounts.
+  // Keep the new charts on their default latest observation, not a hover selection.
   await seeEnergy.press("Enter");
   await expect(page).toHaveURL(ENERGY_PATH);
   const calories = page.getByRole("region", { name: "Calories", exact: true });
@@ -339,7 +350,7 @@ export async function captureProgressCalories(guide: GalleryDriver) {
   const net = calories.getByLabel(NET_CHART);
   await consumed.scrollIntoViewIfNeeded();
   await expect(net).toBeVisible();
-  await expect(calories.locator(".recharts-tooltip-cursor")).toHaveCount(0);
+  await expect(calories.locator("[data-chart-inspection]")).toHaveCount(2);
   await guide.shot("consumed", "Calories: starting period and consumed calories so far");
   guide.step("Switch the Calories period to 90 days without changing the energy-out period");
   const period = calories.getByRole("group", { name: "Calories period" });

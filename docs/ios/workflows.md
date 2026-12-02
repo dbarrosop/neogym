@@ -777,6 +777,11 @@ See [the guide](README.md) for scope, limitations and the simulator setup. A pas
 
 ## Progress Charts
 
+The retained screenshots below show the earlier chart presentation. In the
+current app, charts have labeled value axes and start with the latest
+observation selected. Inspecting another date or session keeps its values below
+the plot. See the [shared chart guide](../developers/charts.md).
+
 **Workflow:** `progress-charts` · **Status:** passed
 
 1. Inspect every overview card and use its See all shortcut

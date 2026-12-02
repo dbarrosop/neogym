@@ -156,10 +156,10 @@ try {
   assert.equal(chart.title, "Romanian Deadlift volume and estimated one-rep max");
   assert.equal(chart.period, "session");
   assert.deepEqual(
-    chart.series.map(({ id, color, axis, legendLabel }) => ({ id, color, axis, legendLabel })),
+    chart.series.map(({ id, color, axis, name }) => ({ id, color, axis, name })),
     [
-      { id: "volume", color: "chart-1", axis: undefined, legendLabel: "Volume (kg)" },
-      { id: "e1rm", color: "chart-2", axis: "right", legendLabel: "Est. 1RM (kg)" },
+      { id: "volume", color: "chart-1", axis: undefined, name: "Volume" },
+      { id: "e1rm", color: "chart-2", axis: "right", name: "Est. 1RM" },
     ],
   );
   // 90 days by default: the July session stays out of the chart but counts in the header.

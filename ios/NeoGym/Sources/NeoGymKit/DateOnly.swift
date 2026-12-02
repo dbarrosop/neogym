@@ -51,6 +51,11 @@ public enum DateOnly {
         return formatter.string(from: date)
     }
 
+    /// A local date's integer chart coordinate, independent of hours in the day.
+    public static func dayOrdinal(_ date: Date, calendar: Calendar = AppClock.calendar) -> Int? {
+        calendar.ordinality(of: .day, in: .era, for: date)
+    }
+
     public static func formatLocalISO(_ date: Date, calendar: Calendar = AppClock.calendar) -> String {
         let components = calendar.dateComponents([.year, .month, .day], from: date)
         let year = components.year ?? 0

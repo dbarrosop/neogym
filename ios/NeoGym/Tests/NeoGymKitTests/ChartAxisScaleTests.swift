@@ -23,6 +23,16 @@ final class ChartAxisScaleTests: XCTestCase {
         XCTAssertEqual([tight.min, tight.mid, tight.max], [0, 5, 10])
     }
 
+    func testSignedAxesShareAMiddleZeroWhileRoundingTheirOwnRanges() throws {
+        let weight = try XCTUnwrap(ChartAxisScale.zeroCentered(values: [-0.7, 1.4]))
+        let fat = try XCTUnwrap(ChartAxisScale.zeroCentered(values: [-0.24, -0.07]))
+        let unchanged = try XCTUnwrap(ChartAxisScale.zeroCentered(values: [0]))
+        XCTAssertEqual([weight.min, weight.mid, weight.max], [-2, 0, 2])
+        XCTAssertEqual([fat.min, fat.mid, fat.max].map { fat.label($0, locale: enUS) }, ["−0.25", "0", "+0.25"])
+        XCTAssertEqual([unchanged.min, unchanged.mid, unchanged.max].map { unchanged.label($0, locale: enUS) }, ["−0.1", "0", "+0.1"])
+        XCTAssertNil(ChartAxisScale.zeroCentered(values: []))
+    }
+
     func testBodyWeightAxisHugsTheReadings() throws {
         let scale = try XCTUnwrap(ChartAxisScale.rounded(values: [70.45, 71.25, 71.9]))
         XCTAssertEqual([scale.min, scale.mid, scale.max], [70, 71, 72])
@@ -61,6 +71,22 @@ final class ChartAxisScaleTests: XCTestCase {
         let fractional = ChartAxisScale(min: 0, step: 2.5)
         XCTAssertEqual(fractional.label(2.5, locale: enUS), "2.5")
         XCTAssertEqual(fractional.label(5, locale: enUS), "5")
+    }
+
+    func testRoundedQuarterStepAxesLabelActualTickValues() throws {
+        for (values, labels) in [
+            ([0.05, 0.45], ["0", "0.25", "0.5"]),
+            ([-0.25, 0.2], ["−0.25", "0", "+0.25"]),
+            ([0.005, 0.045], ["0", "0.025", "0.05"])
+        ] {
+            let scale = try XCTUnwrap(ChartAxisScale.rounded(values: values, includesZero: true))
+            for distinguishesTicks in [false, true] {
+                let actual = [scale.min, scale.mid, scale.max].map {
+                    scale.label($0, locale: enUS, distinguishesTicks: distinguishesTicks)
+                }
+                XCTAssertEqual(actual, labels)
+            }
+        }
     }
 
     func testDurationAxesUseWholeMinuteTicksInTheValuesNotation() throws {

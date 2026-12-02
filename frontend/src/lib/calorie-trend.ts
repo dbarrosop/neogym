@@ -8,12 +8,14 @@
 // Mirrors NeoGymKit `CalorieTrend` / `NutritionCalorieHistory`.
 
 import type { DailyEnergyRow } from "@/lib/energy-trend";
+import { formatChartDate } from "@/lib/metric-format";
 import { normalizeNumeric } from "@/lib/nutrition";
 import {
   type DatedValue,
   dayNumber,
   mean,
   numericOrNull,
+  ROLLING_WINDOW_DAYS,
   rollingAverage,
   type TrendPoint,
   withinWindow,
@@ -38,6 +40,17 @@ export interface CalorieNetWindow {
   burned: number;
   /** consumed − burned; equals the latest net 7-day average. */
   net: number;
+}
+
+/** Keep the displayed whole-kcal breakdown consistent with the plotted Net. */
+export function wholeKcalNetBreakdown({ consumed, net }: CalorieNetWindow) {
+  const wholeConsumed = Number(consumed.toFixed(0));
+  return { consumed: wholeConsumed, burned: wholeConsumed - Number(net.toFixed(0)) };
+}
+
+/** Coverage, not a claim that the dates were fully logged. */
+export function loggedNetCoverage({ days, end }: CalorieNetWindow): string {
+  return `${days} of ${ROLLING_WINDOW_DAYS} dates with food and energy · through ${formatChartDate(end)}`;
 }
 
 export interface CalorieTrend {
@@ -97,7 +110,7 @@ function energyOutByDate(rows: readonly DailyEnergyRow[]) {
 }
 
 function last7(points: readonly DatedValue[], end: string) {
-  const first = dayNumber(end) - 6;
+  const first = dayNumber(end) - (ROLLING_WINDOW_DAYS - 1);
   return points.filter((point) => point.date <= end && dayNumber(point.date) >= first);
 }
 

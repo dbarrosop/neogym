@@ -37,6 +37,15 @@ export function ChartSwatch({
       </span>
     );
   }
+  if (style === "bar") {
+    return (
+      <span
+        aria-hidden="true"
+        className={cn("inline-block h-2.5 w-3 flex-none rounded-sm", className)}
+        style={{ backgroundColor: fill }}
+      />
+    );
+  }
   return (
     <span
       aria-hidden="true"
@@ -44,42 +53,5 @@ export function ChartSwatch({
       className={cn("inline-block h-[3px] w-4 flex-none rounded-[2px]", className)}
       style={{ backgroundColor: fill }}
     />
-  );
-}
-
-export interface ChartLegendItem {
-  label: string;
-  color: ChartColor;
-  style?: TrendSeriesStyle;
-}
-
-/** The legend under a chart: one swatch per series, 13 px secondary text. */
-export function ChartLegend({
-  items,
-  className,
-}: {
-  items: ChartLegendItem[];
-  className?: string;
-}) {
-  if (items.length === 0) {
-    return null;
-  }
-  return (
-    <ul
-      className={cn(
-        "m-0 flex list-none flex-wrap gap-4 p-0 text-[13px] text-muted-foreground",
-        className,
-      )}
-    >
-      {items.map((item) => (
-        <li
-          key={`${item.color}-${item.style ?? "line"}-${item.label}`}
-          className="inline-flex items-center gap-1.5"
-        >
-          <ChartSwatch color={item.color} style={item.style ?? "line"} />
-          {item.label}
-        </li>
-      ))}
-    </ul>
   );
 }
