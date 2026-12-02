@@ -27,10 +27,18 @@ let caloriesFail = false;
 const requests: { owner: string; operation: string; variables: unknown }[] = [];
 const calorieRows = {
   nutritionDays: [
+    { logDate: "2026-02-04", nutritionLogEntries: [{ grams: 100, snapshotKcalPer100g: 100 }] },
+    { logDate: "2026-02-10", nutritionLogEntries: [{ grams: 100, snapshotKcalPer100g: 1000 }] },
     { logDate: "2026-03-09", nutritionLogEntries: [{ grams: 100, snapshotKcalPer100g: 5000 }] },
     { logDate: "2026-03-11", nutritionLogEntries: [{ grams: 100, snapshotKcalPer100g: 1000 }] },
+    { logDate: today, nutritionLogEntries: [{ grams: 100, snapshotKcalPer100g: 1234 }] },
   ],
-  dailyEnergyEntries: [{ energyOn: "2026-03-11", activeKcal: 223, restingKcal: null }],
+  dailyEnergyEntries: [
+    { energyOn: "2026-02-04", activeKcal: 300, restingKcal: null },
+    { energyOn: "2026-02-10", activeKcal: 300, restingKcal: null },
+    { energyOn: "2026-03-11", activeKcal: 223, restingKcal: null },
+    { energyOn: today, activeKcal: 100, restingKcal: null },
+  ],
 };
 mock.module("@/lib/use-local-today", () => ({ useLocalToday: () => today }));
 mock.module("@/lib/nhost/auth-provider", () => ({
@@ -80,7 +88,7 @@ mock.module("@/lib/graphql", () => ({
         if (owner === "account-a" && caloriesFail) {
           throw new Error("Unable to read calories");
         }
-        assert.deepEqual(variables, { from: "2026-02-05", through: today });
+        assert.deepEqual(variables, { from: "2026-02-04", through: today });
         return owner === "account-a" ? calorieRows : { nutritionDays: [], dailyEnergyEntries: [] };
       default:
         throw new Error(`Unexpected operation ${operation}`);
@@ -174,10 +182,18 @@ try {
   assert.equal(net.rollingAverage, true);
   assert.equal(weight.points.at(-1).value, 4);
   assert.equal(weight.points.at(-1).detail, "Recent: 2 readings · Prior: 1 reading");
-  assert.equal(net.points.at(-1).value, 777);
+  assert.deepEqual(net.points, [
+    { date: "2026-02-10", value: 250 }, // Includes the extra warm-up date six days before it.
+    { date: "2026-03-11", value: 777 },
+  ]);
+  const energyPlot = section("Energy").querySelector('[role="img"]');
+  assert.equal(energyPlot?.getAttribute("data-from"), "2026-02-11");
+  assert.deepEqual(JSON.parse(energyPlot?.getAttribute("data-series") ?? "null")[1].points, [
+    { date: "2026-03-11", value: 777 },
+  ]);
 
   // A failed background refetch leaves both series visible; only Energy retries.
-  const exactKey = calorieHistoryQueryKey("2026-02-05", today, owner);
+  const exactKey = calorieHistoryQueryKey("2026-02-04", today, owner);
   caloriesFail = true;
   await settle(() => client.refetchQueries({ queryKey: exactKey }));
   assert.match(section("Energy").textContent ?? "", /Unable to read calories/);

@@ -4,7 +4,7 @@ import SwiftUI
 /// Progress › Overview, the Progress tab's first section: one card per
 /// section with "See all". Muscles and Strength read the area root's view
 /// models (so their sections open already loaded); Body and Energy read the
-/// cached measurement list and the last 30 days of calories.
+/// cached measurement list and a shared calorie read for both energy charts.
 struct ProgressOverviewView: View {
     @ObservedObject var muscleModel: MuscleSetProgressViewModel
     @ObservedObject var strengthModel: StrengthProgressViewModel
@@ -90,9 +90,11 @@ struct ProgressOverviewView: View {
 
     private func loadCalories(useCache: Bool) async {
         let requestedAt = AppClock.now()
+        // Include today plus 30 completed dates for the comparison's seven-day averages.
+        let historyDays = Self.windowDays + 1
         await calorieModel.load(
-            range: ChartHistoryRange.recentDays(Self.windowDays, now: requestedAt),
-            cacheCandidates: useCache ? ChartHistoryRange.recentCacheCandidates(Self.windowDays, now: requestedAt) : [],
+            range: ChartHistoryRange.recentDays(historyDays, now: requestedAt),
+            cacheCandidates: useCache ? ChartHistoryRange.recentCacheCandidates(historyDays, now: requestedAt) : [],
             today: DateOnly.formatLocalISO(requestedAt)
         )
     }
@@ -262,7 +264,7 @@ struct ProgressOverviewView: View {
 
     private var energyCard: some View {
         OverviewCard(title: "Energy") { onSeeAll(.energy) } content: {
-            if let trend = calorieModel.trend() {
+            if let trend = calorieModel.trend(today: DateOnly.formatLocalISO(now), visibleDays: Self.windowDays) {
                 if let latest = trend.latestNetWindow {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Net calories").font(.footnote.weight(.semibold))

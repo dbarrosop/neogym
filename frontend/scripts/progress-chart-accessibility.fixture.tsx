@@ -311,10 +311,9 @@ try {
     "3 of 3 days",
   );
 
-  // Overview: every card shares its section's cache (Muscles and Strength at
-  // 8 weeks, Body's measurement list, Energy's 30-day calorie history);
-  // Body and Energy are re-seeded here so the expectations below stay local.
-  const overviewRange = chartWindow(30, today);
+  // Overview shares Muscles/Strength's eight-week cache and Body's measurement list.
+  // Its calorie query covers today and 30 completed dates, with the usual warm-up.
+  const overviewRange = chartWindow(31, today);
   const prior = addLocalDateDays(today, -10);
   client.setQueryData(bodyMeasurementsQueryKey("test-user"), {
     bodyMeasurements: [

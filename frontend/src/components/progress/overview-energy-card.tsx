@@ -15,7 +15,7 @@ import type { ChartWindow } from "@/lib/rolling-average";
  * Overview › Energy: the latest 7-day average net (consumed − burned) with
  * the consumed and burned per day behind it, over daily net and its 7-day
  * average for the last 30 days. Today is partial, so net ends yesterday.
- * Shares Progress › Energy's 30-day calorie-history query.
+ * Uses the same loaded rows as the comparison, clipped to this card's own window.
  */
 export function OverviewEnergyCard({
   range,

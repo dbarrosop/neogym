@@ -125,10 +125,49 @@ final class NutritionCalorieHistoryTests: XCTestCase {
         XCTAssertEqual(after, before)
         XCTAssertNotNil(model.state.errorMessage)
     }
+}
 
-    private static func refreshHistoryReply(consumed: [Double], burned: [Double]) -> JSONValue {
-        let dates = ["2026-06-18", "2026-06-19"]
-        return .object([
+extension NutritionCalorieHistoryTests {
+    @MainActor
+    func testOverviewSharesWiderHistoryWithoutWideningEnergyOrReusingSavedPartialDate() async throws {
+        let calendar = Calendar(identifier: .gregorian)
+        let today = "2026-03-12"
+        let now = try XCTUnwrap(DateOnly.parse(today, calendar: calendar))
+        let range = ChartHistoryRange.recentDays(31, now: now, calendar: calendar)
+        let candidates = ChartHistoryRange.recentCacheCandidates(31, now: now, calendar: calendar)
+        let oldRange = candidates[1]
+        let fake = FakeGraphQLService(
+            replies: [.failure(GraphQLDomainError.transport("offline")), .json(Self.refreshHistoryReply(
+                consumed: [100, 1_000, 3_000], burned: [300, 300, 100], dates: ["2026-02-04", "2026-02-10", today]
+            ))],
+            cachedOnlyReplies: [.missingData, .json(Self.refreshHistoryReply(
+                consumed: [1_000, 3_000], burned: [300, 100], dates: ["2026-02-10", oldRange.through]
+            ))]
+        )
+        let model = NutritionCalorieHistoryViewModel(repository: NutritionFoodMealRepository(graphQL: fake))
+        await model.load(range: range, cacheCandidates: candidates, today: today)
+        XCTAssertEqual(model.cachedThrough, oldRange.through)
+        let retained = try XCTUnwrap(model.trend(today: today, visibleDays: 30, calendar: calendar))
+        XCTAssertEqual(retained.net.map(\.day), ["2026-02-10"], "Use the saved range's own bounds")
+        XCTAssertNil(retained.consumedToday, "The saved range's last day was partial")
+
+        await model.load(range: range, today: today)
+        XCTAssertNil(model.cachedThrough)
+        let comparison = try XCTUnwrap(model.trend(today: today, calendar: calendar))
+        XCTAssertEqual(comparison.netAverage.map(\.day), ["2026-02-10"])
+        XCTAssertEqual(comparison.netAverage.first?.value, 250)
+        let energy = try XCTUnwrap(model.trend(today: today, visibleDays: 30, calendar: calendar))
+        XCTAssertTrue(energy.netAverage.isEmpty)
+        XCTAssertNil(energy.latestNetWindow)
+        let requests = await fake.requestsSnapshot()
+        let expected = ["from": JSONValue.string("2026-02-04"), "through": .string(today)]
+        XCTAssertEqual(requests.map(\.variables), [expected, expected])
+    }
+
+    private static func refreshHistoryReply(
+        consumed: [Double], burned: [Double], dates: [String] = ["2026-06-18", "2026-06-19"]
+    ) -> JSONValue {
+        .object([
             "nutritionDays": .array(zip(dates, consumed).map { day, kcal in
                 .object([
                     "logDate": .string(day),

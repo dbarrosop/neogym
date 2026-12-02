@@ -149,12 +149,16 @@ through yesterday, with weekly weight change (kg, left) and seven-day
 average logged Net (kcal, right) on independent scales. Weight change uses
 Body's Weekly change calculation: the average over the latest seven days
 minus the average over the preceding seven. It requires readings in both
-windows; a single-reading window produces an isolated dot. Both series reuse
-the existing owner-scoped reads without filling in missing values. The dashed
-zero line belongs to Net. Net requires positive logged food and an energy row
-for each contributing date. The latest query's Net points can begin one day
-later than the weight window, and a saved iPhone range still ends before its
-then-partial date. Neither series predicts or explains the other.
+windows; a single-reading window produces an isolated dot. Both Net charts in
+Overview use one owner-scoped calorie read covering today, the preceding 30
+dates, and six warm-up dates before those. This lets Net use its full seven-day
+window on the first comparison date. The separate Energy summary still uses
+its usual 30-date window including today; the wider Overview query does not
+share the Energy detail screen's exact cache key. The dashed zero line belongs
+to Net. Net requires positive logged food and an energy row for each
+contributing date. Missing values are not filled, and a saved iPhone range
+still excludes its then-partial date. Neither series predicts or explains the
+other.
 
 Today's Balance card first shows logged intake against energy recorded so
 far, labeling the energy row's timestamp **Energy updated**. The end-of-day

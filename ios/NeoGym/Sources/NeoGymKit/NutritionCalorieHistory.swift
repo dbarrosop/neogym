@@ -56,12 +56,19 @@ public final class NutritionCalorieHistoryViewModel: ObservableObject {
 
     public var history: NutritionCalorieHistory? { state.value }
 
+    /// Optionally limit the number of visible dates without losing their warm-up rows.
+    /// A retained snapshot still uses its own end date and partial-day cutoff.
     public func trend(
-        today: String = IntakeGrouping.formatLocalDate(), calendar: Calendar = AppClock.calendar
+        today: String = IntakeGrouping.formatLocalDate(), visibleDays: Int? = nil, calendar: Calendar = AppClock.calendar
     ) -> CalorieTrend? {
         guard let history, let displayedRange, let partialDay else { return nil }
+        let fetchedStart = displayedRange.visibleFrom(calendar: calendar)
+        let visibleStart = visibleDays.map { days in
+            let start = IntakeGrouping.addLocalDateDays(displayedRange.through, days: 1 - max(days, 1), calendar: calendar)
+            return max(fetchedStart, start)
+        } ?? fetchedStart
         return CalorieTrend(
-            history: history, today: partialDay, visibleFrom: displayedRange.visibleFrom(calendar: calendar),
+            history: history, today: partialDay, visibleFrom: visibleStart,
             visibleThrough: displayedRange.through, showsPartial: partialDay == today, calendar: calendar
         )
     }

@@ -55,10 +55,9 @@ export interface CalorieHistoryRange {
 
 /**
  * Daily calories consumed and net with 7-day averages for a chart window
- * (see `buildCalorieTrend`). Fetches six warm-up days before `start`; the same
- * window shares one cache entry, so Progress › Energy and Overview reuse it.
- * The raw rows (`query.data.dailyEnergyEntries`) can also feed
- * `buildEnergyTrend` for the same window.
+ * (see `buildCalorieTrend`). Fetches six warm-up days before `start`; identical
+ * requests for the same owner share a cache entry. The raw rows can also feed
+ * other trends with a display window contained in the fetched range.
  */
 export function useCalorieHistory({ start, end }: CalorieHistoryRange) {
   const { user } = useAuth();
