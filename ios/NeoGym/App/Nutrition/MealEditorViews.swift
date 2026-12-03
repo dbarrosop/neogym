@@ -4,19 +4,16 @@ import SwiftUI
 struct MealCreateView: View {
     @StateObject private var editor: MealEditorViewModel
     var onCreated: (String) -> Void
-    var onFinished: () -> Void
 
-    @Environment(\.presentationMode) private var presentationMode
+    @Environment(\.dismiss) private var dismiss
     @State private var form: MealFormModel?
 
     init(
         repository: any NutritionFoodMealRepositoryProtocol,
-        onCreated: @escaping (String) -> Void,
-        onFinished: @escaping () -> Void
+        onCreated: @escaping (String) -> Void
     ) {
         _editor = StateObject(wrappedValue: MealEditorViewModel(mealId: nil, repository: repository))
         self.onCreated = onCreated
-        self.onFinished = onFinished
         self.editorRepository = repository
     }
 
@@ -28,22 +25,18 @@ struct MealCreateView: View {
             formTitle: "New meal",
             submitLabel: "Create meal",
             onSubmit: submit,
-            onCancel: {
-                onFinished()
-                presentationMode.wrappedValue.dismiss()
-            }
+            onCancel: { dismiss() }
         )
         .navigationTitle("New meal")
         .navigationBarTitleDisplayMode(.inline)
-        .task { await loadIfNeeded() }
+        .task { await loadFormIfNeeded() }
     }
 
-    private func loadIfNeeded() async {
-        if case .idle = editor.state {
-            await editor.load()
-            if let initialValues = editor.initialValues, form == nil {
-                form = MealFormModel(initialValues: initialValues)
-            }
+    private func loadFormIfNeeded() async {
+        guard form == nil, !editor.state.isLoading else { return }
+        await editor.load()
+        if case .loaded = editor.state, let initialValues = editor.initialValues {
+            form = MealFormModel(initialValues: initialValues)
         }
     }
 
@@ -52,7 +45,6 @@ struct MealCreateView: View {
         Task {
             if let id = await editor.create(values: values) {
                 onCreated(id)
-                presentationMode.wrappedValue.dismiss()
             }
         }
     }
@@ -73,7 +65,7 @@ struct MealCreateView: View {
             case let .failed(message, _) where form == nil:
                 SectionShell(title: formTitle) {
                     AppErrorStateView(title: "Failed to load meal form", message: message) {
-                        Task { await editor.load() }
+                        Task { await loadFormIfNeeded() }
                     }
                 }
                 .padding(20)
@@ -130,7 +122,7 @@ struct MealEditView: View {
                 AppLoadingStateView(title: "Loading meal")
             case let .failed(message, _) where form == nil:
                 SectionShell(title: "Meal") {
-                    AppErrorStateView(title: "Failed to load meal", message: message) { Task { await editor.load() } }
+                    AppErrorStateView(title: "Failed to load meal", message: message) { Task { await loadFormIfNeeded() } }
                 }
                 .padding(20)
             default:
@@ -157,19 +149,20 @@ struct MealEditView: View {
         }
         .navigationTitle("Edit meal")
         .navigationBarTitleDisplayMode(.inline)
-        .task {
-            if case .idle = editor.state {
-                await editor.load()
-                if let initialValues = editor.initialValues, form == nil {
-                    form = MealFormModel(initialValues: initialValues)
-                }
-            }
-        }
+        .task { await loadFormIfNeeded() }
         .confirmationDialog("Delete this meal?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete meal", role: .destructive) { deleteMeal() }
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("Logged meals keep their foods; they just stop linking to this template.")
+        }
+    }
+
+    private func loadFormIfNeeded() async {
+        guard form == nil, !editor.state.isLoading else { return }
+        await editor.load()
+        if case .loaded = editor.state, let initialValues = editor.initialValues {
+            form = MealFormModel(initialValues: initialValues)
         }
     }
 
@@ -187,7 +180,6 @@ struct MealEditView: View {
         Task {
             if await editor.delete() {
                 onDeleted()
-                presentationMode.wrappedValue.dismiss()
             }
         }
     }
@@ -281,6 +273,7 @@ struct MealFormScreen: View {
         .sheet(item: $quickFood) { request in
             NavigationStack {
                 QuickFoodEditorSheet(repository: repository, foodId: request.foodId) { _ in
+                    quickFood = nil
                     Task { await reloadOptions() }
                 }
             }
@@ -434,7 +427,7 @@ struct QuickFoodEditorSheet: View {
                 AppLoadingStateView(title: "Loading food")
             case let .failed(message, _) where form == nil:
                 SectionShell(title: foodId == nil ? "New food" : "Edit food") {
-                    AppErrorStateView(title: "Failed to load food", message: message) { Task { await loadIfNeeded() } }
+                    AppErrorStateView(title: "Failed to load food", message: message) { Task { await loadFormIfNeeded() } }
                 }
                 .padding(20)
             default:
@@ -454,15 +447,14 @@ struct QuickFoodEditorSheet: View {
         }
         .navigationTitle(foodId == nil ? "New food" : "Edit food")
         .navigationBarTitleDisplayMode(.inline)
-        .task { await loadIfNeeded() }
+        .task { await loadFormIfNeeded() }
     }
 
-    private func loadIfNeeded() async {
-        if case .idle = editor.state {
-            await editor.load()
-            if let initialValues = editor.initialValues, form == nil {
-                form = FoodFormModel(initialValues: initialValues)
-            }
+    private func loadFormIfNeeded() async {
+        guard form == nil, !editor.state.isLoading else { return }
+        await editor.load()
+        if case .loaded = editor.state, let initialValues = editor.initialValues {
+            form = FoodFormModel(initialValues: initialValues)
         }
     }
 
@@ -472,11 +464,9 @@ struct QuickFoodEditorSheet: View {
             if let foodId {
                 if await editor.save(values: values) {
                     onSaved(foodId)
-                    dismiss()
                 }
             } else if let id = await editor.create(values: values) {
                 onSaved(id)
-                dismiss()
             }
         }
     }

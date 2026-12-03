@@ -8,6 +8,7 @@ struct RestTimerAccessory: View {
     /// The session open in the Train tab, if any.
     let openSessionId: String?
     let onOpenSession: (String) -> Void
+    let onDismiss: () -> Void
 
     @Environment(\.tabViewBottomAccessoryPlacement) private var placement
     @Environment(\.scenePhase) private var scenePhase
@@ -97,6 +98,13 @@ struct RestTimerAccessory: View {
             .buttonStyle(.plain)
             .foregroundStyle(NeoGymTheme.text)
             .accessibilityLabel("Start rest timer, \(RestTimerPreference.title(seconds: timer.defaultSeconds))")
+            Button(action: onDismiss) {
+                Label("Dismiss rest timer", systemImage: "xmark")
+                    .labelStyle(.iconOnly)
+                    .frame(width: NeoGymTheme.minimumTapTarget, height: NeoGymTheme.minimumTapTarget)
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(NeoGymTheme.textSecondary)
         }
     }
 

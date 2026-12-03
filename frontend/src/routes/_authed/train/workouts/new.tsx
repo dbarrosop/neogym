@@ -4,8 +4,8 @@ import { toast } from "sonner";
 import { FormPage } from "@/components/patterns/form-page";
 import { WorkoutForm, type WorkoutFormValues } from "@/components/workout-form";
 import { graphql } from "@/gql";
-import { Labels_Constraint } from "@/gql/graphql";
 import { gqlRequest } from "@/lib/graphql";
+import { workoutInsert } from "@/lib/workout-input";
 
 const NewWorkoutLabelsQuery = graphql(`
   query NewWorkoutLabels {
@@ -40,31 +40,7 @@ function NewWorkoutRoute() {
   const createMutation = useMutation({
     mutationFn: (values: WorkoutFormValues) =>
       gqlRequest(CreateWorkoutMutation, {
-        obj: {
-          name: values.name,
-          description: values.description || null,
-          workoutExercises: {
-            data: values.exercises.map((e, idx) => ({
-              exerciseId: e.exerciseId,
-              position: idx + 1,
-            })),
-          },
-          workoutLabels: {
-            data: values.labels.map((l) =>
-              l.id
-                ? { labelId: l.id }
-                : {
-                    label: {
-                      data: { name: l.name },
-                      on_conflict: {
-                        constraint: Labels_Constraint.LabelsUserNameKey,
-                        update_columns: [],
-                      },
-                    },
-                  },
-            ),
-          },
-        },
+        obj: workoutInsert(values),
       }),
     onSuccess: (res) => {
       queryClient.invalidateQueries({ queryKey: ["workouts"] });

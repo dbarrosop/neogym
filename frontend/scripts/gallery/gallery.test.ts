@@ -14,6 +14,7 @@ import {
 } from "./backend";
 import catalog from "./catalog.json";
 import { recordedPath, upsert, type WorkflowRecord } from "./driver";
+import { CREATION_CHECKS } from "./editor-creation";
 import { dateBefore, exerciseFixtures, foodFixtures, SEED_DOCUMENTS } from "./fixtures";
 import { CHECK_PHOTO_FILES, CHECK_PHOTOS } from "./progress-photos";
 import { CHECK_DOCUMENTS } from "./workflows";
@@ -121,6 +122,7 @@ describe("frontend gallery safety and registry", () => {
 for (const [name, document] of [
   ...Object.entries(SEED_DOCUMENTS),
   ...Object.entries(CHECK_DOCUMENTS),
+  ...Object.entries(CREATION_CHECKS),
   ["progress photos", CHECK_PHOTOS] as const,
   ["progress photo files", CHECK_PHOTO_FILES] as const,
 ]) {

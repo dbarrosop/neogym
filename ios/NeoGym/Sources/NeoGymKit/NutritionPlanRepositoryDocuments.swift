@@ -196,10 +196,14 @@ public extension NutritionFoodMealRepository {
     """
 
     static func nutritionPlanObject(_ values: NutritionPlanFormValues) -> JSONValue {
-        .object([
+        var object: [String: JSONValue] = [
             "name": .string(values.name),
-            "description": values.description.isEmpty ? .null : .string(values.description),
-            "nutritionPlanMeals": .object([
+            "description": values.description.isEmpty ? .null : .string(values.description)
+        ]
+        // Constellation rejects nested relationships with data: []. A plan
+        // can contain either kind on its own, so only send nonempty relations.
+        if !values.slots.isEmpty {
+            object["nutritionPlanMeals"] = .object([
                 "data": .array(values.slots.map { slot in
                     .object([
                         "mealId": GraphQLScalars.uuid(slot.mealId),
@@ -208,8 +212,10 @@ public extension NutritionFoodMealRepository {
                         "position": .number(Double(slot.position))
                     ])
                 })
-            ]),
-            "nutritionPlanFoods": .object([
+            ])
+        }
+        if !values.foodSlots.isEmpty {
+            object["nutritionPlanFoods"] = .object([
                 "data": .array(values.foodSlots.map { slot in
                     .object([
                         "foodId": GraphQLScalars.uuid(slot.foodId),
@@ -220,7 +226,8 @@ public extension NutritionFoodMealRepository {
                     ])
                 })
             ])
-        ])
+        }
+        return .object(object)
     }
 
     static func saveNutritionPlanVariables(

@@ -81,34 +81,6 @@ def confirm(guide, label):
     guide.tap(label, **({"scope": guide.element(kind="sheet")} if sheets else {}))
 
 
-def return_after_delete(guide, area, screenshot):
-    if not guide.exists(area, kind="navigationBar", timeout=1)["exists"]:
-        guide.shot(screenshot, "Known issue: deleted detail remains until Back")
-        guide.note_issue(
-            "delete-navigation",
-            "Some pushed editors delete the record but leave its now-missing detail page visible. "
-            "Tap the native Back button once to return to the section list.",
-            screenshot,
-        )
-        guide.back()
-    guide.expect(area, kind="navigationBar")
-
-
-def open_created_detail(guide, edit_label, name, issue_screenshot, match="prefix"):
-    if not guide.exists(edit_label, timeout=2)["exists"]:
-        guide.shot(issue_screenshot, "Known issue: creation can leave an unresolved blank destination")
-        guide.note_issue(
-            "create-navigation-after-nested-editor",
-            "After using nested nutrition or label editors, saving a new item can leave a blank pushed destination. "
-            "The item was saved: tap Back, then reopen it from its section list.",
-            issue_screenshot,
-        )
-        guide.back()
-        guide.reveal(name, match=match, direction="down")
-        guide.tap(name, match=match)
-    guide.expect(edit_label, kind="button")
-
-
 def dismiss_keyboard(guide):
     if not guide.exists(None, kind="keyboard", timeout=0.2)["exists"]:
         return
@@ -172,8 +144,9 @@ def session(guide):
     guide.tap("Treadmill run", match="prefix")
     guide.shot("11-session-exercise-picker-selected", "Session: selected exercise ready to add")
     guide.tap("Add 1")
-    guide.reveal("Options for Treadmill run")
-    guide.shot("11-session-added-exercise", "Session: added cardio exercise and earlier workout sessions")
+    # The live-session accessory can overlap a button XCTest reports as hittable.
+    guide.position("Treadmill run", anchor=guide.element("Dumbbell row"))
+    guide.shot("11-session-added-exercise", "Session: added cardio exercise")
     guide.step("Remove an exercise through its options and confirm the removal")
     guide.tap("Options for Treadmill run")
     guide.shot("11-session-exercise-menu", "Session: exercise details and remove actions")
@@ -222,11 +195,13 @@ def workout_edit(guide):
     guide.tap("Strength foundation", match="prefix")
     guide.expect("Edit workout", kind="button")
     guide.shot("12-workout-detail", "Workout: history bars, exercise list and Start session")
-    guide.scroll()
+    guide.position("Notes", anchor=guide.element("Exercises"))
+    guide.reveal("Show all")
     guide.shot("12-workout-detail-notes", "Workout: exercises and markdown notes")
-    if any(item["hittable"] for item in guide.query("Show all")):
-        guide.tap("Show all")
-        guide.shot("12-workout-notes-expanded", "Workout: expanded markdown notes")
+    guide.tap("Show all")
+    guide.expect("Show less", kind="button")
+    guide.position("Notes", anchor=guide.element("Exercises"))
+    guide.shot("12-workout-notes-expanded", "Workout: expanded markdown notes")
     guide.step("Edit the template and reorder its exercise list by long-press")
     guide.tap("Edit workout")
     guide.expect("Edit workout", kind="navigationBar")
@@ -263,7 +238,8 @@ def workout_edit(guide):
     guide.require("Workout deletion detached rather than deleted its sessions",
                   len(guide.rows("sessions")) == sessions_before
                   and all(row.get("workoutId") != original["id"] for row in guide.rows("sessions")))
-    return_after_delete(guide, "Train", "12-workout-deleted-detail-issue")
+    guide.require("Deletion returned directly to the section list",
+                  guide.expect("Train", kind="navigationBar")["exists"])
     guide.tap("Sessions")
     guide.shot("12-workout-deleted-sessions-preserved", "Workout deleted: detached sessions remain in history")
 
@@ -428,7 +404,8 @@ def food_crud(guide):
     confirm(guide, "Delete food")
     guide.require("Deleted private food is absent from the local store",
                   all(row.get("name") != "Guide food edited" for row in guide.rows("foods")))
-    return_after_delete(guide, "Nutrition", "22-food-deleted-detail-issue")
+    guide.require("Deletion returned directly to the section list",
+                  guide.expect("Nutrition", kind="navigationBar")["exists"])
     guide.shot("22-food-deleted", "Food deleted: return to the library")
 
 
@@ -703,7 +680,8 @@ def meal_crud(guide):
     guide.tap("Save changes")
     guide.shot("23-meal-create-filled", "Meal: reordered ingredients and live updated totals")
     guide.tap("Create meal")
-    open_created_detail(guide, "Edit meal", "Guide meal", "23-meal-created-navigation-issue")
+    guide.require("Creation opened the saved detail without pressing Back",
+                  guide.expect("Edit meal", kind="button")["exists"])
     guide.require("Created meal persisted with two ingredients",
                   any(row.get("name") == "Guide meal" for row in guide.rows("meals")))
     guide.shot("23-meal-created", "Meal: newly created template")
@@ -723,7 +701,8 @@ def meal_crud(guide):
     confirm(guide, "Delete meal")
     guide.require("Deleted meal is absent from the local store",
                   all(row.get("name") != "Guide meal edited" for row in guide.rows("meals")))
-    return_after_delete(guide, "Nutrition", "23-meal-deleted-detail-issue")
+    guide.require("Deletion returned directly to the section list",
+                  guide.expect("Nutrition", kind="navigationBar")["exists"])
     guide.shot("23-meal-deleted", "Meal deleted: return to the template library")
 
 
@@ -772,7 +751,8 @@ def plan_crud(guide):
     guide.tap("Rolled oats,", match="prefix")
     guide.shot("21-plan-create-filled", "Plan: two complete time slots")
     guide.tap("Create plan")
-    open_created_detail(guide, "Edit plan", "Guide day", "21-plan-created-navigation-issue")
+    guide.require("Creation opened the saved detail without pressing Back",
+                  guide.expect("Edit plan", kind="button")["exists"])
     plan = next(row for row in guide.rows("plans") if row.get("name") == "Guide day")
     guide.shot("21-plan-created", "Plan: newly created template")
     guide.tap("Use for today")
@@ -809,8 +789,12 @@ def plan_crud(guide):
     advance_wheel(guide)
     guide.tap("Done", scope=guide.element(kind="navigationBar"))
     guide.shot("21-plan-slots-merged", "Plan: changing a slot time merges it with an existing slot")
+    guide.step("Save changes and check the refreshed detail without opening it again")
     guide.tap("Save changes")
+    guide.expect("Edit plan", kind="button")
     guide.expect("Guide day edited")
+    saved = next(row for row in guide.rows("plans") if row["id"] == plan["id"])
+    guide.require("The edited plan name was saved", saved["name"] == "Guide day edited")
     guide.shot("21-plan-updated", "Plan: updated name, label and entry time")
     guide.step("Delete the plan; today's selected plan is detached without deleting logged food")
     logs_before = len(guide.rows("logEntries"))
@@ -823,7 +807,8 @@ def plan_crud(guide):
                   all(row["id"] != plan["id"] for row in guide.rows("plans"))
                   and all(row.get("nutritionPlanId") != plan["id"] for row in guide.rows("days"))
                   and len(guide.rows("logEntries")) == logs_before)
-    return_after_delete(guide, "Nutrition", "21-plan-deleted-detail-issue")
+    guide.require("Deletion returned directly to the section list",
+                  guide.expect("Nutrition", kind="navigationBar")["exists"])
     guide.shot("21-plan-deleted", "Plan deleted: return to the library")
 
 
@@ -893,7 +878,8 @@ def body_crud(guide):
     guide.shot("33-body-delete-confirmation", "Measurement: delete confirmation")
     confirm(guide, "Delete measurement")
     guide.require("Measurement deletion restored the fixture count", len(guide.rows("body")) == before)
-    return_after_delete(guide, "Progress", "33-body-deleted-detail-issue")
+    guide.require("Deletion returned directly to the section list",
+                  guide.expect("Progress", kind="navigationBar")["exists"])
     guide.shot("33-body-deleted", "Measurement deleted: return to Body")
 
 
@@ -952,7 +938,8 @@ def energy_crud(guide):
     guide.shot("34-energy-delete-confirmation", "Energy: delete confirmation")
     confirm(guide, "Delete energy")
     guide.require("Energy deletion restored the fixture count", len(guide.rows("energy")) == before)
-    return_after_delete(guide, "Progress", "34-energy-deleted-detail-issue")
+    guide.require("Deletion returned directly to the section list",
+                  guide.expect("Progress", kind="navigationBar")["exists"])
     guide.shot("34-energy-deleted", "Energy deleted: return to history")
 
 
@@ -966,8 +953,9 @@ def progress_charts(guide):
     guide.position("Energy", anchor=guide.element("Body", kind="text"))
     guide.shot("30-overview-energy", "Progress Overview: energy and calorie balance summary")
     guide.step("View the always-visible Weight change & logged Net card")
-    guide.reveal("Weight change & logged Net", kind="text")
-    guide.reveal("Weekly weight change and logged Net 7-day average", kind="any")
+    guide.position("Weight change & logged Net", anchor=guide.element("Energy", kind="text"))
+    guide.expect("Weekly weight change and logged Net 7-day average", kind="any")
+    guide.shot("30-overview-weight-net", "Progress Overview: weekly weight change and logged Net together")
     guide.reveal("See all body", direction="down")
     guide.reveal("See all energy")
     guide.tap("See all energy")
@@ -1036,7 +1024,8 @@ def journal_crud(guide):
     guide.tap("Add")
     guide.shot("40-journal-create-filled", "Journal: Markdown and label ready to save")
     guide.tap("Save entry")
-    open_created_detail(guide, "Edit entry", "Guide entry", "40-journal-created-navigation-issue", match="contains")
+    guide.require("Creation opened the saved detail without pressing Back",
+                  guide.expect("Edit entry", kind="button")["exists"])
     guide.require("The journal entry and its label were persisted", len(guide.rows("journal")) == before + 1)
     guide.shot("40-journal-created", "Journal: newly created rendered entry")
     guide.step("Edit the title, then delete the entry with confirmation")
@@ -1052,7 +1041,8 @@ def journal_crud(guide):
     guide.shot("40-journal-delete-confirmation", "Journal: delete confirmation")
     confirm(guide, "Delete entry")
     guide.require("Journal deletion restored the fixture count", len(guide.rows("journal")) == before)
-    return_after_delete(guide, "Me", "40-journal-deleted-detail-issue")
+    guide.require("Deletion returned directly to the section list",
+                  guide.expect("Me", kind="navigationBar")["exists"])
     guide.shot("40-journal-deleted", "Journal deleted: return to the list")
     guide.tap("guide-note")
     guide.expect("No entries match these labels")

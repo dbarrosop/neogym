@@ -4,19 +4,16 @@ import SwiftUI
 struct NutritionPlanCreateView: View {
     @StateObject private var editor: NutritionPlanEditorViewModel
     var onCreated: (String) -> Void
-    var onFinished: () -> Void
 
-    @Environment(\.presentationMode) private var presentationMode
+    @Environment(\.dismiss) private var dismiss
     @State private var form: NutritionPlanFormModel?
 
     init(
         repository: any NutritionFoodMealRepositoryProtocol,
-        onCreated: @escaping (String) -> Void,
-        onFinished: @escaping () -> Void
+        onCreated: @escaping (String) -> Void
     ) {
         _editor = StateObject(wrappedValue: NutritionPlanEditorViewModel(planId: nil, repository: repository))
         self.onCreated = onCreated
-        self.onFinished = onFinished
         self.editorRepository = repository
     }
 
@@ -28,10 +25,7 @@ struct NutritionPlanCreateView: View {
             formTitle: "New plan",
             submitLabel: "Create plan",
             onSubmit: submit,
-            onCancel: {
-                onFinished()
-                presentationMode.wrappedValue.dismiss()
-            }
+            onCancel: { dismiss() }
         )
         .navigationTitle("New plan")
         .navigationBarTitleDisplayMode(.inline)
@@ -39,11 +33,10 @@ struct NutritionPlanCreateView: View {
     }
 
     private func loadIfNeeded() async {
-        if case .idle = editor.state {
-            await editor.load()
-            if let initialValues = editor.initialValues, form == nil {
-                form = NutritionPlanFormModel(initialValues: initialValues)
-            }
+        guard form == nil else { return }
+        await editor.load()
+        if let initialValues = editor.initialValues, editor.state.value != nil {
+            form = NutritionPlanFormModel(initialValues: initialValues)
         }
     }
 
@@ -52,7 +45,6 @@ struct NutritionPlanCreateView: View {
         Task {
             if let id = await editor.create(values: values) {
                 onCreated(id)
-                presentationMode.wrappedValue.dismiss()
             }
         }
     }
@@ -73,7 +65,7 @@ struct NutritionPlanCreateView: View {
             case let .failed(message, _) where form == nil:
                 SectionShell(title: formTitle) {
                     AppErrorStateView(title: "Failed to load plan form", message: message) {
-                        Task { await editor.load() }
+                        Task { await loadIfNeeded() }
                     }
                 }
                 .padding(20)
@@ -85,9 +77,9 @@ struct NutritionPlanCreateView: View {
                         meals: editor.meals,
                         foods: editor.foods,
                         repository: editorRepository,
-                        reloadOptions: { await editor.load() },
+                        reloadOptions: { await editor.reloadOptions() },
                         isSubmitting: editor.saveState.isLoading,
-                        errorMessage: form.errorMessage ?? editor.saveState.errorMessage,
+                        errorMessage: form.errorMessage ?? editor.saveState.errorMessage ?? editor.state.errorMessage,
                         onSubmit: onSubmit,
                         onCancel: onCancel
                     )
@@ -104,9 +96,12 @@ struct NutritionPlanEditView: View {
     var onSaved: () -> Void
     var onDeleted: () -> Void
 
-    @Environment(\.presentationMode) private var presentationMode
+    @Environment(\.dismiss) private var dismiss
     @State private var form: NutritionPlanFormModel?
     @State private var confirmDelete = false
+    @State private var showSaveError = false
+
+    private var saveError: String? { form?.errorMessage ?? editor.saveState.errorMessage }
 
     init(
         planId: String,
@@ -131,7 +126,7 @@ struct NutritionPlanEditView: View {
                 AppLoadingStateView(title: "Loading plan")
             case let .failed(message, _) where form == nil:
                 SectionShell(title: "Plan") {
-                    AppErrorStateView(title: "Failed to load plan", message: message) { Task { await editor.load() } }
+                    AppErrorStateView(title: "Failed to load plan", message: message) { Task { await loadIfNeeded() } }
                 }
                 .padding(20)
             default:
@@ -142,13 +137,11 @@ struct NutritionPlanEditView: View {
                         meals: editor.meals,
                         foods: editor.foods,
                         repository: editorRepository,
-                        reloadOptions: { await editor.load() },
+                        reloadOptions: { await editor.reloadOptions() },
                         isSubmitting: editor.saveState.isLoading || editor.deleteState.isLoading,
-                        errorMessage: form.errorMessage
-                            ?? editor.saveState.errorMessage
-                            ?? editor.deleteState.errorMessage,
+                        errorMessage: saveError ?? editor.deleteState.errorMessage ?? editor.state.errorMessage,
                         onSubmit: submit,
-                        onCancel: { presentationMode.wrappedValue.dismiss() },
+                        onCancel: { dismiss() },
                         deleteAction: { confirmDelete = true }
                     )
                 } else {
@@ -158,13 +151,11 @@ struct NutritionPlanEditView: View {
         }
         .navigationTitle("Edit plan")
         .navigationBarTitleDisplayMode(.inline)
-        .task {
-            if case .idle = editor.state {
-                await editor.load()
-                if let initialValues = editor.initialValues, form == nil {
-                    form = NutritionPlanFormModel(initialValues: initialValues)
-                }
-            }
+        .task { await loadIfNeeded() }
+        .alert("Couldn't save plan", isPresented: $showSaveError) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(saveError ?? "Try again.")
         }
         .confirmationDialog("Delete this plan?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete plan", role: .destructive) { deletePlan() }
@@ -174,12 +165,25 @@ struct NutritionPlanEditView: View {
         }
     }
 
+    private func loadIfNeeded() async {
+        guard form == nil else { return }
+        await editor.load()
+        if let initialValues = editor.initialValues {
+            form = NutritionPlanFormModel(initialValues: initialValues)
+        }
+    }
+
     private func submit() {
-        guard let values = form?.valuesForSubmit(availableMeals: editor.meals, availableFoods: editor.foods) else { return }
+        guard !editor.saveState.isLoading else { return }
+        guard let values = form?.valuesForSubmit(availableMeals: editor.meals, availableFoods: editor.foods) else {
+            showSaveError = true
+            return
+        }
         Task {
             if await editor.save(values: values) {
                 onSaved()
-                presentationMode.wrappedValue.dismiss()
+            } else {
+                showSaveError = true
             }
         }
     }
@@ -188,7 +192,6 @@ struct NutritionPlanEditView: View {
         Task {
             if await editor.delete() {
                 onDeleted()
-                presentationMode.wrappedValue.dismiss()
             }
         }
     }

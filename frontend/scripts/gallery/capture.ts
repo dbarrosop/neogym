@@ -14,12 +14,14 @@ import packageJSON from "../../package.json";
 import { CaptureBackend, captureOrigin, galleryMail, LOCAL_AUTH, readOTP } from "./backend";
 import catalog from "./catalog.json";
 import { GalleryDriver, guardNetwork, type Manifest, saveManifest } from "./driver";
+import { capturePlanCreation, captureWorkoutCreation } from "./editor-creation";
 import { seedFixtures } from "./fixtures";
 import fixture from "./profile.json";
 import { captureProgressPhotos } from "./progress-photos";
 import { galleryDate, galleryPostgres, lockGallery, seedGalleryAccount } from "./seed";
 import {
   captureAppearance,
+  captureBodyCharts,
   captureExerciseDetail,
   captureJournal,
   captureMealEdit,
@@ -214,10 +216,13 @@ async function captureProfile(
       "today-summary": () => captureTodaySummary(guide),
       session: () => captureSession(guide, backend, ids),
       "exercise-detail": () => captureExerciseDetail(guide, ids),
+      "workout-create": () => captureWorkoutCreation(guide, backend),
+      "plan-create": () => capturePlanCreation(guide, backend),
       "plan-log": () => capturePlanLog(guide, backend, ids),
       "plan-edit": () => capturePlanEdit(guide, backend, ids),
       "meal-edit": () => captureMealEdit(guide, backend, ids),
       "progress-calories": () => captureProgressCalories(guide),
+      "body-charts": () => captureBodyCharts(guide),
       "progress-photos": () => captureProgressPhotos(guide, backend, galleryDate),
       "journal-crud": () => captureJournal(guide, backend),
       appearance: () => captureAppearance(guide),

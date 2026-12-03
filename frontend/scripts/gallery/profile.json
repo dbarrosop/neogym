@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "fixtureVersion": 3,
+  "fixtureVersion": 4,
   "now": "2025-01-15T09:41:00.000Z",
   "energyUpdatedTime": "09:32:00Z",
   "rasterArgs": ["--disable-gpu", "--disable-partial-raster"],

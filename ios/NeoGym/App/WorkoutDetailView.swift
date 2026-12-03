@@ -9,7 +9,6 @@ struct WorkoutDetailView: View {
     var onSessionStarted: (String) -> Void
     var onDeleted: () -> Void
 
-    @Environment(\.presentationMode) private var presentationMode
 
     init(
         workoutId: String,
@@ -60,10 +59,7 @@ struct WorkoutDetailView: View {
                         exercisesRepository: exercisesRepository,
                         currentUserId: currentUserId,
                         onSaved: { Task { await viewModel.load() } },
-                        onDeleted: {
-                            onDeleted()
-                            presentationMode.wrappedValue.dismiss()
-                        }
+                        onDeleted: onDeleted
                     )
                 } label: {
                     Text("Edit")

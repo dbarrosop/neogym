@@ -8,11 +8,11 @@ with fictional private data. It is static documentation, separate from the deplo
 app: open `gallery.html` directly in a browser, keeping `screenshots/` beside it.
 Viewing needs no backend, dev server, Playwright or internet connection.
 
-The catalog contains **117 original viewport screenshots**, **52 recorded
-walkthroughs** and **56 visual rows**. The desktop Today summary and Journal
-create/edit/delete rows reuse context frames rather than duplicating screenshots. Each row
-reads left to right; search filters by words, and Screen size changes presentation
-size without changing the original PNGs.
+The catalog contains **133 original viewport screenshots**, **58 recorded
+walkthroughs** and **62 visual rows**. Rows such as the desktop Today summary,
+Body charts and Journal create/edit/delete reuse context frames instead of
+duplicating screenshots. Each row reads left to right; search filters by words,
+and Screen size changes the display size without changing the original PNGs.
 
 ## Layouts and capture conditions
 
@@ -57,20 +57,23 @@ The following representative workflows add intermediate states and assertions:
 - **Strength logging and rest:** log a prefilled second set, extend rest, switch
   to Today, then return through the timer link and Skip. Open the saved row,
   edit its reps, and verify the two sets and updated count on the backend.
+- **Workout creation:** save a named template without labels or exercises; the
+  detail keeps Start session disabled until exercises are added.
 - **Exercise details:** inspect recent sets, open the exercise from its session
   Options menu, and read its strength chart. Mobile checks that instructions
   come before Progress.
 - **Planned nutrition logging:** an occupied breakfast slot asks before appending
   its planned meal. Backend reads verify three new food snapshots and one meal
   group, and the planned slot remains available.
-- **Nutrition editors:** move a food into an existing plan slot and verify both
-  items' saved time and position. Change an ingredient in a meal, inspect live
-  totals, and check that the plan reference prevents deletion.
-- **Progress Overview and Calories:** the current driver scrolls to the
-  permanent **Weight change & logged Net** card, checks the dual-axis chart and
-  both detail links, then follows the Energy shortcut and changes only the
-  Calories period. These retained captures predate the [shared chart readout
-  (also the legend) and labeled mini charts](../developers/charts.md).
+- **Nutrition editors:** create both a food-only and a meal-only plan. Move a food
+  into an existing plan slot and verify both items' saved time and position. Change
+  a meal ingredient, inspect live totals, and check that the plan reference
+  prevents deletion.
+- **Progress Overview and Calories:** inspect **Weight change & logged Net**,
+  then follow the Energy shortcut and change only the Calories period.
+- **Body charts:** switch between **Trend** (kg and % on separate axes) and
+  **Weekly change** (kg and percentage points with a shared zero line) without
+  changing the selected period.
 - **Private progress photos:** open the gallery from the Body photo card, check
   in generated Front A and Back A illustrations on an earlier date, then a later
   Front A, and read the contact sheet with its Add slot. Step between the Front A
@@ -82,18 +85,6 @@ The following representative workflows add intermediate states and assertions:
   and return to the list. Fresh backend reads confirm each outcome.
 - **Appearance:** select Light, navigate to Today, then restore Dark.
 
-The current **Progress › Body** card keeps one Period when switching between
-**Trend** (kg and % on separate axes) and **Weekly change** (kg on the left and
-percentage points on the right, sharing a dashed zero line). Focus the chart
-and use the arrow keys to inspect the readings behind each point. The retained Body captures predate this chart
-layout; the published catalog does not show Weekly change.
-
-The retained Today frames show the old card order and per-exercise set rows in
-Training. They predate the 14-day Body window and the **Energy updated** label.
-The retained Progress Overview and Energy frames also predate the recorded-date
-labels. The permanent **Weight change & logged Net** card is below Energy in the
-current app; it is not shown in the retained frames.
-
 A section-root screenshot is a visible-viewport overview, not proof of every
 control or everything below the fold. Recorded checks prove only their stated
 outcomes. File validation verifies retained evidence; it does not rerun workflows.
@@ -104,9 +95,7 @@ This catalog does **not** cover exhaustive CRUD, cardio entry, every
 empty/loading/error state, tablet breakpoints, all themes, keyboard/screen-reader
 behavior, production deployment or cross-browser compatibility. It does not
 exercise account creation, OTP resend, or PKCE email changes, or claim cloud
-email delivery. Retained frames show the captured revision: mobile auth
-field sizing and the open session card header may differ from the current app
-until those frames are refreshed.
+email delivery.
 
 Apple Health tags come from fictional fixture notes and demonstrate read-only
 presentation. The web cannot import Apple Health or connect an Apple Watch;

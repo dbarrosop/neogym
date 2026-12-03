@@ -78,7 +78,7 @@ LAYOUT = [
         story("start-workout", "Start a session from a workout", "workout-edit", "12-workout-",
               "detail started-session"),
         story("delete-workout", "Delete a workout without deleting its sessions", "workout-edit", "12-workout-",
-              "detail edit delete-confirmation deleted-detail-issue deleted-sessions-preserved"),
+              "detail edit delete-confirmation deleted-sessions-preserved"),
         whole("public-workout", ["12-workouts"]),
         whole("root-train-exercises"),
         whole("exercise-catalog", ["13-exercises"]),
@@ -129,14 +129,14 @@ LAYOUT = [
         whole("plan-browse", ["21-plans"]),
         story("create-plan", "Create a mixed meal/food plan, with an inline new meal", "plan-crud", "21-plan-",
               "create new-slot meal-picker inline-new-meal inline-meal-created food-picker mixed-slot "
-              "create-filled created-navigation-issue created", ["21-plans"]),
+              "create-filled created", ["21-plans"]),
         story("use-plan-today", "Use a plan for today", "plan-crud", "21-plan-",
               "created used-for-today"),
         story("edit-plan", "Edit a plan: move entries, label meals and merge time slots", "plan-crud", "21-plan-",
               "created entry-menu entry-time-sheet entry-moved-time slot-label-alert slot-label-updated "
               "slot-time-sheet slots-merged updated"),
         story("delete-plan", "Delete a nutrition plan", "plan-crud", "21-plan-",
-              "updated delete-confirmation deleted-detail-issue deleted"),
+              "updated delete-confirmation deleted"),
         whole("root-nutrition-foods"),
         whole("food-browse", ["22-foods"]),
         story("create-food", "Create a private food", "food-crud", "22-food-",
@@ -144,7 +144,7 @@ LAYOUT = [
         story("edit-food", "Edit a private food", "food-crud", "22-food-",
               "created edit updated"),
         story("delete-food", "Delete a private food", "food-crud", "22-food-",
-              "updated edit delete-confirmation deleted-detail-issue deleted"),
+              "updated edit delete-confirmation deleted"),
         whole("root-nutrition-meals"),
         whole("meal-browse", ["23-meals"]),
         story("create-meal", "Create a meal, including inline food creation and editing", "meal-crud", "23-meal-",
@@ -153,12 +153,12 @@ LAYOUT = [
         story("edit-meal", "Edit a meal and remove an ingredient", "meal-crud", "23-meal-",
               "created edit-remove-ingredient updated"),
         story("delete-meal", "Delete an unreferenced meal", "meal-crud", "23-meal-",
-              "updated edit-remove-ingredient delete-confirmation deleted-detail-issue deleted"),
+              "updated edit-remove-ingredient delete-confirmation deleted"),
     ]),
     ("progress", "Progress", [
         whole("root-progress-overview"),
         story("progress-overview", "Browse the Progress overview cards", "progress-charts", "30-overview-",
-              "strength body energy", ["30-progress-overview"]),
+              "strength body energy weight-net", ["30-progress-overview"]),
         whole("root-progress-muscles"),
         story("select-muscle", "Select a muscle and inspect weighted-set history", "progress-charts", "31-muscles-",
               "stacked-bars selected-quadriceps", ["31-muscles"]),
@@ -175,7 +175,7 @@ LAYOUT = [
         story("edit-body", "Edit a body measurement", "body-crud", "33-body-",
               "created edit updated"),
         story("delete-body", "Delete a body measurement", "body-crud", "33-body-",
-              "updated edit delete-confirmation deleted-detail-issue deleted"),
+              "updated edit delete-confirmation deleted"),
         whole("root-progress-energy"),
         whole("energy-history", ["34-energy"]),
         story("create-energy", "Add daily energy, including duplicate-date validation", "energy-crud", "34-energy-",
@@ -183,17 +183,17 @@ LAYOUT = [
         story("edit-energy", "Edit daily energy", "energy-crud", "34-energy-",
               "created edit updated"),
         story("delete-energy", "Delete daily energy", "energy-crud", "34-energy-",
-              "updated edit delete-confirmation deleted-detail-issue deleted"),
+              "updated edit delete-confirmation deleted"),
     ]),
     ("me", "Me", [
         whole("root-me-journal"),
         whole("journal-browse", ["40-journal"]),
         story("create-journal", "Create a Markdown journal entry and a new label", "journal-crud", "40-journal-",
-              "create markdown-editor label-input create-filled created-navigation-issue created", ["40-journal"]),
+              "create markdown-editor label-input create-filled created", ["40-journal"]),
         story("edit-journal", "Edit a journal entry", "journal-crud", "40-journal-",
               "created edit updated"),
         story("delete-journal", "Delete a journal entry", "journal-crud", "40-journal-",
-              "updated delete-confirmation deleted-detail-issue deleted"),
+              "updated delete-confirmation deleted"),
         story("empty-journal", "Inspect a journal label with no matching entries", "journal-crud", "40-journal-",
               "empty-label-filter", ["40-journal"]),
         whole("root-me-account"),
@@ -238,7 +238,7 @@ $style
 <p class="stats">$row_count visual workflow rows · $image_count original screenshots · $workflow_count source walkthroughs</p>
 <p><a href="widgets-watch/gallery.html">Widgets &amp; Watch · 45 production-view visual fixtures</a> —
 separate simulator fixture apps, not system-hosted surfaces or verified interactive workflows.
-<a href="widgets-watch/README.md">Scope and reproduction</a>. The iPhone walkthrough counts below are unchanged.</p>
+<a href="widgets-watch/README.md">Scope and reproduction</a>. These are not included in the iPhone walkthrough counts.</p>
 <p>One workflow per row, read <strong>left to right</strong>. Scroll each strip sideways for the remaining screens.
 Click a screenshot to open the full-resolution PNG in a new tab.</p>
 <p class="muted">These visual sequences are assembled from recorded simulator walkthroughs, not new continuous recordings.
@@ -246,10 +246,10 @@ List, detail and editor views are intentionally reused so you can follow each ro
 “Reused view” marks an image appearing in more than one row.</p>
 <details><summary>Scope, evidence and known limitations</summary>
 <p>Actual iPhone 17 · iOS 27 · English · portrait captures, with fictional offline demo data.
-Dark by default; Light/System preference changes are labeled. Dates are not frozen.</p>
+Dark by default; Light/System preference changes are labeled. The manifest records the app clock and simulator
+profile for each captured image.</p>
 <p>Bundled capture runs are split into smaller view/create/edit/delete workflows. Expand a row's source actions
-and checks for the original recorded run, which may cover several rows. Known navigation defects remain
-called out beside their evidence; a passed run does not mean those defects are fixed.</p>
+and checks for the original recorded run, which may cover several rows.</p>
 <p>Real OTP authentication, Apple Health/Watch, widgets, notifications, Live Activities, signing and App Review
 approval require separate live or hardware validation. Public auth screens here stop before submitting.</p>
 <p><a href="README.md">Full guide and coverage</a> · <a href="workflows.md">Recorded action log</a> ·

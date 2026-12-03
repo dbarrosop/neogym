@@ -151,7 +151,6 @@ struct JournalEntryDetailView: View {
     var onDeleted: () -> Void
     var onMutated: () -> Void
 
-    @Environment(\.presentationMode) private var presentationMode
 
     init(
         entryId: String,
@@ -186,10 +185,7 @@ struct JournalEntryDetailView: View {
                                 onMutated()
                                 Task { await viewModel.load() }
                             },
-                            onDeleted: {
-                                onDeleted()
-                                presentationMode.wrappedValue.dismiss()
-                            }
+                            onDeleted: onDeleted
                         )
                     } label: {
                         Text("Edit")
@@ -246,18 +242,15 @@ struct JournalEntryCreateView: View {
     @StateObject private var editor: JournalEntryEditorViewModel
     @State private var form: JournalEntryFormModel?
     var onCreated: (String) -> Void
-    var onFinished: () -> Void
 
-    @Environment(\.presentationMode) private var presentationMode
+    @Environment(\.dismiss) private var dismiss
 
     init(
         repository: any JournalRepositoryProtocol,
-        onCreated: @escaping (String) -> Void,
-        onFinished: @escaping () -> Void
+        onCreated: @escaping (String) -> Void
     ) {
         _editor = StateObject(wrappedValue: JournalEntryEditorViewModel(entryId: nil, repository: repository))
         self.onCreated = onCreated
-        self.onFinished = onFinished
     }
 
     var body: some View {
@@ -270,7 +263,7 @@ struct JournalEntryCreateView: View {
             case let .failed(message, _) where form == nil:
                 SectionShell(title: "New entry") {
                     AppErrorStateView(title: "Failed to load labels", message: message) {
-                        Task { await editor.load() }
+                        Task { await loadFormIfNeeded() }
                     }
                 }
                 .padding(20)
@@ -283,10 +276,7 @@ struct JournalEntryCreateView: View {
                         isSubmitting: editor.saveState.isLoading,
                         errorMessage: form.errorMessage ?? editor.saveState.errorMessage,
                         onSubmit: submit,
-                        onCancel: {
-                            onFinished()
-                            presentationMode.wrappedValue.dismiss()
-                        }
+                        onCancel: { dismiss() }
                     )
                 } else {
                     AppLoadingStateView(title: "Preparing form")
@@ -295,13 +285,14 @@ struct JournalEntryCreateView: View {
         }
         .navigationTitle("New entry")
         .navigationBarTitleDisplayMode(.inline)
-        .task {
-            if case .idle = editor.state {
-                await editor.load()
-                if let initialValues = editor.initialValues, form == nil {
-                    form = JournalEntryFormModel(initialValues: initialValues)
-                }
-            }
+        .task { await loadFormIfNeeded() }
+    }
+
+    private func loadFormIfNeeded() async {
+        guard form == nil, !editor.state.isLoading else { return }
+        await editor.load()
+        if case .loaded = editor.state, let initialValues = editor.initialValues {
+            form = JournalEntryFormModel(initialValues: initialValues)
         }
     }
 
@@ -310,7 +301,6 @@ struct JournalEntryCreateView: View {
         Task {
             if let id = await editor.create(values: values) {
                 onCreated(id)
-                presentationMode.wrappedValue.dismiss()
             }
         }
     }
@@ -346,7 +336,7 @@ struct JournalEntryEditView: View {
             case let .failed(message, _) where form == nil:
                 SectionShell(title: "Entry") {
                     AppErrorStateView(title: "Failed to load entry", message: message) {
-                        Task { await editor.load() }
+                        Task { await loadFormIfNeeded() }
                     }
                 }
                 .padding(20)
@@ -371,14 +361,7 @@ struct JournalEntryEditView: View {
         }
         .navigationTitle("Edit entry")
         .navigationBarTitleDisplayMode(.inline)
-        .task {
-            if case .idle = editor.state {
-                await editor.load()
-                if let initialValues = editor.initialValues, form == nil {
-                    form = JournalEntryFormModel(initialValues: initialValues)
-                }
-            }
-        }
+        .task { await loadFormIfNeeded() }
         .confirmationDialog("Delete this entry?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete entry", role: .destructive) { deleteEntry() }
             Button("Cancel", role: .cancel) {}
@@ -387,6 +370,14 @@ struct JournalEntryEditView: View {
                 "The entry and its label associations will be removed. "
                     + "Your custom labels stay available for future entries."
             )
+        }
+    }
+
+    private func loadFormIfNeeded() async {
+        guard form == nil, !editor.state.isLoading else { return }
+        await editor.load()
+        if case .loaded = editor.state, let initialValues = editor.initialValues {
+            form = JournalEntryFormModel(initialValues: initialValues)
         }
     }
 
@@ -404,7 +395,6 @@ struct JournalEntryEditView: View {
         Task {
             if await editor.delete() {
                 onDeleted()
-                presentationMode.wrappedValue.dismiss()
             }
         }
     }

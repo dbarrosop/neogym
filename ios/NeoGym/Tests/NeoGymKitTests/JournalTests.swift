@@ -101,6 +101,14 @@ final class JournalRepositoryTests: XCTestCase {
         XCTAssertEqual(labelRows[1]["label"]?["on_conflict"]?["update_columns"]?.arrayValue, [])
     }
 
+    func testUnlabelledEntryOmitsEmptyNestedLabels() {
+        let object = JournalRepository.createEntryObject(JournalEntryFormValues(
+            entryDate: "2026-06-27", title: "", body: "Body", labels: []
+        ))
+        XCTAssertNil(object["journalEntryLabels"])
+        XCTAssertEqual(object["body"], .string("Body"))
+    }
+
     func testSaveEntryVariablesDiffLabelsAndOmitForbiddenColumns() async throws {
         let fake = FakeGraphQLService(replies: [.json(.object([
             "updateJournalEntry": .object(["id": .string("entry-1")])

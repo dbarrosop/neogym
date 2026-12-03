@@ -80,22 +80,18 @@ final class TodayNavigationWiringTests: XCTestCase {
         XCTAssertFalse(shell.contains("deepLinks?.$pending"), "The router owns the deferred publisher, not each render")
     }
 
-    func testCreateToDetailStillAppendsAfterTheCreateViewDismisses() throws {
-        for area in ["Nutrition", "Progress"] {
+    func testCreateToDetailReplacesTheActiveCreateRoute() throws {
+        let destinations = [
+            "Nutrition": ["planDetail", "foodDetail", "mealDetail"],
+            "Progress": ["bodyMeasurementDetail", "energyDetail"],
+            "Me": ["journalEntryDetail"]
+        ]
+        for (area, routes) in destinations {
             let source = try shellSource("\(area)NavigationView")
-            let deferredAppend = #"(?s)private func openRouteAfterCurrentTransition\(_ route: "# + area
-                + #"Route\)\s*\{.*?DispatchQueue\.main\.async\s*\{\s*path\.append\(route\)\s*\}"#
-            XCTAssertNotNil(source.range(of: deferredAppend, options: .regularExpression))
-            var outsideRetirement = source
-            if area == "Progress" {
-                // Allow only the guarded photo form retirement to pop a route.
-                let retirement = #"private func retirePhotoForm\(_ route: ProgressRoute\) \{\s*"#
-                    + #"guard path\.last == route else \{ return \}\s*switch route \{\s*"#
-                    + #"case \.progressPhotoCreate, \.progressPhotoEdit: path\.removeLast\(\)\s*default: break\s*\}\s*\}"#
-                let range = try XCTUnwrap(source.range(of: retirement, options: .regularExpression))
-                outsideRetirement.removeSubrange(range)
+            XCTAssertFalse(source.contains("openRouteAfterCurrentTransition"), "Do not race dismiss with a delayed push")
+            for route in routes {
+                XCTAssertTrue(source.contains("path.finishRoute(route, replacingWith: .\(route)(id))"))
             }
-            XCTAssertFalse(outsideRetirement.contains("path.removeLast()"), "The create view already dismisses its own route")
         }
     }
 }

@@ -44,11 +44,11 @@ it. Resolve the capture profile independently of launch arguments: an invalid
 retain the process opt-in for a later **Try demo**. Ordinary demo/live clocks and
 SDK/Auth/HealthKit deadlines stay real. New
 visible date defaults should use `AppClock.now()` / `AppClock.calendar` or an
-explicit injected clock. Unchanged captures preserve PNG/provenance/order; after
-baseline adoption, use only affected groups and keep baseline migrations separate
-from feature work. Until the one-time profile baseline lands, every group refresh
-produces frozen-profile frames: publish only a reviewed full `--group all` baseline
-or defer publication; `validate` rejects mixed legacy/profile or profile versions.
+explicit injected clock. The published iPhone catalog uses this profile throughout.
+Refresh only affected groups and preserve unchanged PNGs, provenance and order.
+Keep profile/runtime changes in a separate reviewed full `--group all` baseline
+with updated manifest `data`/`statusBar` summaries; `validate` rejects mixed
+legacy/profile or profile-version catalogs.
 The `NeoGym` XcodeGen scheme includes `NeoGymUITests`; host `Demo*Tests` cover
 repository behavior and source wiring. Do not claim these replace real backend,
 hardware, signing or App Review acceptance. Apple must approve omitting normal
@@ -652,10 +652,13 @@ section records how the iPhone app implements it.
   and start/log actions in the content; there are no `.bottomBar` actions.
   `openSession` in the shell selects Train and pushes the session (or pops back
   to it); it serves deep links, Today, the accessory and start-session callbacks
-  from any tab. Post-create, the create view pops itself with `dismiss()` and
-  the area root's `openRouteAfterCurrentTransition(_:)` appends the detail
-  route on the next runloop tick, so Back returns to the section root; do not
-  add a `removeLast()` there. Cross-tab invalidation uses shell revisions
+  from any tab. Create flows that open the new record replace the create route
+  with the detail in one area-owned path update. After deleting a record from
+  its editor, the area removes the detail and editor together. A nested picker
+  or sheet owns its own completion instead; do not also call `dismiss()` from
+  the form on success. Plan edit uses a value route: Save pops it and revalidates
+  the detail; a rejected save leaves the draft in place and shows an alert.
+  Cross-tab invalidation uses shell revisions
   (`trainingRevision`, `nutritionRevision`) passed down as reload tokens.
 - **Rest timer and live session**: `NeoGymKit.RestTimerAccountScope` owns one
   per-owner `RestTimerController` and supplies it to the shell. Only a matching
@@ -684,10 +687,13 @@ section records how the iPhone app implements it.
   to `RestTimerController.extendPersisted`/`cancelPersisted` for the stored owner,
   then awaits notification scheduling and the ActivityKit work before the intent
   returns. Demo detaches it. `RestTimerAccessory` is the `.tabViewBottomAccessory`
-  content, enabled while a session is in the Train stack or a rest runs: it
-  shows the countdown with +30 s and Skip (only Skip in the inline placement)
-  and opens the session on tap. Logging a set starts the default rest
-  (`RestTimerPreference`, set under Me › Account) with a `RestTimerSetContext`
+  content. It shows the open session until dismissed with ×. The dismissal
+  follows that session across tabs until it closes or changes. A running rest
+  always shows the countdown with +30 s and Skip (only Skip in the inline
+  placement) and can open the session on tap. When the idle bar is hidden,
+  Start rest timer in the session header or logging a set makes the running
+  bar return; when the rest stops, the idle bar stays hidden. Logging a set starts
+  the default rest (`RestTimerPreference`, set under Me › Account) with a `RestTimerSetContext`
   (`afterLogging`): "<exercise> · set N next" plus the next set's target from the
   set just logged ("95 kg × 10", "/side" for per-side weights).
   `SessionDetailView` reports its display name with `noteSession`.

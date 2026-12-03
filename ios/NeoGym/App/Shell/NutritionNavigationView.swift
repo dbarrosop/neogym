@@ -74,24 +74,44 @@ struct NutritionNavigationView: View {
             NutritionPlanDetailView(
                 planId: planId,
                 repository: repository,
-                onDeleted: invalidateLists,
+                reloadToken: reloadToken,
                 onMutated: invalidateLists
+            )
+        case let .planEdit(planId):
+            NutritionPlanEditView(
+                planId: planId,
+                repository: repository,
+                onSaved: {
+                    path.finishRoute(route)
+                    invalidateLists()
+                },
+                onDeleted: {
+                    let detail = NutritionRoute.planDetail(planId)
+                    if path.suffix(2).elementsEqual([detail, route]) {
+                        path.removeLast(2)
+                    } else {
+                        path.finishRoute(detail)
+                    }
+                    invalidateLists()
+                }
             )
         case .planCreate:
             NutritionPlanCreateView(
                 repository: repository,
                 onCreated: { id in
                     invalidateLists()
-                    openRouteAfterCurrentTransition(.planDetail(id))
-                },
-                onFinished: invalidateLists
+                    path.finishRoute(route, replacingWith: .planDetail(id))
+                }
             )
         case let .foodDetail(foodId):
             FoodDetailView(
                 foodId: foodId,
                 repository: repository,
                 currentUserId: currentUserId,
-                onDeleted: invalidateLists,
+                onDeleted: {
+                    path.finishRoute(route)
+                    invalidateLists()
+                },
                 onMutated: invalidateLists
             )
         case .foodCreate:
@@ -99,15 +119,17 @@ struct NutritionNavigationView: View {
                 repository: repository,
                 onCreated: { id in
                     invalidateLists()
-                    openRouteAfterCurrentTransition(.foodDetail(id))
-                },
-                onFinished: invalidateLists
+                    path.finishRoute(route, replacingWith: .foodDetail(id))
+                }
             )
         case let .mealDetail(mealId):
             MealDetailView(
                 mealId: mealId,
                 repository: repository,
-                onDeleted: invalidateLists,
+                onDeleted: {
+                    path.finishRoute(route)
+                    invalidateLists()
+                },
                 onMutated: invalidateLists
             )
         case .mealCreate:
@@ -115,19 +137,9 @@ struct NutritionNavigationView: View {
                 repository: repository,
                 onCreated: { id in
                     invalidateLists()
-                    openRouteAfterCurrentTransition(.mealDetail(id))
-                },
-                onFinished: invalidateLists
+                    path.finishRoute(route, replacingWith: .mealDetail(id))
+                }
             )
-        }
-    }
-
-    private func openRouteAfterCurrentTransition(_ route: NutritionRoute) {
-        // The create view calls `dismiss()` right after `onCreated`, which pops the
-        // create route synchronously; deferring the append to the next runloop tick
-        // lands the new detail above the section root (Back returns to the list).
-        DispatchQueue.main.async {
-            path.append(route)
         }
     }
 

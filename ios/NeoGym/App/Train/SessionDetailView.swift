@@ -9,6 +9,7 @@ struct SessionDetailView: View {
     let exercisesRepository: any ExercisesRepositoryProtocol
     let storageBaseURL: URL
     let restTimer: RestTimerController
+    let showsManualRestStart: Bool
     var onSessionStarted: (String) -> Void
     var onDeleted: () -> Void
     var onMutated: () -> Void
@@ -31,6 +32,7 @@ struct SessionDetailView: View {
         exercisesRepository: any ExercisesRepositoryProtocol,
         storageBaseURL: URL,
         restTimer: RestTimerController,
+        showsManualRestStart: Bool,
         onSessionStarted: @escaping (String) -> Void,
         onDeleted: @escaping () -> Void,
         onMutated: @escaping () -> Void
@@ -41,6 +43,7 @@ struct SessionDetailView: View {
         self.exercisesRepository = exercisesRepository
         self.storageBaseURL = storageBaseURL
         self.restTimer = restTimer
+        self.showsManualRestStart = showsManualRestStart
         self.onSessionStarted = onSessionStarted
         self.onDeleted = onDeleted
         self.onMutated = onMutated
@@ -160,6 +163,15 @@ struct SessionDetailView: View {
                         .foregroundStyle(NeoGymTheme.accentText)
                 }
                 .accessibilityHint("Opens the workout")
+            }
+            if showsManualRestStart {
+                Button("Start rest timer", systemImage: "stopwatch") {
+                    guard !restTimer.isRunning else { return }
+                    restTimer.start(sessionId: session.id)
+                }
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(NeoGymTheme.accentText)
+                .frame(minHeight: NeoGymTheme.minimumTapTarget)
             }
         }
         .padding(.horizontal, NeoGymTheme.spacingXXS)

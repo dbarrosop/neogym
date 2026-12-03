@@ -137,6 +137,21 @@ public final class NutritionPlanEditorViewModel: ObservableObject {
         }
     }
 
+    /// Inline food/meal editors refresh only picker choices. Replacing the
+    /// plan here would also replace the persisted baseline of the open draft.
+    public func reloadOptions() async {
+        guard let current = state.value else { return }
+        do {
+            let meals = try await repository.mealsForPlanForm()
+            let foods = try await repository.foodsForMealForm()
+            state = .loaded(NutritionPlanEditPayload(plan: current.plan, meals: meals, foods: foods))
+        } catch where GraphQLDomainError.isCancellation(error) {
+            return
+        } catch {
+            state = .failed(message: GraphQLDomainError.map(error).localizedDescription, previous: current)
+        }
+    }
+
     public func create(values: NutritionPlanFormValues) async -> String? {
         saveState = .loading(previous: saveState.value)
         do {

@@ -32,9 +32,9 @@ async function photos(backend: CaptureBackend): Promise<Photo[]> {
   return (await backend.query<{ progressPhotos: Photo[] }>(CHECK_PHOTOS)).progressPhotos;
 }
 
-// Every file the signed-in account uploaded to the photo bucket: the user-role select
-// permission limits `progress_photos` files to their uploader, and the bucket filter keeps
-// public exercise images out.
+// Files this account uploaded for reservations it still owns; the user role must match
+// both the uploader and the reservation owner. The seed clears invisible leftovers from
+// earlier incarnations of the fixture account, and the bucket filter excludes exercise images.
 export const CHECK_PHOTO_FILES = `query GalleryCheckProgressPhotoFiles {
   files(where: {bucketId: {_eq: "progress_photos"}}) { id }
 }`;
@@ -147,14 +147,8 @@ export async function captureProgressPhotos(
   try {
     await walkthrough(guide, backend, today);
   } finally {
-    // Delete every file this account uploaded to the photo bucket, not only those behind
-    // its visible photos. A forcibly killed run skips this block, and the next per-layout
-    // reset recreates the account with the same ID: the old reservations become ownerless
-    // (hidden from `photos`), while their files keep this uploader, so no cleanup job
-    // would ever remove them. Only the marked reserved fixture identity can hold that ID
-    // (the seed fails closed otherwise), so these files are capture output. Deleting a
-    // file also deletes its reservation. An upload that never initialized its file is left
-    // to normal reservation expiry.
+    // Delete this run's files over local Storage. The owner-checked seed handles
+    // stale files if a previous capture was interrupted before reaching this block.
     await Promise.all((await photoFiles(backend)).map((id) => backend.removeFixturePhoto(id)));
     expect(await photoFiles(backend)).toEqual([]);
     expect((await photos(backend)).filter(({ file }) => file !== null)).toEqual([]);

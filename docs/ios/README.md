@@ -1,6 +1,6 @@
 # NeoGym iPhone — illustrated demo guide
 
-**255 actual simulator screenshots · all 15 section roots · 46 verified walkthroughs.**
+**247 actual simulator screenshots · all 15 section roots · 46 verified walkthroughs.**
 
 This is a tour of the current iPhone app, driven through its normal SwiftUI screens
 with the isolated, interactive demo dataset. It is useful both for agents checking
@@ -14,49 +14,37 @@ an account. It is **not** evidence that Apple has approved demo-only review acce
   Activity regions, watch pages and complications. It renders production views
   with fictional inputs in isolated simulator apps, **not system-hosted surfaces
   or verified interactive workflows**. See its [scope and reproduction guide](widgets-watch/README.md).
-  The legacy iPhone captures and counts below are unchanged.
+  These fixtures are not included in the iPhone screenshot or walkthrough counts.
 - **[All workflows on one HTML page](gallery.html)** — 97 visual workflow rows,
   grouped into Getting started, Today, Train, Nutrition, Progress and Me. Each row
   shows its screenshots left to right, reusing list/detail/editor views where
   useful. Create, edit and delete have separate rows. Use section links, workflow
   search and Small/Medium/Large screenshot sizing; scroll long rows horizontally
-  and click a screenshot for its original PNG. Source actions/checks and known
-  issues are included on the page. Open it with `open docs/ios/gallery.html` from
+  and click a screenshot for its original PNG. The page includes the recorded
+  actions and checks. Open it with `open docs/ios/gallery.html` from
   the repository root; no server is needed. Keep the adjacent `screenshots/`
   folder when sharing the page.
 - **[Step-by-step walkthroughs](workflows.md)** — the recorded actions, verified
-  outcomes, screenshots and observed issues for every captured workflow.
+  outcomes and screenshots for every captured workflow.
 - **[Capture / refresh instructions](capture.md)** — reproduce the walkthroughs on
   a fresh, dedicated simulator and validate a replacement catalog.
 - **[Demo implementation and isolation contract](../developers/ios-demo.md)** —
   build/install commands, launch arguments, data behavior and App Review caveats.
 - **[Capture manifest](capture-manifest.json)** — machine-readable coverage,
   per-image timestamps/dimensions/hashes, recorded workflow outcomes and offline
-  catalog/tooling verification. The incremental catalog spans multiple app/tooling
-  revisions; it has no single catalog-wide source revision or tooling hash set.
+  catalog/tooling verification. Later group refreshes can span app/tooling
+  revisions, so provenance is tracked per image.
 
 The 97 visual rows are curated from the 46 recorded walkthroughs, not 97 new
 independent capture runs. Shared images retain their original provenance and are
-marked **Reused view**. Every one of the 255 original captures appears on the page.
+marked **Reused view**. Every one of the 247 original captures appears on the page.
 
-The images were captured on **iPhone 17, iOS 27.0, English, portrait**, with Dark as
-the default. Light and System preferences are demonstrated separately. The
-simulator status bar is cosmetically set to 9:41 with full Wi-Fi and battery.
-**All 255 published images are legacy captures**, without the fixed capture
-profile or frozen app dates/clock. The 54 images refreshed on **16 Nov 2026** show
-no cellular signal (four grey dots); the 201 images from **15 Nov 2026** show full
-cellular bars. Rows that reuse views from both dates, such as
-[Add daily energy, including duplicate-date validation](gallery.html#create-energy),
-therefore mix cellular states and app dates. These retained images have not been
-recaptured to unify their status bars.
-
-The capture tooling now supports a versioned **15 Jan 2025, 09:41 UTC** profile
-with explicit cellular overrides and preserves unchanged images/provenance.
-Adopting it and unifying the published cellular state require a separate reviewed
-full-baseline refresh, not re-dating or relabelling old images. See the
-[capture instructions](capture.md). Samples and newly created records are fictional.
-Screenshots use the original **1206 × 2622** resolution, with lossless PNG
-recompression only.
+The images were captured on **iPhone 17, iOS 27.0, English, portrait**. Dark is
+used unless the walkthrough shows a Light or System preference. The capture
+profile fixes app dates at **15 January 2025, 09:41 UTC** and sets the simulator
+status bar to 9:41 with full Wi-Fi, cellular signal and battery. Capture timestamps
+record the actual run. All records are fictional. Screenshots are original
+**1206 × 2622** PNGs with lossless recompression.
 
 ## Enter and leave demo
 
@@ -129,8 +117,10 @@ captures rather than a stitched or altered app screenshot.
 
 The native exercise catalog is currently read-only: there is no native exercise
 create/edit form to capture. Bundled demo illustrations do not require Storage or
-an external image request. The in-app rest works, but demo does not request
-notification permission or create Live Activities.
+an external image request. When no rest is running, the accessory’s **×** button
+hides it without closing the session. **Start rest timer** in the session header
+or logging another set brings back the running timer. The in-app rest works,
+but demo does not request notification permission or create Live Activities.
 
 ## Nutrition
 
@@ -151,19 +141,16 @@ it again appends food after confirmation rather than treating the slot as done.
 | Browse meals | Search, ingredient detail and deletion restriction while a plan references the meal | [Meal library](workflows.md#meal-browse) |
 | Maintain meals | Create/edit/delete; choose, reorder and remove ingredients; create/edit a food inside the picker | [Meal CRUD](workflows.md#meal-crud) |
 | Browse plans | Search, meal/food slot cards, macros and Use for today | [Plan library](workflows.md#plan-browse) |
-| Maintain plans | Create mixed slots; create a meal inside its picker; move a row's time; label a meal; retime/merge slots; edit/delete the plan | [Plan CRUD](workflows.md#plan-crud) |
+| Maintain plans | Create mixed slots; create a meal inside its picker; move a row's time; label a meal; merge slots; save to the refreshed detail; delete and return to the list | [Plan CRUD](workflows.md#plan-crud) |
 
 The log and entry editor show kcal and protein/carbs/fat together, with fiber and
 sugar below. Changing the amount or custom nutrients recalculates the preview;
 the editor compares changed totals with the saved amount. Energy estimates use
 whole kcal, not decimal precision.
 
-The published [Choose food](screenshots/20-log-food-search-picker.png) and
-[Choose meal](screenshots/20-log-meal-search-picker.png) images predate the
-single-choice glyph correction and have not been recaptured. Current Change
-lists show a checkmark only on the selected row, with no add glyph on other
-rows; editor Add lists still show pluses. The retained images are not fresh
-visual evidence of that correction.
+In the [Choose food](screenshots/20-log-food-search-picker.png) and
+[Choose meal](screenshots/20-log-meal-search-picker.png) lists, the current
+choice has a checkmark. The editors' Add lists use plus buttons.
 
 Logged food uses its stored nutrient snapshot, not today's edited catalog values.
 A grouped child's time belongs to its logged meal; editing that child does not
@@ -174,11 +161,11 @@ provenance. The walkthrough checks these outcomes against the isolated demo file
 
 | Workflow | What to do / what is shown | Walkthrough |
 |---|---|---|
-| Overview | Inspect all four cards; See all opens the corresponding section | [Overview and charts](workflows.md#progress-charts) |
+| Overview | Inspect the section cards and Weight change & logged Net; See all opens the corresponding section | [Overview and charts](workflows.md#progress-charts) |
 | Muscles | Inspect direct/half-secondary bars, select Quadriceps and view its history | [Muscle selection](workflows.md#progress-charts) |
 | Strength | Weekly volume, exercise volume/e1RM, chart inspection and exercise-detail drill-down | [Strength charts](workflows.md#progress-charts) |
 | Shared chart controls | Period presets, Custom From/To dates, calendar popover and series visibility | [Chart controls](workflows.md#progress-charts) |
-| Body history | Paired weight/body-fat Trend or one zero-aligned Weekly change chart under one Period; latest-five list, detail and Load more | [Body browsing (earlier layout)](workflows.md#body-history) |
+| Body history | Paired weight/body-fat Trend or one zero-aligned Weekly change chart under one Period; latest-five list, detail and Load more | [Body browsing](workflows.md#body-history) |
 | Body entries | Create a manual reading; observe the duplicate-date error; choose a new date; edit/delete | [Body CRUD](workflows.md#body-crud) |
 | Progress photos | Browse, open full screen and compare bundled illustrations without signing in | [Demo photo walkthrough](#demo-progress-photos) |
 | Energy history | Active/resting chart, today's estimate, consumed/net charts, latest-five list, detail and Load more | [Energy browsing](workflows.md#energy-history) |
@@ -188,25 +175,22 @@ These are fictional recorded measurements and calculated reports. Demo does not
 import Apple Health or Watch data. The Account connection disclosure remains
 visible even though the ordinary data/chart/editor views are shared with live mode.
 
+Tap a chart or drag sideways across its plot to move the vertical guide and
+update the readings below it. A vertical drag still scrolls the page.
+
 In **Progress › Body**, **Trend** shows recorded readings and trailing
 seven-day averages on separate kg and % scales. **Weekly change** keeps the
 same Period and shows the difference between two seven-day averages in kg and
 percentage points. Tap a plotted reading to see how many readings each week
-contributed. The retained Body screenshots predate the paired card and do not
-show the Weekly change view.
+contributed. The [Body section root](screenshots/33-body.png) shows Trend; the
+[Weekly change capture](screenshots/33-body-fat-chart.png) shows the comparison.
 
-The [retained Today screenshot](screenshots/01-today.png) shows the **Last 7
-days** tile alongside a session's Volume and Sets. The current Training card
-shows the tile once below the sessions. The retained frames also predate the
-14-day Today Body window, the **Energy updated** label, and the recorded-date
-labels on Progress Overview and Energy.
-
-In **Progress › Overview**, scroll past Energy to **Weight change & logged Net**.
-The card is always visible and shows one 30-day chart through yesterday, with
-weekly weight change (left, kg) and seven-day average logged Net (right, kcal).
-Weight change compares the latest seven-day average with the prior seven days.
-Body and Energy keep their own summaries and **See all** links. This card is
-not shown in the retained screenshots.
+In **Progress › Overview**, scroll past Energy to
+[**Weight change & logged Net**](screenshots/30-overview-weight-net.png). The card
+shows one 30-day chart through yesterday, with weekly weight change (left, kg)
+and seven-day average logged Net (right, kcal). Weight change compares the latest
+seven-day average with the prior seven days. Body and Energy keep their own
+summaries and **See all** links.
 
 ### Demo progress photos
 
@@ -221,8 +205,8 @@ not shown in the retained screenshots.
    angle and move the comparison slider. The dates and measurements are fictional.
 
 Demo photos are read-only: there is no add, edit, delete, Photos library access,
-or backend upload. This walkthrough is not yet part of the published screenshot
-catalog; the retained captures predate the feature. For a signed-in web walkthrough
+or backend upload. The gallery documents the Body overview; the viewer and
+comparison steps above are a manual walkthrough. For a signed-in web walkthrough
 including photo writes, see the [web guide](../web/workflows.md#check-in-browse-compare-correct-and-delete-private-progress-photos--desktop).
 
 ## Me and lifecycle
@@ -234,22 +218,6 @@ including photo writes, see the [web guide](../web/workflows.md#check-in-browse-
 | Account | Fictional profile; unavailable connections; Dark/Light/System; default rest; Reset confirmation and Exit | [Account](workflows.md#account) |
 | Persistence and public entry | Save a note, terminate/relaunch, Exit, inspect public sign-in/sign-up without submitting, Try demo again, Reset | [Demo lifecycle](workflows.md#demo-lifecycle) |
 | Recovery | Invalid launch destination and corrupt isolated demo JSON; recover with normal entry/Reset | [Recovery](workflows.md#demo-recovery) |
-
-## Observed issues — captured, not silently fixed
-
-Two existing navigation issue categories appeared during the tour:
-
-1. **Some creates leave a blank pushed destination.** Observed when creating a
-   meal after nested editing and a journal entry after adding a label. The record
-   was saved. Tap **Back**, then reopen the new record from its list.
-2. **Some deletes leave the deleted detail on screen.** The store confirms the
-   deletion, but the pushed detail becomes missing/unavailable until **Back**.
-
-The walkthrough records the issue screen and the successful workaround separately.
-See the issue evidence under [Meal CRUD](workflows.md#meal-crud),
-[Journal CRUD](workflows.md#journal-crud), and the other affected delete workflows.
-A `passed` capture means its stated actions/outcomes were verified, **not** that
-these navigation defects disappeared. This documentation change does not fix them.
 
 ## Coverage boundaries
 

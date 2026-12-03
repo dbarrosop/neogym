@@ -176,7 +176,6 @@ struct BodyMeasurementDetailView: View {
     var onDeleted: () -> Void
     var onMutated: () -> Void
 
-    @Environment(\.presentationMode) private var presentationMode
 
     init(
         measurementId: String,
@@ -214,10 +213,7 @@ struct BodyMeasurementDetailView: View {
                                 onMutated()
                                 Task { await viewModel.load() }
                             },
-                            onDeleted: {
-                                onDeleted()
-                                presentationMode.wrappedValue.dismiss()
-                            }
+                            onDeleted: onDeleted
                         )
                     } label: {
                         Text("Edit")
@@ -311,14 +307,12 @@ struct BodyMeasurementCreateView: View {
     @StateObject private var editor: BodyMeasurementEditorViewModel
     @StateObject private var form: BodyMeasurementFormModel
     var onCreated: (String) -> Void
-    var onFinished: () -> Void
 
-    @Environment(\.presentationMode) private var presentationMode
+    @Environment(\.dismiss) private var dismiss
 
     init(
         repository: any BodyMeasurementsRepositoryProtocol,
-        onCreated: @escaping (String) -> Void,
-        onFinished: @escaping () -> Void
+        onCreated: @escaping (String) -> Void
     ) {
         _editor = StateObject(wrappedValue: BodyMeasurementEditorViewModel(measurementId: nil, repository: repository))
         _form = StateObject(wrappedValue: BodyMeasurementFormModel(initialValues: BodyMeasurementFormValues(
@@ -328,7 +322,6 @@ struct BodyMeasurementCreateView: View {
             notes: ""
         )))
         self.onCreated = onCreated
-        self.onFinished = onFinished
     }
 
     var body: some View {
@@ -338,10 +331,7 @@ struct BodyMeasurementCreateView: View {
             isSubmitting: editor.saveState.isLoading,
             errorMessage: form.errorMessage ?? editor.saveState.errorMessage,
             onSubmit: submit,
-            onCancel: {
-                onFinished()
-                presentationMode.wrappedValue.dismiss()
-            }
+            onCancel: { dismiss() }
         )
         .navigationTitle("New measurement")
         .navigationBarTitleDisplayMode(.inline)
@@ -352,7 +342,6 @@ struct BodyMeasurementCreateView: View {
         Task {
             if let id = await editor.create(values: values) {
                 onCreated(id)
-                presentationMode.wrappedValue.dismiss()
             }
         }
     }
@@ -457,7 +446,6 @@ struct BodyMeasurementEditView: View {
         Task {
             if await editor.delete() {
                 onDeleted()
-                presentationMode.wrappedValue.dismiss()
             }
         }
     }

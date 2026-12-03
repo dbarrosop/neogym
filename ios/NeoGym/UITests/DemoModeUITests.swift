@@ -424,3 +424,49 @@ final class DemoModeUITests: XCTestCase {
         add(attachment)
     }
 }
+
+extension DemoModeUITests {
+    func testIdleRestAccessoryCanBeDismissedWithoutClosingTheSession() {
+        launch(screen: "train/session/current", reset: true)
+        let dismiss = app.buttons["Dismiss rest timer"]
+        let startAccessory = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Start rest timer, '")).firstMatch
+        let startInSession = app.buttons["Start rest timer"]
+        let skip = app.buttons["Skip rest"]
+        let log = app.buttons["Log set 2"]
+
+        XCTAssertTrue(startAccessory.waitForExistence(timeout: 10))
+        startAccessory.tap()
+        XCTAssertTrue(skip.waitForExistence(timeout: 5))
+        XCTAssertTrue(dismiss.waitForNonExistence(timeout: 5), "A running rest cannot be dismissed")
+        skip.tap()
+        XCTAssertTrue(dismiss.waitForExistence(timeout: 5))
+        dismiss.tap()
+        XCTAssertTrue(startAccessory.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(startInSession.waitForExistence(timeout: 5), "Dismiss the accessory, not the session")
+
+        app.tabBars.buttons["Today"].tap()
+        XCTAssertTrue(app.navigationBars["Today"].waitForExistence(timeout: 5))
+        XCTAssertFalse(dismiss.exists, "Tab switches keep the idle accessory dismissed")
+        app.tabBars.buttons["Train"].tap()
+        XCTAssertTrue(startInSession.waitForExistence(timeout: 5))
+        startInSession.tap()
+        XCTAssertTrue(skip.waitForExistence(timeout: 5), "A manual restart brings the running timer back")
+        skip.tap()
+        XCTAssertTrue(startInSession.waitForExistence(timeout: 5))
+        XCTAssertFalse(dismiss.exists, "The session is still open, but its idle accessory stays dismissed")
+
+        for _ in 0..<3 where !log.isHittable { app.swipeUp() }
+        XCTAssertTrue(log.isHittable)
+        log.tap()
+        XCTAssertTrue(skip.waitForExistence(timeout: 5), "Logging a set restores the running timer too")
+        skip.tap()
+        XCTAssertTrue(skip.waitForNonExistence(timeout: 5))
+        let back = app.navigationBars.buttons.matching(NSPredicate(format: "label == 'Train' OR label == 'Back'")).firstMatch
+        XCTAssertTrue(back.isHittable)
+        back.tap()
+        let session = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Strength foundation")).firstMatch
+        XCTAssertTrue(session.waitForExistence(timeout: 5))
+        session.tap()
+        XCTAssertTrue(dismiss.waitForExistence(timeout: 5), "A reopened session shows its idle accessory again")
+    }
+}

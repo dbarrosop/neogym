@@ -512,19 +512,25 @@ public extension NutritionFoodMealRepository {
         initialValues: NutritionPlanFormValues,
         values: NutritionPlanFormValues
     ) async throws {
-        let _: SaveNutritionPlanData = try await graphQL.execute(
+        let data: SaveNutritionPlanData = try await graphQL.execute(
             query: Self.saveNutritionPlanMutation,
             variables: Self.saveNutritionPlanVariables(id: id, initialValues: initialValues, values: values),
             operationName: "SaveNutritionPlan"
         )
+        guard data.updateNutritionPlan != nil else {
+            throw GraphQLDomainError.missingData(operationName: "SaveNutritionPlan")
+        }
     }
 
     func deletePlan(id: String) async throws {
-        let _: DeleteNutritionPlanData = try await graphQL.execute(
+        let data: DeleteNutritionPlanData = try await graphQL.execute(
             query: Self.deleteNutritionPlanMutation,
             variables: ["id": GraphQLScalars.uuid(id)],
             operationName: "DeleteNutritionPlan"
         )
+        guard data.deleteNutritionPlan != nil else {
+            throw GraphQLDomainError.missingData(operationName: "DeleteNutritionPlan")
+        }
     }
 }
 

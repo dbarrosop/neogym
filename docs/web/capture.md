@@ -67,14 +67,12 @@ through real user-role GraphQL, as are the subsequent app writes. The database
 can allocate fresh row IDs; walkthroughs record route shapes rather than those
 IDs, and the IDs aren’t rendered. No admin secret, production session or
 persistent credential file is used. The last layout’s common fictional rows
-remain until the next capture. The photo walkthrough produces both illustrations
-in memory and requires an empty owner photo history. Its teardown deletes, through
-local Storage, every file the reserved account uploaded to the photo bucket. That
-includes leftovers from a forcibly killed run: the reset recreates the account with
-the same ID, which hides the old photo rows but not their files, so the next
-completed photo capture removes them. Reservations that never acquired a file use
-ordinary expiry. This verifies visibility and cleanup requests, not
-physical object removal. Do not run captures concurrently; a workspace lock
+remain until the next capture. The photo walkthrough generates its illustrations
+in memory, starts with an empty photo history, and deletes its uploads through
+local Storage at teardown. If a capture was interrupted, the guarded local seed
+removes this fixture's leftover reservations and file rows before recreating the
+account; the Storage queue handles their bytes. This verifies visibility and
+cleanup requests, not physical object removal. Do not run captures concurrently; a workspace lock
 enforces this. If the process was forcibly killed, remove
 `.nhost-code/tmp/web-gallery.lock` only after confirming it is no longer running.
 
@@ -266,7 +264,7 @@ cross-browser guarantee.
 | `frontend/scripts/gallery/backend.ts` | Fixed local endpoints, user GraphQL requests, fresh MailHog OTP and deletion of the walkthrough's own photo files through local Storage |
 | `frontend/scripts/gallery/fixtures.ts` | Private user-role fixture mutations and relative dates |
 | `frontend/scripts/gallery/driver.ts` | Readiness/network checks, screenshots and manifest updates |
-| `frontend/scripts/gallery/workflows.ts` | Real UI actions and fresh backend outcome checks |
+| `frontend/scripts/gallery/workflows.ts`, `editor-creation.ts` | Real UI actions and fresh backend outcome checks |
 | `frontend/scripts/gallery/progress-photos.ts` | Progress-photo walkthrough: generated illustrations, owner-role photo checks and Storage teardown of its uploads |
 | `tools/gallery.py` | Shared iOS/web HTML/CSS/JS renderer |
 | `tools/web-gallery.py` | Web completeness/integrity gate, ordering (workflow screenshots follow catalog order) and generated indexes |

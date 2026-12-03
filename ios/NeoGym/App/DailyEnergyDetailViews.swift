@@ -9,7 +9,6 @@ struct DailyEnergyDetailView: View {
     var onDeleted: () -> Void
     var onMutated: () -> Void
 
-    @Environment(\.presentationMode) private var presentationMode
 
     init(
         entryId: String,
@@ -54,10 +53,7 @@ struct DailyEnergyDetailView: View {
                                 onMutated()
                                 Task { await load() }
                             },
-                            onDeleted: {
-                                onDeleted()
-                                presentationMode.wrappedValue.dismiss()
-                            }
+                            onDeleted: onDeleted
                         )
                     } label: {
                         Text("Edit")

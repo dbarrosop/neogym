@@ -15,6 +15,7 @@ struct TrainNavigationView: View {
     @Binding var path: [TrainRoute]
     @Binding var section: TrainSection
     let restTimer: RestTimerController
+    let manualRestSessionId: String?
     let onTrainingMutated: () -> Void
 
     @State private var reloadToken = 0
@@ -117,6 +118,7 @@ struct TrainNavigationView: View {
                 exercisesRepository: exercisesRepository,
                 storageBaseURL: storageBaseURL,
                 restTimer: restTimer,
+                showsManualRestStart: sessionId == manualRestSessionId,
                 onSessionStarted: openSession,
                 onDeleted: closeStartedSession,
                 onMutated: invalidateLists
@@ -128,7 +130,10 @@ struct TrainNavigationView: View {
                 exercisesRepository: exercisesRepository,
                 currentUserId: currentUserId,
                 onSessionStarted: openSession,
-                onDeleted: invalidateLists
+                onDeleted: {
+                    path.finishRoute(route)
+                    invalidateLists()
+                }
             )
         case .workoutCreate:
             WorkoutCreateView(

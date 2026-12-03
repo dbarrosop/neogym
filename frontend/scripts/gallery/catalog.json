@@ -149,6 +149,12 @@
       }
     },
     {
+      "id": "workout-create",
+      "area": "train",
+      "title": "Create a workout without labels or exercises",
+      "frames": ["draft", "saved"]
+    },
+    {
       "id": "plan-log",
       "area": "nutrition",
       "title": "Append a planned slot beside existing intake",
@@ -167,10 +173,26 @@
       "frames": ["ingredients", "delete-guard", "saved"]
     },
     {
+      "id": "plan-create",
+      "area": "nutrition",
+      "title": "Create food-only and meal-only nutrition plans",
+      "frames": ["food-draft", "food-saved", "meal-draft", "meal-saved"]
+    },
+    {
       "id": "progress-calories",
       "area": "progress",
       "title": "Open Calories from Progress Overview",
-      "frames": ["overview-energy", "consumed", "net"]
+      "frames": ["overview-energy", "weight-net", "consumed", "net"]
+    },
+    {
+      "id": "body-charts",
+      "area": "progress",
+      "title": "Switch Body from Trend to Weekly change",
+      "frames": ["weekly"],
+      "layoutOverrides": {
+        "desktop": { "context": ["root-body-root"] },
+        "mobile": { "context": ["root-body-root"] }
+      }
     },
     {
       "id": "progress-photos",

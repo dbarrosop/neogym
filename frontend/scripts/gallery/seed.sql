@@ -21,6 +21,12 @@ BEGIN
   END IF;
 END $$;
 
+-- A killed capture can leave files behind. Delete only this reserved
+-- uploader's private gallery files before deleting the account; Storage queues
+-- the bytes. Recreating the ID does not restore ownership of old reservations.
+DELETE FROM storage.files WHERE bucket_id = 'progress_photos' AND uploaded_by_user_id = :'user_id';
+DELETE FROM public.progress_photos WHERE user_id = :'user_id';
+
 -- Delete dependent private rows in FK order before the owner cascade.
 DELETE FROM public.nutrition_days WHERE user_id = :'user_id';
 DELETE FROM public.nutrition_plans WHERE user_id = :'user_id';

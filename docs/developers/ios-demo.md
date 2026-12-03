@@ -8,7 +8,7 @@ widgets do **not** have demo modes.
 For an illustrated tour, see the [iPhone demo guide](../ios/README.md), its
 [recorded walkthroughs](../ios/workflows.md), and the [full screenshot gallery](../ios/gallery.html).
 The catalog covers reachable demo screen families and canonical workflows, with
-explicit live-only boundaries and observed navigation issues. The opt-in
+explicit live-only coverage boundaries. The opt-in
 `DemoGuideCaptureUITests` driver is skipped in ordinary test runs; reproducible
 capture and host-only tooling checks are documented in [capture instructions](../ios/capture.md).
 
@@ -172,11 +172,10 @@ Ordinary demo creation keeps UUIDs. This is a test-fixture facility, not a user
 preference or a different production data path.
 
 Identical recaptures preserve image files, first identical capture provenance
-and manifest ordering. Legacy published images are not silently re-dated or
-claimed to use this profile: new captures record it per image. Establishing the
-fixed profile is a one-time reviewed baseline change; see the capture guide for
-repeatability checks. Runtime/device/font changes can still require an explicit
-new baseline.
+and manifest ordering. The published iPhone catalog uses the fixed profile
+throughout and records it per image. Refresh only affected groups on that baseline;
+profile, runtime, device or font changes require a new reviewed full baseline.
+See the [capture instructions](../ios/capture.md) for repeatability checks.
 
 ### Storage
 

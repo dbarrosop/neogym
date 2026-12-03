@@ -83,6 +83,53 @@ final class NutritionPlanRepositoryTests: XCTestCase {
         XCTAssertEqual(foodRows[0]["position"], .number(0))
     }
 
+    func testSingleKindPlanInsertOmitsTheUnusedNestedRelationship() {
+        let mealOnly = NutritionFoodMealRepository.nutritionPlanObject(NutritionPlanFormValues(
+            name: "Meal plan", description: "",
+            slots: [NutritionPlanSlotFormValues(mealId: "meal-1", slotTime: "08:00", label: "", position: 0)]
+        ))
+        XCTAssertEqual(mealOnly["nutritionPlanMeals"]?["data"]?.arrayValue?.count, 1)
+        XCTAssertNil(mealOnly["nutritionPlanFoods"])
+
+        let foodOnly = NutritionFoodMealRepository.nutritionPlanObject(NutritionPlanFormValues(
+            name: "Food plan", description: "", slots: [],
+            foodSlots: [NutritionPlanFoodSlotFormValues(foodId: "food-1", grams: "75.5", slotTime: "08:00", label: "", position: 0)]
+        ))
+        XCTAssertEqual(foodOnly["nutritionPlanFoods"]?["data"]?.arrayValue?.count, 1)
+        XCTAssertNil(foodOnly["nutritionPlanMeals"])
+    }
+
+    @MainActor
+    func testInlinePickerRefreshKeepsDraftBaselineAndSaveRequiresAResult() async throws {
+        let fake = FakeGraphQLService(replies: [
+            .json(.object(["nutritionPlan": editPlanFixture])),
+            .json(.object(["meals": .array([])])),
+            .json(.object(["foods": .array([foodFixture])])),
+            .json(.object(["meals": .array([mealFixture])])),
+            .json(.object(["foods": .array([foodFixture])])),
+            .json(.object(["updateNutritionPlan": .null])),
+            .json(.object(["updateNutritionPlan": .object(["id": .string("plan-1")])]))
+        ])
+        let editor = NutritionPlanEditorViewModel(planId: "plan-1", repository: NutritionFoodMealRepository(graphQL: fake))
+        await editor.load()
+        let baseline = try XCTUnwrap(editor.initialValues)
+        await editor.reloadOptions()
+        XCTAssertEqual(editor.initialValues, baseline)
+        XCTAssertEqual(editor.meals.map(\.id), ["meal-1"])
+        let draft = NutritionPlanFormValues(name: "Renamed", description: "", slots: baseline.slots, foodSlots: baseline.foodSlots)
+        let rejected = await editor.save(values: draft)
+        XCTAssertFalse(rejected)
+        XCTAssertNotNil(editor.saveState.errorMessage)
+        let saved = await editor.save(values: draft)
+        XCTAssertTrue(saved)
+        let requests = await fake.requestsSnapshot()
+        XCTAssertEqual(requests.map(\.operationName), [
+            "EditNutritionPlan", "NutritionPlanFormMeals", "MealFormFoods",
+            "NutritionPlanFormMeals", "MealFormFoods", "SaveNutritionPlan", "SaveNutritionPlan"
+        ])
+        XCTAssertEqual(requests.last?.variables?["set"]?["name"], .string("Renamed"))
+    }
+
     func testSavePlanVariablesDeleteAndInsertWhenMealChangesAndNeverUpdateMealId() async throws {
         let fake = FakeGraphQLService(replies: [.json(.object([
             "updateNutritionPlan": .object(["id": .string("plan-1")]),
