@@ -69,6 +69,25 @@ final class ProgressChartLayoutUITests: XCTestCase {
         add(attachment)
         column.tap()
         XCTAssertEqual(chart.value as? String, selected, "Tapping the same date keeps its values visible")
+
+        let earlierColumn = chart.coordinate(withNormalizedOffset: CGVector(dx: 0.33, dy: 0.33))
+        let originalY = chart.frame.minY
+        column.press(forDuration: 0.02, thenDragTo: earlierColumn, withVelocity: .slow, thenHoldForDuration: 0.1)
+        let scrubbed = chart.value as? String ?? ""
+        XCTAssertNotEqual(scrubbed, selected, "Dragging across the plot should select another date")
+        XCTAssertTrue(scrubbed.contains("Daily ·") && scrubbed.contains("7-day avg ·"), scrubbed)
+        XCTAssertEqual(chart.frame.minY, originalY, accuracy: 3, "Horizontal scrubbing should not scroll the page")
+        earlierColumn.tap()
+        XCTAssertEqual(chart.value as? String, scrubbed, "Scrubbing and tapping the same column select the same readings")
+
+        earlierColumn.press(forDuration: 0.02, thenDragTo: column, withVelocity: .slow, thenHoldForDuration: 0.1)
+        XCTAssertEqual(chart.value as? String, selected, "Dragging back restores the original column")
+
+        let scrollStart = chart.coordinate(withNormalizedOffset: CGVector(dx: 0.33, dy: 0.75))
+        let scrollEnd = chart.coordinate(withNormalizedOffset: CGVector(dx: 0.33, dy: 0.22))
+        scrollStart.press(forDuration: 0.02, thenDragTo: scrollEnd, withVelocity: .slow, thenHoldForDuration: 0.1)
+        XCTAssertLessThan(chart.frame.minY, originalY - 30, "A vertical drag that starts on the plot should scroll")
+        XCTAssertEqual(chart.value as? String, selected, "Vertical scrolling should not change chart selection")
     }
 
     func testEnergySeriesToggleLivesInReadout() {

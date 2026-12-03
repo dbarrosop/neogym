@@ -1,5 +1,6 @@
 import NeoGymKit
 import SwiftUI
+import UIKit
 
 struct TimeSeriesChartView: View {
     let series: [TimeSeriesChartSeries]
@@ -45,7 +46,8 @@ struct TimeSeriesChartView: View {
     }
 
     private func select(_ date: Date?, latest: Date?) {
-        inspectedDateOverride = date == latest ? nil : date
+        let override = date == latest ? nil : date
+        if override != inspectedDateOverride { inspectedDateOverride = override }
     }
 
     var body: some View {
@@ -155,6 +157,9 @@ struct TimeSeriesChartView: View {
     private func plotArea(size: CGSize, zeroScale: ChartAxisScale?) -> some View {
         let horizontal = horizontalScale(width: size.width)
         let dates = inspectionDates
+        func inspect(at position: CGFloat) {
+            select(nearestDate(to: position, among: dates, horizontal: horizontal), latest: dates.last)
+        }
         return ZStack(alignment: .topLeading) {
             chartGrid(size: size)
             if localDatePlot?.zeroAxis != nil, let zeroScale {
@@ -168,13 +173,10 @@ struct TimeSeriesChartView: View {
             }
             Color.clear
                 .contentShape(Rectangle())
-                .gesture(SpatialTapGesture().onEnded { value in
-                    select(nearestDate(to: value.location.x, among: dates, horizontal: horizontal), latest: dates.last)
-                })
+                .gesture(SpatialTapGesture().onEnded { inspect(at: $0.location.x) })
+                .gesture(ChartScrubGesture(onMove: inspect(at:)))
                 .onContinuousHover { phase in
-                    if case let .active(location) = phase {
-                        select(nearestDate(to: location.x, among: dates, horizontal: horizontal), latest: dates.last)
-                    }
+                    if case let .active(location) = phase { inspect(at: location.x) }
                 }
         }
     }
@@ -619,6 +621,43 @@ private extension TimeSeriesChartView {
             .flatMap(\.points)
             .sorted { $0.date < $1.date }
             .map(\.value)
+    }
+}
+
+/// Recognize horizontal intent before the enclosing scroll view commits to a pan.
+private struct ChartScrubGesture: UIGestureRecognizerRepresentable {
+    var onMove: (CGFloat) -> Void
+
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
+
+    func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
+        let pan = UIPanGestureRecognizer()
+        pan.maximumNumberOfTouches = 1
+        pan.delegate = context.coordinator
+        return pan
+    }
+
+    func handleUIGestureRecognizerAction(_ recognizer: UIPanGestureRecognizer, context: Context) {
+        switch recognizer.state {
+        case .began, .changed, .ended: onMove(context.converter.localLocation.x)
+        default: break
+        }
+    }
+
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+            guard let pan = gestureRecognizer as? UIPanGestureRecognizer else { return false }
+            let motion = pan.translation(in: pan.view)
+            return abs(motion.x) > abs(motion.y)
+        }
+
+        func gestureRecognizer(
+            _ gestureRecognizer: UIGestureRecognizer, shouldBeRequiredToFailBy other: UIGestureRecognizer
+        ) -> Bool {
+            // The scroll view waits for the direction check. Vertical pans make the
+            // chart recognizer fail immediately so scrolling can proceed normally.
+            (other.view as? UIScrollView)?.panGestureRecognizer === other
+        }
     }
 }
 

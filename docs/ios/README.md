@@ -175,6 +175,9 @@ These are fictional recorded measurements and calculated reports. Demo does not
 import Apple Health or Watch data. The Account connection disclosure remains
 visible even though the ordinary data/chart/editor views are shared with live mode.
 
+Tap a chart or drag sideways across its plot to move the vertical guide and
+update the readings below it. A vertical drag still scrolls the page.
+
 In **Progress › Body**, **Trend** shows recorded readings and trailing
 seven-day averages on separate kg and % scales. **Weekly change** keeps the
 same Period and shows the difference between two seven-day averages in kg and
