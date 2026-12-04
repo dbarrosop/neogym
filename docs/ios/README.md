@@ -125,6 +125,14 @@ captures rather than a stitched or altered app screenshot.
 | Inspect strength history | Instructions, Progress/History, earlier sets and ad-hoc session start | [Exercise detail](workflows.md#exercise-details) |
 | Log cardio | Cardio detail/history, schema-driven metrics form, add/edit/delete entries | [Cardio](workflows.md#cardio) |
 
+Swipe an active workout row left to reveal **Start session**, then tap to
+start. In a session, tap anywhere on a collapsed exercise card to open it.
+Tap the open header to collapse it, or hold the collapsed card or open header
+for options. Swipe a logged strength set left to reveal **Delete set**;
+the button asks to confirm that specific set. Tapping the set still edits it.
+In the workout editor, hold and drag an exercise row or use its **Options**
+menu to move it up or down. The red minus button removes the exercise.
+
 The native exercise catalog is currently read-only: there is no native exercise
 create/edit form to capture. Bundled demo illustrations do not require Storage or
 an external image request. When no rest is running, the accessory’s **×** button
@@ -137,6 +145,11 @@ but demo does not request notification permission or create Live Activities.
 The timeline has solid logged slots and dashed selected-plan slots. A planned
 slot remains available even when food was already logged at that time; logging
 it again appends food after confirmation rather than treating the slot as done.
+Swipe the date strip or tap the arrows beside the date range to move a week
+while keeping the selected weekday. Swipe an active plan left to reveal **Use for
+today**. Swipe an individual logged food left to reveal **Delete entry**, then
+tap and confirm. The gesture does not delete a whole meal, and tapping a food
+still opens its editor.
 
 | Workflow | What to do / what is shown | Walkthrough |
 |---|---|---|

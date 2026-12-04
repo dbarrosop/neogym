@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Check, Trash2, X } from "lucide-react";
-import { type FocusEvent, type ReactNode, useState } from "react";
+import { type FocusEvent, type ReactNode, useId, useState } from "react";
 import { toast } from "sonner";
 import type { LogPlanFoodSlot, LogPlanSlot } from "@/components/log-intake-dialog";
 import { MacroLine } from "@/components/macro-line";
@@ -397,45 +397,45 @@ function EntryRow({
   const totals = loggedEntryMacroTotals(entry);
   const isAdHoc = entry.source === "ad_hoc";
   const name = entry.snapshotFoodName;
-  const gramsLabel = (
-    <>
-      {formatRowGrams(entry.grams)}
-      <span className="sr-only">, edit {isAdHoc ? name : `grams for ${name}`}</span>
-    </>
-  );
-  // The negative margin lines the button's text up with the plain grams of planned rows.
-  const gramsButtonClass = "-mr-1.5 h-11 min-w-11 justify-self-end px-1.5 font-normal tabular-nums";
-
-  return (
-    <li className={cn(LOG_ROW_GRID, ROW_CLASS)}>
+  const amount = formatRowGrams(entry.grams);
+  const source = provenance ?? (isAdHoc ? "Quick entry" : undefined);
+  const sourceId = useId();
+  // The name and amount share one button and tab stop, without shifting the row columns.
+  const editTrigger = (
+    <button
+      type="button"
+      className="group col-span-2 grid min-h-11 grid-cols-subgrid items-center rounded-md text-left focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+      onClick={isAdHoc ? undefined : () => setEditingGrams(String(entry.grams))}
+      disabled={disabled || isEditingGrams}
+      aria-expanded={isAdHoc ? undefined : isEditingGrams}
+      aria-label={`Edit ${isAdHoc ? name : `grams for ${name}`}, ${amount}`}
+      aria-describedby={source ? sourceId : undefined}
+    >
       <span className="min-w-0">
-        <span className="block truncate" title={`Per 100 g: ${snapshotMacroSummary(entry)}`}>
+        <span
+          className="block truncate underline-offset-2 group-enabled:group-hover:underline"
+          title={`Per 100 g: ${snapshotMacroSummary(entry)}`}
+        >
           {name}
         </span>
-        {provenance || isAdHoc ? (
-          <span className="block truncate text-[12px] text-muted-foreground">
-            {provenance ?? "Quick entry"}
+        {source ? (
+          <span id={sourceId} className="block truncate text-[12px] text-muted-foreground">
+            {source}
           </span>
         ) : null}
       </span>
+      <span className="text-right">{amount}</span>
+    </button>
+  );
+
+  return (
+    <li className={cn(LOG_ROW_GRID, ROW_CLASS)}>
       {isAdHoc ? (
         <AdHocEntryEditDialog entry={entry} onSave={onUpdate} disabled={disabled}>
-          <Button type="button" size="sm" variant="ghost" className={gramsButtonClass}>
-            {gramsLabel}
-          </Button>
+          {editTrigger}
         </AdHocEntryEditDialog>
       ) : (
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          className={gramsButtonClass}
-          onClick={() => setEditingGrams(String(entry.grams))}
-          disabled={disabled || isEditingGrams}
-          aria-expanded={isEditingGrams}
-        >
-          {gramsLabel}
-        </Button>
+        editTrigger
       )}
       <MacroCells totals={totals} />
       <KcalCell kcal={totals.kcal} />

@@ -38,8 +38,10 @@ The template's `archived` flag defaults to `false` (migration
 `1796359301140_template_archive`) and is editable by its owner. Web and iPhone
 hide archived templates in Plans until **Show archived** is enabled, and offer
 **Restore plan** on the detail. On iPhone, press and hold a plan row for
-Use for today (active only), Edit plan and Archive/Restore. A tap opens the detail.
-Archiving or restoring from the iPhone detail refreshes the library without
+Use for today (active only), Edit plan and Archive/Restore. A tap opens the
+detail. Swipe an active plan row toward the leading edge to reveal **Use for
+today**, then tap it to apply the plan. There is no full-swipe write, and archived
+plans have no swipe action. Archiving or restoring from the iPhone detail refreshes the library without
 reloading the open detail or letting an older read overwrite its confirmed state.
 Archived plans are not offered for new day
 selections. An existing day stays linked, showing its archived plan, targets and
@@ -175,7 +177,14 @@ picker lives in the day summary rail; **No plan** clears the selection. Today's 
 to the day log and names the first timed selected-plan slot after the current local minute,
 regardless of existing intake. It resamples local time once a minute and on focus/visibility changes;
 it is a clock-based suggestion, not a claim that a slot remains unlogged.
-The iOS Log has a Monday–Sunday week strip and date picker above a day summary card that holds the
+
+Both clients show a dated Monday–Sunday strip. Tap a date to select it, or use **Previous week** /
+**Next week** to move seven local dates and keep the selected weekday. On iPhone and touch web, a
+horizontal swipe over the date cells does the same; vertical scrolling, browser/system edge gestures,
+and the calendar picker keep their usual behavior. The iPhone week strip's VoiceOver adjustable
+action also changes by one week.
+
+The iOS Log puts the week strip and date picker above a day summary card that holds the
 plan menu, then the same time-slot timeline (`NutritionTimeline.items`): solid logged cards and dashed
 planned cards with one **Log** each; cards collapse. A planned card stays after a logged card at the
 same normalized time, including legacy no-time slots. Its **Log** then drops from the accent fill to
@@ -183,6 +192,13 @@ the quieter accent-soft button and opens a confirmation with the web dialog's wo
 (`NutritionTimeline.plannedSlotConfirmationMessage`); **Cancel** writes nothing. Only the first
 planned slot with nothing logged at its time opens by default and keeps the accent **Log**. The iOS
 Today card's **Next in plan** has its own **Log**, which logs that slot without the confirmation.
+
+On iPhone, tap a logged food to edit it or swipe its row to reveal **Delete
+entry**. Both standalone and meal-child rows support this shortcut; tapping the
+revealed action asks to confirm the named food. It never removes the meal group,
+and whole-meal deletion stays in the meal editor. On the web, the food name and
+grams share a single edit button (inline grams for food snapshots, the custom
+food dialog for one-off entries); delete stays a separate button.
 
 Metadata footgun: `nutrition_log_entries.nutrition_day_id` participates in both the direct day FK and the composite same-day group FK. Nhost GraphQL/Constellation can choose the wrong FK or generate ambiguous SQL if those relationships are auto-tracked from constraints. The metadata therefore uses manual relationships for `nutritionLogEntry.nutritionDay`, `nutritionLogEntry.nutritionLogMeal`, `nutritionDay.nutritionLogEntries`, and `nutritionLogMeal.nutritionLogEntries`; keep that explicit mapping if you regenerate or edit metadata. The `nutritionLogEntry.nutritionPlanFood` relationship is an additional simple FK relationship and does not replace those manual mappings.
 

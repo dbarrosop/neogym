@@ -10,7 +10,7 @@ struct SessionDetailView: View {
     let storageBaseURL: URL
     let restTimer: RestTimerController
     let showsManualRestStart: Bool
-    var onSessionStarted: (String) -> Void
+    var onOpenExercise: (String) -> Void
     var onDeleted: () -> Void
     var onMutated: () -> Void
 
@@ -19,6 +19,7 @@ struct SessionDetailView: View {
     @State var isShowingExercisePicker = false
     @State var isConfirmingDelete = false
     @State var pendingRemoveExercise: SessionExerciseRow?
+    @State var pendingSetDeletion: SessionSetDeletion?
     @State var editingSet: StrengthSetEditorState?
     @State var editingCardioEntry: CardioEntryEditorState?
     /// Manual expand/collapse choices win over the default active exercise.
@@ -33,7 +34,7 @@ struct SessionDetailView: View {
         storageBaseURL: URL,
         restTimer: RestTimerController,
         showsManualRestStart: Bool,
-        onSessionStarted: @escaping (String) -> Void,
+        onOpenExercise: @escaping (String) -> Void,
         onDeleted: @escaping () -> Void,
         onMutated: @escaping () -> Void
     ) {
@@ -44,7 +45,7 @@ struct SessionDetailView: View {
         self.storageBaseURL = storageBaseURL
         self.restTimer = restTimer
         self.showsManualRestStart = showsManualRestStart
-        self.onSessionStarted = onSessionStarted
+        self.onOpenExercise = onOpenExercise
         self.onDeleted = onDeleted
         self.onMutated = onMutated
     }
@@ -63,6 +64,7 @@ struct SessionDetailView: View {
             .padding(.bottom, NeoGymTheme.spacingXL)
             .frame(maxWidth: .infinity)
         }
+        .swipeActionsContainer()
         .navigationTitle(viewModel.displayName)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(removing: .title)
@@ -188,7 +190,10 @@ struct SessionDetailView: View {
         let isExpanded = expandedOverrides[row.id] ?? isDefaultActive
         let actions = SessionExerciseCardActions(
             toggle: { expandedOverrides[row.id] = !isExpanded },
-            remove: { pendingRemoveExercise = row }
+            openDetails: { onOpenExercise(row.exercise.id) },
+            remove: {
+                if !viewModel.mutationState.isLoading { pendingRemoveExercise = row }
+            }
         )
         if row.exercise.isCardio {
             CardioExerciseCard(
@@ -213,6 +218,11 @@ struct SessionDetailView: View {
                 actions: actions,
                 onLog: { logSet(for: row) },
                 onEditSet: { startEditingSet($0, for: row) },
+                onRequestDeleteSet: { set in
+                    if !viewModel.mutationState.isLoading {
+                        pendingSetDeletion = SessionSetDeletion(set: set, exerciseName: row.exercise.name)
+                    }
+                },
                 onEditDraft: { startAddingSet(for: row, seed: $0) }
             )
         }

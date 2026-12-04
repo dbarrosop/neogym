@@ -181,7 +181,7 @@ See [the guide](README.md) for scope, limitations and the simulator setup.
 4. Switch tabs and reopen the session from the rest accessory
 5. Delete a logged strength set; this sheet action is immediate
 6. Add a cardio exercise using the multi-select exercise picker
-7. Remove an exercise through its options and confirm the removal
+7. Hold an exercise header for its options and confirm the removal
 8. Inspect earlier sessions, then confirm deletion of the current session
 
 **Screenshots**
@@ -295,7 +295,7 @@ See [the guide](README.md) for scope, limitations and the simulator setup.
 **Workflow:** `workout-edit` · **Status:** passed
 
 1. Open a private workout; public workouts remain read-only
-2. Edit the template and reorder its exercise list by long-press
+2. Edit the template and reorder an exercise from its row options
 3. Start a new session from the edited workout
 4. Delete the workout; existing sessions are preserved as ad-hoc
 
@@ -316,7 +316,7 @@ See [the guide](README.md) for scope, limitations and the simulator setup.
 | [`12-workout-detail-notes`](screenshots/12-workout-detail-notes.png) | Workout: exercises and markdown notes |
 | [`12-workout-edit`](screenshots/12-workout-edit.png) | Workout: edit template fields and labels |
 | [`12-workout-edit-exercises`](screenshots/12-workout-edit-exercises.png) | Workout: reordered exercises and delete action |
-| [`12-workout-exercise-context-menu`](screenshots/12-workout-exercise-context-menu.png) | Workout: reorder or remove an exercise |
+| [`12-workout-exercise-context-menu`](screenshots/12-workout-exercise-context-menu.png) | Workout: move an exercise without dragging |
 | [`12-workout-notes-expanded`](screenshots/12-workout-notes-expanded.png) | Workout: expanded markdown notes |
 | [`12-workout-started-session`](screenshots/12-workout-started-session.png) | Workout: new session inherits the template exercise order |
 

@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
-import { type ReactNode, useRef } from "react";
+import { type PointerEvent, type ReactNode, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { graphql } from "@/gql";
 import { gqlRequest } from "@/lib/graphql";
@@ -30,6 +30,11 @@ const NutritionWeekQuery = graphql(`
 `);
 
 const kcalFormat = new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 });
+const weekFormat = new Intl.DateTimeFormat(undefined, {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+});
 
 /** Monday of the week that contains `date` (YYYY-MM-DD, local). */
 function weekStart(date: string): string {
@@ -138,12 +143,20 @@ export function DayNavigator({ date, children }: { date: string; children?: Reac
         </div>
         {children}
       </div>
-      <WeekStrip date={date} today={today} />
+      <WeekStrip date={date} today={today} onSelect={goTo} />
     </div>
   );
 }
 
-function WeekStrip({ date, today }: { date: string; today: string }) {
+function WeekStrip({
+  date,
+  today,
+  onSelect,
+}: {
+  date: string;
+  today: string;
+  onSelect: (date: string) => void;
+}) {
   const { user } = useAuth();
   const from = weekStart(date);
   const through = addLocalDateDays(from, 6);
@@ -164,42 +177,118 @@ function WeekStrip({ date, today }: { date: string; today: string }) {
     kcalByDay.set(day.logDate, kcal);
   }
 
+  const firstDay = localDateToDate(from);
+  const lastDay = localDateToDate(through);
+  const weekLabel =
+    firstDay && lastDay ? weekFormat.formatRange(firstDay, lastDay) : `${from} – ${through}`;
+  const swipe = useWeekSwipe((direction) => onSelect(addLocalDateDays(date, direction * 7)));
+
   return (
-    <nav aria-label="Week" className="grid grid-cols-7 gap-1 rounded-[14px] border bg-card p-1">
-      {days.map((day) => {
-        const active = day === date;
-        const kcal = kcalByDay.get(day);
-        return (
-          <Link
-            key={day}
-            to="/nutrition/log/$date"
-            params={{ date: day }}
-            aria-current={active ? "date" : undefined}
-            aria-label={`${dayLabel(day, { weekday: "long", day: "numeric", month: "long" })}${
-              kcal ? `, ${kcalFormat.format(kcal)} kilocalories logged` : ", nothing logged"
-            }`}
-            className={cn(
-              "flex flex-col items-center gap-0.5 rounded-[10px] py-1.5 text-center transition-colors hover:bg-muted/60",
-              active && "bg-primary text-primary-foreground hover:bg-primary",
-            )}
-          >
-            <span className={cn("text-[11px] font-semibold uppercase", !active && "opacity-75")}>
-              {dayLabel(day, { weekday: "short" })}
-            </span>
-            <span
+    <nav aria-label="Week" className="rounded-[14px] border bg-card p-1">
+      <div className="flex items-center justify-between gap-2">
+        <WeekLink date={date} direction={-1} />
+        <span className="text-center text-sm font-medium tabular-nums" aria-live="polite">
+          {weekLabel}
+        </span>
+        <WeekLink date={date} direction={1} />
+      </div>
+      <div className="grid touch-pan-y touch-pinch-zoom grid-cols-7 gap-1" {...swipe}>
+        {days.map((day) => {
+          const active = day === date;
+          const kcal = kcalByDay.get(day);
+          return (
+            <Link
+              key={day}
+              to="/nutrition/log/$date"
+              params={{ date: day }}
+              aria-current={active ? "date" : undefined}
+              aria-label={`${dayLabel(day, { weekday: "long", day: "numeric", month: "long" })}${
+                kcal ? `, ${kcalFormat.format(kcal)} kilocalories logged` : ", nothing logged"
+              }`}
               className={cn(
-                "text-[15px] font-semibold tabular-nums",
-                day === today && !active && "text-link",
+                "flex flex-col items-center gap-0.5 rounded-[10px] py-1.5 text-center transition-colors hover:bg-muted/60",
+                active && "bg-primary text-primary-foreground hover:bg-primary",
               )}
             >
-              {localDateToDate(day)?.getDate()}
-            </span>
-            <span className={cn("text-[11px] tabular-nums", !active && "text-muted-foreground")}>
-              {kcal ? kcalFormat.format(kcal) : "–"}
-            </span>
-          </Link>
-        );
-      })}
+              <span className={cn("text-[11px] font-semibold uppercase", !active && "opacity-75")}>
+                {dayLabel(day, { weekday: "short" })}
+              </span>
+              <span
+                className={cn(
+                  "text-[15px] font-semibold tabular-nums",
+                  day === today && !active && "text-link",
+                )}
+              >
+                {localDateToDate(day)?.getDate()}
+              </span>
+              <span className={cn("text-[11px] tabular-nums", !active && "text-muted-foreground")}>
+                {kcal ? kcalFormat.format(kcal) : "–"}
+              </span>
+            </Link>
+          );
+        })}
+      </div>
     </nav>
   );
+}
+
+function WeekLink({ date, direction }: { date: string; direction: -1 | 1 }) {
+  return (
+    <Button asChild size="icon" variant="ghost" className="size-11 shrink-0">
+      <Link
+        to="/nutrition/log/$date"
+        params={{ date: addLocalDateDays(date, direction * 7) }}
+        aria-label={direction === -1 ? "Previous week" : "Next week"}
+      >
+        {direction === -1 ? <ChevronLeft /> : <ChevronRight />}
+      </Link>
+    </Button>
+  );
+}
+
+function useWeekSwipe(onStep: (direction: -1 | 1) => void) {
+  const start = useRef<{ id: number; x: number; y: number } | null>(null);
+  const swiped = useRef(false);
+  function onPointerDown(event: PointerEvent<HTMLDivElement>) {
+    start.current = null;
+    swiped.current = false;
+    // Leave the screen edges to the browser's Back/Forward gestures.
+    if (
+      event.pointerType === "touch" &&
+      event.isPrimary &&
+      event.clientX > 24 &&
+      event.clientX < window.innerWidth - 24
+    ) {
+      start.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    }
+  }
+  function onPointerUp(event: PointerEvent<HTMLDivElement>) {
+    const origin = start.current;
+    start.current = null;
+    if (!origin || origin.id !== event.pointerId) {
+      return;
+    }
+    const dx = event.clientX - origin.x;
+    const dy = event.clientY - origin.y;
+    if (Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      swiped.current = true;
+      onStep(dx < 0 ? 1 : -1);
+    }
+  }
+  return {
+    onPointerDown,
+    onPointerUp,
+    onPointerCancel: () => {
+      start.current = null;
+    },
+    // Touch can synthesize a click on the day link where the swipe started.
+    // Don't suppress keyboard or assistive-technology activation.
+    onClickCapture: (event: React.MouseEvent<HTMLDivElement>) => {
+      if (event.detail > 0 && swiped.current) {
+        swiped.current = false;
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    },
+  };
 }

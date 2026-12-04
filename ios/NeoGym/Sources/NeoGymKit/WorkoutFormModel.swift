@@ -72,6 +72,23 @@ public final class WorkoutFormModel: ObservableObject {
         exercises.insert(item, at: boundedDestination)
     }
 
+    /// Apply a drag using stable row IDs. A nil anchor means after the last row.
+    public func moveExercises(rowIds: [String], before anchor: String?) {
+        let ids = Set(rowIds)
+        let moving = exercises.filter { ids.contains($0.rowId) }
+        guard !moving.isEmpty, moving.count == ids.count else { return }
+        var remaining = exercises.filter { !ids.contains($0.rowId) }
+        let index: Int
+        if let anchor {
+            guard let target = remaining.firstIndex(where: { $0.rowId == anchor }) else { return }
+            index = target
+        } else {
+            index = remaining.endIndex
+        }
+        remaining.insert(contentsOf: moving, at: index)
+        if remaining != exercises { exercises = remaining }
+    }
+
     public func moveExerciseUp(rowId: String) {
         guard let index = exercises.firstIndex(where: { $0.rowId == rowId }), index > 0 else { return }
         moveExercise(from: index, to: index - 1)

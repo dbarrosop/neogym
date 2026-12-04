@@ -229,6 +229,24 @@ final class WorkoutFormModelTests: XCTestCase {
         XCTAssertEqual(model.exercises.map(\.rowId), ["new-1"])
     }
 
+    func testDragMovesStableRowsBeforeAnchorOrToEnd() {
+        let rows = ["a", "b", "c", "d"].map { id in
+            WorkoutFormExerciseRow(rowId: id, exerciseId: "exercise-\(id)", name: id, primaryMuscleGroup: "chest", doubleWeight: false)
+        }
+        let model = WorkoutFormModel(
+            initialValues: WorkoutFormValues(name: "Push", description: "", exercises: rows, labels: [])
+        )
+
+        model.moveExercises(rowIds: ["a"], before: nil)
+        XCTAssertEqual(model.exercises.map(\.id), ["b", "c", "d", "a"])
+        model.moveExercises(rowIds: ["a", "d"], before: "c")
+        XCTAssertEqual(model.valuesForSubmit()?.exercises.map(\.id), ["b", "d", "a", "c"])
+        model.moveExercises(rowIds: ["d"], before: "d")
+        model.moveExercises(rowIds: ["d"], before: "removed")
+        model.moveExercises(rowIds: ["b", "removed"], before: nil)
+        XCTAssertEqual(model.exercises.map(\.id), ["b", "d", "a", "c"])
+    }
+
     func testLabelsNormalizeReuseSuggestionsAndDeduplicate() {
         let model = WorkoutFormModel(
             initialValues: WorkoutFormValues(name: "Push", description: "", exercises: [], labels: [])

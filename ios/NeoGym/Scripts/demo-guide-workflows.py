@@ -9,6 +9,7 @@ workflow assertions are recorded by capture-demo-guide.py.
 import argparse
 import datetime
 import runpy
+import time
 from pathlib import Path
 
 CLIENT = runpy.run_path(str(Path(__file__).with_name("capture-demo-guide.py")))
@@ -147,8 +148,8 @@ def session(guide):
     # The live-session accessory can overlap a button XCTest reports as hittable.
     guide.position("Treadmill run", anchor=guide.element("Dumbbell row"))
     guide.shot("11-session-added-exercise", "Session: added cardio exercise")
-    guide.step("Remove an exercise through its options and confirm the removal")
-    guide.tap("Options for Treadmill run")
+    guide.step("Hold an exercise header for its options and confirm the removal")
+    guide.call("press", element=guide.element("Treadmill run", kind="button", match="prefix"))
     guide.shot("11-session-exercise-menu", "Session: exercise details and remove actions")
     guide.tap("Remove from session")
     guide.shot("11-session-remove-confirmation", "Session: confirm removing an exercise")
@@ -202,15 +203,14 @@ def workout_edit(guide):
     guide.expect("Show less", kind="button")
     guide.position("Notes", anchor=guide.element("Exercises"))
     guide.shot("12-workout-notes-expanded", "Workout: expanded markdown notes")
-    guide.step("Edit the template and reorder its exercise list by long-press")
+    guide.step("Edit the template and reorder an exercise from its row options")
     guide.tap("Edit workout")
     guide.expect("Edit workout", kind="navigationBar")
     guide.shot("12-workout-edit", "Workout: edit template fields and labels")
     guide.type("Name", "Strength foundation - edited")
     dismiss_keyboard(guide)
-    guide.reveal("Barbell bench press", kind="any", match="prefix")
-    guide.call("press", element=guide.element("Barbell bench press", kind="any", match="prefix"))
-    guide.shot("12-workout-exercise-context-menu", "Workout: reorder or remove an exercise")
+    guide.tap("Options for Barbell bench press")
+    guide.shot("12-workout-exercise-context-menu", "Workout: move an exercise without dragging")
     guide.tap("Move down")
     guide.reveal("Delete workout")
     guide.shot("12-workout-edit-exercises", "Workout: reordered exercises and delete action")
@@ -415,8 +415,11 @@ def cardio(guide):
     guide.shot("11-session-cardio-add-filled", "Cardio: duration and distance ready to save")
     guide.tap("Save")
     guide.require("The cardio entry was persisted", len(guide.rows("cardio")) > 0)
+    # The session accessory also starts with "Treadmill run,"; select the card's summary.
+    collapsed_card = r"^Treadmill run, .+, Cardio, done, 1 entry$"
+    guide.expect(collapsed_card, kind="button", match="regex")
     guide.shot("11-session-cardio-logged", "Session: cardio exercise automatically collapses after logging")
-    guide.tap("1 entry")
+    guide.tap(collapsed_card, match="regex")
     guide.expect("Add entry", kind="button")
     guide.shot("11-session-cardio-expanded", "Session: reopened cardio exercise and saved metrics")
     guide.step("Edit the logged cardio entry, then delete it from the editor")
@@ -519,14 +522,16 @@ def log_navigation(guide):
     yesterday = datetime.date.fromisoformat(guide.state()["preparedThrough"]) - datetime.timedelta(days=1)
     if yesterday.weekday() == 6:
         # On Monday, yesterday belongs to the previous strip, not this week's.
-        guide.call("drag", x=0.15, y=0.355, toX=0.85, toY=0.355)
+        guide.tap("Previous week")
     guide.tap(yesterday.strftime("%A, %B ") + str(yesterday.day), match="prefix")
     guide.shot("20-log-yesterday", "Nutrition Log: yesterday's complete intake")
     guide.tap("Pick a date")
     guide.shot("20-log-date-picker", "Nutrition Log: graphical calendar picker")
     guide.tap("Today", scope=guide.element(kind="navigationBar"))
     guide.step("Swipe the Monday-to-Sunday strip to the next week")
-    guide.call("drag", x=0.85, y=0.355, toX=0.15, toY=0.355)
+    selected = datetime.date.fromisoformat(guide.state()["preparedThrough"])
+    guide.call("swipe", direction="left", element=guide.element("nutrition.weekDays", kind="any"))
+    guide.expect("nutrition.weekDay." + (selected + datetime.timedelta(days=7)).isoformat(), kind="button")
     guide.shot("20-log-next-week", "Nutrition Log: next week, with no logged food")
     guide.tap("Pick a date")
     guide.tap("Today", scope=guide.element(kind="navigationBar"))
@@ -538,6 +543,9 @@ def log_navigation(guide):
     guide.require("Clearing the plan retains today's food snapshots", len(guide.rows("logEntries")) > 0)
     guide.reveal("Clear day log")
     guide.tap("Clear day log")
+    guide.expect("Clear this day?")
+    # XCTest can see the anchored confirmation before its glass transition finishes.
+    time.sleep(0.6)
     guide.shot("20-log-clear-confirmation", "Nutrition Log: clear the whole day's intake")
     confirm(guide, "Clear day log")
     guide.expect("Nothing logged yet")

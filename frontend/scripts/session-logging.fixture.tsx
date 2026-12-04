@@ -690,11 +690,16 @@ try {
     "Increase Weight in kg for set 1",
     "Decrease Reps for set 1",
     "Increase Reps for set 1",
-    "Collapse Squat",
     "Options for Squat",
   ]) {
     assert(button(label).classList.contains("size-11"), `${label} needs a 44 px target`);
   }
+  const collapse = button("Collapse Squat");
+  assert(collapse.classList.contains("min-h-11"));
+  assert(
+    collapse.textContent?.includes("Squat"),
+    "The exercise title is inside the collapse target",
+  );
   // Removing lives in the options menu (as on iOS), never one tap from Collapse.
   assert(!container.querySelector('[aria-label="Remove Squat from session"]'));
   const options = button("Options for Squat");
@@ -781,7 +786,11 @@ try {
     assert(!document.querySelector('[role="dialog"]'));
   }
   assert(card("Squat").textContent?.includes("Tap a logged set to edit or delete it."));
-  await settle(() => button("Collapse Squat").click());
+  const collapseTitle = [...button("Collapse Squat").querySelectorAll("span")].find(
+    (span) => span.textContent === "Squat",
+  );
+  assert(collapseTitle);
+  await settle(() => collapseTitle.click());
   assert(collapsed("Squat").querySelector('[aria-label="In progress"]'));
   assert(!collapsed("Squat").querySelector('[aria-label="Done"]'));
 

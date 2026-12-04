@@ -39,10 +39,7 @@ export function formatRecentDate(iso: string, now = new Date()): string {
   });
 }
 
-/**
- * Open card header: exercise name (links to its page), muscle tag, collapse,
- * and an options menu (as on iOS) so removing never sits one tap from collapse.
- */
+/** The title, tags and chevron share one collapse target. Options stay separate. */
 export function OpenCardHeader({
   exerciseId,
   exerciseName,
@@ -55,48 +52,54 @@ export function OpenCardHeader({
   onCollapse?: (() => void) | undefined;
 }) {
   const navigate = useNavigate();
+  const titleClass = "wrap-anywhere text-[15px] font-semibold";
+  const muscleTags = (
+    <span className="flex flex-wrap gap-1.5">
+      <Tag>{formatMuscle(primaryMuscle)}</Tag>
+      {tags}
+    </span>
+  );
   return (
-    <div className="flex items-start gap-2.5 py-1.5 pr-1.5 pl-4">
-      <div className="flex min-w-0 flex-1 flex-col gap-1 py-1">
-        <Link
-          to="/train/exercises/$exerciseId"
-          params={{ exerciseId }}
-          className="wrap-anywhere text-[15px] font-semibold underline-offset-2 hover:underline"
+    <div className="flex items-start gap-0.5 p-1.5">
+      {onCollapse ? (
+        <Button
+          type="button"
+          variant="ghost"
+          className="h-auto min-h-11 min-w-0 flex-1 justify-between px-2.5 py-1 text-left whitespace-normal"
+          aria-label={`Collapse ${exerciseName}`}
+          aria-expanded="true"
+          onClick={onCollapse}
         >
-          {exerciseName}
-        </Link>
-        <span className="flex flex-wrap gap-1.5">
-          <Tag>{formatMuscle(primaryMuscle)}</Tag>
-          {tags}
-        </span>
-      </div>
-      <span className="flex shrink-0">
-        {onCollapse ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="size-11 shrink-0 text-muted-foreground"
-            aria-label={`Collapse ${exerciseName}`}
-            aria-expanded="true"
-            onClick={onCollapse}
+          <span className="flex min-w-0 flex-col gap-1">
+            <span className={titleClass}>{exerciseName}</span>
+            {muscleTags}
+          </span>
+          <ChevronUp className="text-muted-foreground" aria-hidden="true" />
+        </Button>
+      ) : (
+        <div className="flex min-w-0 flex-1 flex-col gap-1 px-2.5 py-1">
+          <Link
+            to="/train/exercises/$exerciseId"
+            params={{ exerciseId }}
+            className={cn(titleClass, "underline-offset-2 hover:underline")}
           >
-            <ChevronUp />
-          </Button>
-        ) : null}
-        <RowActionsMenu
-          label={`Options for ${exerciseName}`}
-          buttonClassName="size-11 rounded-[9px]"
-          items={[
-            {
-              label: "Exercise details",
-              onSelect: () =>
-                void navigate({ to: "/train/exercises/$exerciseId", params: { exerciseId } }),
-            },
-            { label: "Remove from session", destructive: true, onSelect: onRequestRemove },
-          ]}
-        />
-      </span>
+            {exerciseName}
+          </Link>
+          {muscleTags}
+        </div>
+      )}
+      <RowActionsMenu
+        label={`Options for ${exerciseName}`}
+        buttonClassName="size-11 rounded-[9px]"
+        items={[
+          {
+            label: "Exercise details",
+            onSelect: () =>
+              void navigate({ to: "/train/exercises/$exerciseId", params: { exerciseId } }),
+          },
+          { label: "Remove from session", destructive: true, onSelect: onRequestRemove },
+        ]}
+      />
     </div>
   );
 }
