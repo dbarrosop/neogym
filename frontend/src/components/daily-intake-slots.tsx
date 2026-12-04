@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Check, Trash2, X } from "lucide-react";
-import { type FocusEvent, type ReactNode, useState } from "react";
+import { type FocusEvent, type ReactNode, useId, useState } from "react";
 import { toast } from "sonner";
 import type { LogPlanFoodSlot, LogPlanSlot } from "@/components/log-intake-dialog";
 import { MacroLine } from "@/components/macro-line";
@@ -398,6 +398,8 @@ function EntryRow({
   const isAdHoc = entry.source === "ad_hoc";
   const name = entry.snapshotFoodName;
   const amount = formatRowGrams(entry.grams);
+  const source = provenance ?? (isAdHoc ? "Quick entry" : undefined);
+  const sourceId = useId();
   // The name and amount share one button and tab stop, without shifting the row columns.
   const editTrigger = (
     <button
@@ -407,6 +409,7 @@ function EntryRow({
       disabled={disabled || isEditingGrams}
       aria-expanded={isAdHoc ? undefined : isEditingGrams}
       aria-label={`Edit ${isAdHoc ? name : `grams for ${name}`}, ${amount}`}
+      aria-describedby={source ? sourceId : undefined}
     >
       <span className="min-w-0">
         <span
@@ -415,9 +418,9 @@ function EntryRow({
         >
           {name}
         </span>
-        {provenance || isAdHoc ? (
-          <span className="block truncate text-[12px] text-muted-foreground">
-            {provenance ?? "Quick entry"}
+        {source ? (
+          <span id={sourceId} className="block truncate text-[12px] text-muted-foreground">
+            {source}
           </span>
         ) : null}
       </span>

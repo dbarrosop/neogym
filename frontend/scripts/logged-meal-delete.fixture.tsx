@@ -304,7 +304,20 @@ try {
   );
   assert(editTrigger.classList.contains("min-h-11"), "The edit target must remain 44 px tall");
   assert(editTrigger.classList.contains("col-span-2"), "The edit target spans name and grams");
-  const customName = button("Edit Homemade sauce, 100 g").querySelector<HTMLElement>("[title]");
+  assert.equal(editTrigger.getAttribute("aria-describedby"), null);
+  const customTrigger = button("Edit Homemade sauce, 100 g");
+  for (const [trigger, source] of [
+    [button("Edit grams for Rice, 100 g"), "From Lunch"],
+    [button("Edit grams for Yogurt, 100 g"), "From Snack"],
+    [customTrigger, "Quick entry"],
+  ] as const) {
+    const sourceId = trigger.getAttribute("aria-describedby");
+    assert(sourceId, `${source} must describe the edit button`);
+    const description = document.getElementById(sourceId);
+    assert.equal(description?.textContent, source);
+    assert(trigger.contains(description), "Use the description from the same row");
+  }
+  const customName = customTrigger.querySelector<HTMLElement>("[title]");
   assert(customName);
   await settle(() => customName.click());
   const customEditor = document.querySelector<HTMLElement>('[role="dialog"]');
