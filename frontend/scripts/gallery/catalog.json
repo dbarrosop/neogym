@@ -149,6 +149,12 @@
       }
     },
     {
+      "id": "workout-archive",
+      "area": "train",
+      "title": "Archive and restore a private workout",
+      "frames": ["detail", "shown"]
+    },
+    {
       "id": "workout-create",
       "area": "train",
       "title": "Create a workout without labels or exercises",
@@ -159,6 +165,12 @@
       "area": "nutrition",
       "title": "Append a planned slot beside existing intake",
       "frames": ["before", "confirm", "logged"]
+    },
+    {
+      "id": "plan-archive",
+      "area": "nutrition",
+      "title": "Archive and restore a nutrition plan",
+      "frames": ["detail", "shown"]
     },
     {
       "id": "plan-edit",

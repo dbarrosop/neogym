@@ -63,6 +63,7 @@ public extension NutritionFoodMealRepository {
         id
         name
         description
+        archived
     \(planMealSlotSelection)
     \(planFoodSlotSelection)
       }
@@ -75,6 +76,7 @@ public extension NutritionFoodMealRepository {
         id
         name
         description
+        archived
         createdAt
         updatedAt
     \(planMealSlotSelection)
@@ -141,6 +143,12 @@ public extension NutritionFoodMealRepository {
       insertNutritionPlan(object: $object) {
         id
       }
+    }
+    """
+
+    static let setNutritionPlanArchivedMutation = """
+    mutation SetNutritionPlanArchived($id: uuid!, $archived: Boolean!) {
+      updateNutritionPlan(pk_columns: { id: $id }, _set: { archived: $archived }) { id }
     }
     """
 

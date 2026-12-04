@@ -60,7 +60,9 @@ struct TrainNavigationView: View {
             WorkoutsListView(
                 workoutsRepository: workoutsRepository,
                 reloadToken: reloadToken,
-                onSessionStarted: openSession
+                currentUserId: currentUserId,
+                onSessionStarted: openSession,
+                onEdit: { path.append(.workoutEdit($0)) }
             )
         case .exercises:
             ExercisesListView(repository: exercisesRepository, reloadToken: reloadToken)
@@ -130,6 +132,19 @@ struct TrainNavigationView: View {
                 exercisesRepository: exercisesRepository,
                 currentUserId: currentUserId,
                 onSessionStarted: openSession,
+                onDeleted: {
+                    path.finishRoute(route)
+                    invalidateLists()
+                },
+                onArchiveChanged: { reloadToken += 1 }
+            )
+        case let .workoutEdit(workoutId):
+            WorkoutEditView(
+                workoutId: workoutId,
+                workoutsRepository: workoutsRepository,
+                exercisesRepository: exercisesRepository,
+                currentUserId: currentUserId,
+                onSaved: invalidateLists,
                 onDeleted: {
                     path.finishRoute(route)
                     invalidateLists()

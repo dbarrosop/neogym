@@ -72,6 +72,7 @@ export type DailyLogMeal = {
 export type DailyPlan = {
   id: string;
   name: string;
+  archived: boolean;
   description?: string | null;
   nutritionPlanMeals: LogPlanSlot[];
   nutritionPlanFoods: LogPlanFoodSlot[];

@@ -1,18 +1,20 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ClipboardList, Pencil } from "lucide-react";
 import { Fragment } from "react";
+import { toast } from "sonner";
 import { MacroLine } from "@/components/macro-line";
 import { Markdown } from "@/components/markdown";
 import { KcalCell, MacroCells, PLAN_ROW_GRID } from "@/components/nutrition-row-cells";
 import { PageShell } from "@/components/patterns/page-shell";
 import { EmptyState, ErrorState, SkeletonState } from "@/components/patterns/query-states";
-import { KindTag } from "@/components/patterns/tag";
+import { KindTag, Tag } from "@/components/patterns/tag";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { graphql } from "@/gql";
 import { gqlRequest } from "@/lib/graphql";
 import { formatKcalNumber } from "@/lib/metric-format";
+import { useAuth } from "@/lib/nhost/auth-provider";
 import {
   formatWholeGrams,
   groupPlanEntriesByTimeSlot,
@@ -32,6 +34,7 @@ const NutritionPlanDetailQuery = graphql(`
       id
       name
       description
+      archived
       createdAt
       updatedAt
       nutritionPlanMeals(order_by: [{ slotTime: asc }, { position: asc }, { id: asc }]) {
@@ -83,6 +86,15 @@ const NutritionPlanDetailQuery = graphql(`
   }
 `);
 
+const SetNutritionPlanArchivedMutation = graphql(`
+  mutation SetNutritionPlanArchived($id: uuid!, $archived: Boolean!) {
+    updateNutritionPlan(pk_columns: { id: $id }, _set: { archived: $archived }) {
+      id
+      archived
+    }
+  }
+`);
+
 export const Route = createFileRoute("/_authed/nutrition/plans/$planId")({
   component: NutritionPlanDetailRoute,
 });
@@ -90,9 +102,31 @@ export const Route = createFileRoute("/_authed/nutrition/plans/$planId")({
 function NutritionPlanDetailRoute() {
   const { planId } = Route.useParams();
 
+  const { user } = useAuth();
   const { data, isLoading, error, refetch, isFetching } = useQuery({
-    queryKey: ["nutrition", "plans", "detail", planId],
+    queryKey: ["nutrition", "plans", "detail", planId, user?.id],
+    enabled: !!user,
     queryFn: () => gqlRequest(NutritionPlanDetailQuery, { id: planId }),
+  });
+
+  const queryClient = useQueryClient();
+  const archive = useMutation({
+    mutationFn: async (archived: boolean) => {
+      const { updateNutritionPlan } = await gqlRequest(SetNutritionPlanArchivedMutation, {
+        id: planId,
+        archived,
+      });
+      if (!updateNutritionPlan) {
+        throw new Error("This plan is no longer editable.");
+      }
+    },
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["nutrition", "plans"] }),
+        queryClient.invalidateQueries({ queryKey: ["nutrition", "days"] }),
+      ]);
+    },
+    onError: (error) => toast.error(error.message),
   });
 
   function renderContent() {
@@ -132,13 +166,26 @@ function NutritionPlanDetailRoute() {
     return (
       <div className="flex flex-col gap-5">
         <header className="flex flex-wrap items-end justify-between gap-4">
-          <h1 className="min-w-0 truncate text-[28px] font-bold tracking-[-0.02em]">{plan.name}</h1>
-          <Button asChild variant="outline">
-            <Link to="/nutrition/plans/$planId/edit" params={{ planId: plan.id }}>
-              <Pencil />
-              Edit plan
-            </Link>
-          </Button>
+          <div className="min-w-0">
+            <h1 className="truncate text-[28px] font-bold tracking-[-0.02em]">{plan.name}</h1>
+            {plan.archived && <Tag>Archived</Tag>}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button asChild variant="outline">
+              <Link to="/nutrition/plans/$planId/edit" params={{ planId: plan.id }}>
+                <Pencil />
+                Edit plan
+              </Link>
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={archive.isPending}
+              onClick={() => archive.mutate(!plan.archived)}
+            >
+              {plan.archived ? "Restore" : "Archive"} plan
+            </Button>
+          </div>
         </header>
         <div className="@container">
           <div className="grid items-start gap-5 @min-[880px]:grid-cols-[minmax(0,1fr)_minmax(300px,360px)]">

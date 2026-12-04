@@ -19,6 +19,7 @@ import { seedFixtures } from "./fixtures";
 import fixture from "./profile.json";
 import { captureProgressPhotos } from "./progress-photos";
 import { galleryDate, galleryPostgres, lockGallery, seedGalleryAccount } from "./seed";
+import { captureTemplateArchive } from "./template-archive";
 import {
   captureAppearance,
   captureBodyCharts,
@@ -35,6 +36,13 @@ import {
 
 const REPO = resolve(import.meta.dir, "../../..");
 export const VIEWPORTS = catalog.profiles;
+const TEMPLATE_WORKFLOWS = new Set([
+  "workout-archive",
+  "workout-create",
+  "plan-archive",
+  "plan-edit",
+  "plan-create",
+]);
 
 const OPTIONS = {
   origin: { type: "string", default: "http://localhost:5173" },
@@ -206,16 +214,22 @@ async function captureProfile(
     }
     const backend = new CaptureBackend(localRequest, token);
     const ids = await seedFixtures(backend, galleryDate);
+    // Drain the first Today requests before a full page navigation can discard their bodies.
+    await guide.settle();
     if (options.group === "all" || options.group === "roots") {
       await captureRoots(guide);
     } else if (options.group === "progress-photos") {
       // Refresh the existing Body root with its photo summary in the same targeted capture.
       await captureRoots(guide, "body");
+    } else if (options.group === "templates") {
+      await captureRoots(guide, "workouts");
     }
     const actions: Record<string, () => Promise<void>> = {
       "today-summary": () => captureTodaySummary(guide),
       session: () => captureSession(guide, backend, ids),
       "exercise-detail": () => captureExerciseDetail(guide, ids),
+      "workout-archive": () => captureTemplateArchive(guide, backend, ids, "workout"),
+      "plan-archive": () => captureTemplateArchive(guide, backend, ids, "plan"),
       "workout-create": () => captureWorkoutCreation(guide, backend),
       "plan-create": () => capturePlanCreation(guide, backend),
       "plan-log": () => capturePlanLog(guide, backend, ids),
@@ -230,7 +244,10 @@ async function captureProfile(
     await catalog.workflows
       .filter(
         (workflow) =>
-          workflow.id in actions && (options.group === "all" || options.group === workflow.id),
+          workflow.id in actions &&
+          (options.group === "all" ||
+            options.group === workflow.id ||
+            (options.group === "templates" && TEMPLATE_WORKFLOWS.has(workflow.id))),
       )
       .reduce(async (previous, workflow) => {
         await previous;
@@ -248,7 +265,7 @@ export async function main() {
   const { values } = parseArgs({ options: OPTIONS, strict: true });
   if (values.help) {
     process.stdout.write(
-      `gallery:capture [--origin http://localhost:5173] [--output DIR] [--profile all|desktop|mobile] [--group all|roots|${catalog.workflows.map(({ id }) => id).join("|")}]\n`,
+      `gallery:capture [--origin http://localhost:5173] [--output DIR] [--profile all|desktop|mobile] [--group all|roots|templates|${catalog.workflows.map(({ id }) => id).join("|")}]\n`,
     );
     return;
   }
@@ -258,7 +275,12 @@ export async function main() {
     group: values.group,
     profile: values.profile,
   };
-  const groups = new Set(["all", "roots", ...catalog.workflows.map((workflow) => workflow.id)]);
+  const groups = new Set([
+    "all",
+    "roots",
+    "templates",
+    ...catalog.workflows.map((workflow) => workflow.id),
+  ]);
   if (!groups.has(options.group) || !["all", ...Object.keys(VIEWPORTS)].includes(options.profile)) {
     throw new Error("Unknown gallery group or profile; use --help");
   }

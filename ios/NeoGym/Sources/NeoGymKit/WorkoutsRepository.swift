@@ -10,6 +10,7 @@ public protocol WorkoutsRepositoryProtocol: Sendable {
     func createWorkout(_ values: WorkoutFormValues) async throws -> String
     func saveWorkout(id: String, initialValues: WorkoutFormValues, values: WorkoutFormValues) async throws
     func deleteWorkout(id: String) async throws
+    func setWorkoutArchived(id: String, archived: Bool) async throws
     func startSession(from workout: WorkoutDetailModel, startedAt: Date) async throws -> String
     func workoutDetailInsights(workoutId: String, exerciseIds: [String], today: Date) async throws -> WorkoutDetailInsights
 }
@@ -117,6 +118,17 @@ public struct WorkoutsRepository: WorkoutsRepositoryProtocol {
         )
     }
 
+    public func setWorkoutArchived(id: String, archived: Bool) async throws {
+        let result: SaveWorkoutData = try await graphQL.execute(
+            query: Self.setWorkoutArchivedMutation,
+            variables: ["id": GraphQLScalars.uuid(id), "archived": .bool(archived)],
+            operationName: "SetWorkoutArchived"
+        )
+        guard result.updateWorkout != nil else {
+            throw GraphQLDomainError.missingData(operationName: "SetWorkoutArchived")
+        }
+    }
+
     public func deleteWorkout(id: String) async throws {
         let _: DeleteWorkoutData = try await graphQL.execute(
             query: Self.deleteWorkoutMutation,
@@ -191,6 +203,12 @@ private struct MutationIdPayload: Decodable, Sendable {
 }
 
 public extension WorkoutsRepository {
+    static let setWorkoutArchivedMutation = """
+    mutation SetWorkoutArchived($id: uuid!, $archived: Boolean!) {
+      updateWorkout(pk_columns: { id: $id }, _set: { archived: $archived }) { id }
+    }
+    """
+
     static let workoutsIndexQuery = """
     query WorkoutsIndex {
       workouts(order_by: [{ isPublic: asc }, { name: asc }]) {
@@ -198,6 +216,7 @@ public extension WorkoutsRepository {
         name
         description
         isPublic
+        archived
         workoutExercises_aggregate { aggregate { count } }
         workoutLabels {
           labelId
@@ -218,6 +237,7 @@ public extension WorkoutsRepository {
         name
         description
         isPublic
+        archived
         userId
         workoutExercises(order_by: { position: asc }) {
           id

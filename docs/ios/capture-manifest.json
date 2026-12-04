@@ -73,12 +73,12 @@
       "id": "12-workouts",
       "title": "Train: workout library",
       "file": "screenshots/12-workouts.png",
-      "capturedSha256": "d824afc83d718b603015c6d946e5d972d82f6dd7899898145f23308c78b9bb62",
+      "capturedSha256": "0a54f086b8c8b2d38394afd82afd0d6507c716321965486c1249b9746da8ec71",
       "workflow": "root-train-workouts",
-      "capturedAt": "2026-12-02T15:10:53Z",
+      "capturedAt": "2026-12-04T09:39:31Z",
       "width": 1206,
       "height": 2622,
-      "sha256": "b8c9e78a21b9c9b1d5c2b7deae86e0c071e0c656576a3d76e60ee5d1e46049ec",
+      "sha256": "81b136f71a28e5cffdf3d0e8c8b9254fbd4f6c5574f66c80fb152ace2d1f53f3",
       "steps": [
         "Open Train → Workouts"
       ],
@@ -1382,12 +1382,12 @@
       "id": "12-workout-created",
       "title": "Workout: newly created private template",
       "file": "screenshots/12-workout-created.png",
-      "capturedSha256": "17576045726dab8058b305e27890fea613aa967902ca11062a3582f7dbc923c7",
+      "capturedSha256": "878832f52202c5c3a24bceb54056882a61982ef32ba9c23687da01adbd33830e",
       "workflow": "workout-create",
-      "capturedAt": "2026-12-02T15:19:24Z",
+      "capturedAt": "2026-12-04T07:25:31Z",
       "width": 1206,
       "height": 2622,
-      "sha256": "4671925ab5db468b171a822652480ca1c4592ef75b0af435d87f771fd16274f2",
+      "sha256": "4ec6210297f2b5d01c52f3f0c91e0f3ab99e1fe466a0ad3c65bf7743c86d9dcb",
       "steps": [
         "Create a private workout with a name, label and exercise list"
       ],
@@ -1413,12 +1413,12 @@
       "id": "12-workout-detail",
       "title": "Workout: history bars, exercise list and Start session",
       "file": "screenshots/12-workout-detail.png",
-      "capturedSha256": "39a2a04ba43dc79e61ebde9476d69c9a8720d8709a7bbdb3537f1cdc0c058b6a",
+      "capturedSha256": "0c0398485ca3e971aaf52801b004cbef984dfdbd1101c32f3a54ec690fe4a67a",
       "workflow": "workout-edit",
-      "capturedAt": "2026-12-02T15:19:35Z",
+      "capturedAt": "2026-12-04T07:25:43Z",
       "width": 1206,
       "height": 2622,
-      "sha256": "65b4bae39ca7723836df58f406da662383a01d20c5eff4efd09d2a4dbc7f9502",
+      "sha256": "df0c1318ba13fddfd48222f929b194092a7a97f2648fa20c38e18ea0e821f877",
       "steps": [
         "Open a private workout; public workouts remain read-only"
       ],
@@ -1444,12 +1444,12 @@
       "id": "12-workout-detail-notes",
       "title": "Workout: exercises and markdown notes",
       "file": "screenshots/12-workout-detail-notes.png",
-      "capturedSha256": "fb1ae383d1cc248dc893c934650ddf6c450cb8edf8fd60b0e2bdfa41278aa790",
+      "capturedSha256": "3dd8676b5ca6ea3842058ec7216e60ab6edbc623a4efe7496e897420b3c7eb1e",
       "workflow": "workout-edit",
-      "capturedAt": "2026-12-02T15:56:02Z",
+      "capturedAt": "2026-12-04T07:25:53Z",
       "width": 1206,
       "height": 2622,
-      "sha256": "19470f57173f268e465417f33295a879076c5ad5029e02b9472ab8be5001fa6d",
+      "sha256": "6a9d0a23af890879a568ca2dc8ed83aaba1dc828d4224f85abe619b5e16d055c",
       "steps": [
         "Open a private workout; public workouts remain read-only"
       ],
@@ -2428,12 +2428,12 @@
       "id": "12-workouts-public-filter",
       "title": "Workouts: public template filter",
       "file": "screenshots/12-workouts-public-filter.png",
-      "capturedSha256": "23e1ae040eedbd571c815d00be4c2dccd2e9bb5d4b31fbcce1841f8b09ba3628",
+      "capturedSha256": "4538e530d7d15a54992c0ebeee2187021fce8b421fbd4a7186ce8f449785bbef",
       "workflow": "public-workout",
-      "capturedAt": "2026-12-02T15:24:16Z",
+      "capturedAt": "2026-12-04T09:42:45Z",
       "width": 1206,
       "height": 2622,
-      "sha256": "56a6fc70159d6503520267c0b4bbd2fd71db6fb10a9bc12d4a5088307c10f942",
+      "sha256": "a20dbeb7168769df4eb21e809d5d62d40acc3c8f0297cb8bd5a6ff4a9f50636a",
       "steps": [
         "Filter public templates and open a read-only workout"
       ],
@@ -4707,12 +4707,12 @@
       "id": "21-plan-detail",
       "title": "Plan: daily macro-energy split and Use for today",
       "file": "screenshots/21-plan-detail.png",
-      "capturedSha256": "5bc76f9936cd2bdd808b83ea15cf18859009dee3d089a51ac483fb5e8110c300",
+      "capturedSha256": "45f1541876ae75d2805ae7faad06b5f3b2d32d7cb48b101360e7a71cafa8d195",
       "workflow": "plan-browse",
-      "capturedAt": "2026-12-02T15:38:41Z",
+      "capturedAt": "2026-12-04T07:27:16Z",
       "width": 1206,
       "height": 2622,
-      "sha256": "32c9a9f44d025486e91f63453b04299b911bbb3debe4a8593d0e95b84090729a",
+      "sha256": "307b3805ef69f9c65a2220de665bfe9a2fa9302dacce991ada41802a69507454",
       "steps": [
         "Inspect the plan's daily totals and all four planned time slots"
       ],
@@ -4738,12 +4738,12 @@
       "id": "21-plan-detail-slots",
       "title": "Plan: mixed meal and direct-food time slots",
       "file": "screenshots/21-plan-detail-slots.png",
-      "capturedSha256": "895536754b347b51ef31b43eef9581fef361f9a277e7a12c2a794adee3f65554",
+      "capturedSha256": "cc449dc22a9f412d1987e111c0c65721c1ba983fdbf9fb12d5b99ed8458ef6a2",
       "workflow": "plan-browse",
-      "capturedAt": "2026-12-02T15:38:44Z",
+      "capturedAt": "2026-12-04T07:27:19Z",
       "width": 1206,
       "height": 2622,
-      "sha256": "fc77570b344e0bf8eb843470d2d73038917d4ae7f930dbfb2e128d79ee1f4f82",
+      "sha256": "38a47a1fb862d27f6c224a6aabf08ec30553a31f776992b1d200984a7792316c",
       "steps": [
         "Inspect the plan's daily totals and all four planned time slots"
       ],
@@ -4769,12 +4769,12 @@
       "id": "21-plan-detail-later-slots",
       "title": "Plan: afternoon food and evening meal",
       "file": "screenshots/21-plan-detail-later-slots.png",
-      "capturedSha256": "895536754b347b51ef31b43eef9581fef361f9a277e7a12c2a794adee3f65554",
+      "capturedSha256": "cc449dc22a9f412d1987e111c0c65721c1ba983fdbf9fb12d5b99ed8458ef6a2",
       "workflow": "plan-browse",
-      "capturedAt": "2026-12-02T15:38:47Z",
+      "capturedAt": "2026-12-04T07:27:22Z",
       "width": 1206,
       "height": 2622,
-      "sha256": "fc77570b344e0bf8eb843470d2d73038917d4ae7f930dbfb2e128d79ee1f4f82",
+      "sha256": "38a47a1fb862d27f6c224a6aabf08ec30553a31f776992b1d200984a7792316c",
       "steps": [
         "Inspect the plan's daily totals and all four planned time slots"
       ],
@@ -5084,12 +5084,12 @@
       "id": "21-plan-created",
       "title": "Plan: newly created template",
       "file": "screenshots/21-plan-created.png",
-      "capturedSha256": "85627475edf5c236fb095ef2ba4c80f4799b989481e6528073917a1e02e7c076",
+      "capturedSha256": "e3dece139d63e0ed4ebe182962aaf537924d63681e334959573c210c84b02403",
       "workflow": "plan-crud",
-      "capturedAt": "2026-12-02T15:40:20Z",
+      "capturedAt": "2026-12-04T07:28:56Z",
       "width": 1206,
       "height": 2622,
-      "sha256": "826aab8b0aa16887866a24bc594d5930df99b93a875774597ead3253f6f81061",
+      "sha256": "7fdd284fa29f8a4c7c55b73876968d1a5a8312decbed9d874a536b0e5fc41b71",
       "steps": [
         "Create a nutrition plan and add a first time slot",
         "Create a meal inside the plan's meal picker"
@@ -5116,12 +5116,12 @@
       "id": "21-plan-used-for-today",
       "title": "Plan: successfully selected for today's log",
       "file": "screenshots/21-plan-used-for-today.png",
-      "capturedSha256": "a3c574886547d8b8fa5421207b048af8bde3a9c6bf95f92635b669e41bc7ad2b",
+      "capturedSha256": "7fcc0196548e9b32fa8081663b31570e740f34861423bcb9e6ecf27228e5f0b6",
       "workflow": "plan-crud",
-      "capturedAt": "2026-12-02T15:40:24Z",
+      "capturedAt": "2026-12-04T07:29:01Z",
       "width": 1206,
       "height": 2622,
-      "sha256": "258ab1fbd497a7cbf649ef14958f2f630bcb25b33221c3ea5d51fa3f30136c22",
+      "sha256": "49ee1168c2f3d783cb45a651126a4f126b02b786f6402f34456e355b3f5e9781",
       "steps": [
         "Create a nutrition plan and add a first time slot",
         "Create a meal inside the plan's meal picker"
@@ -5385,12 +5385,12 @@
       "id": "21-plan-updated",
       "title": "Plan: updated name, label and entry time",
       "file": "screenshots/21-plan-updated.png",
-      "capturedSha256": "133e01cd844beac654d62f4aba4d4486e0718cafb47407c1965ed6ead4ad761f",
+      "capturedSha256": "685af2a38bae2eeb8b985075ab0d246e91a20a7b249f46265de97f3daf59f67d",
       "workflow": "plan-crud",
-      "capturedAt": "2026-12-02T15:41:41Z",
+      "capturedAt": "2026-12-04T07:30:16Z",
       "width": 1206,
       "height": 2622,
-      "sha256": "8b56839c1af4a90b9fd91cde974909dfab1ae1c27c444ce3dc7b76db7614f724",
+      "sha256": "39d59dfee187cbefe848957d17d099a8af3144193894228405f55f9c5361e142",
       "steps": [
         "Create a nutrition plan and add a first time slot",
         "Create a meal inside the plan's meal picker",
@@ -7603,12 +7603,12 @@
       "id": "10-session-start-browse-workouts",
       "title": "Start session: choose a workout, or start ad-hoc from an exercise",
       "file": "screenshots/10-session-start-browse-workouts.png",
-      "capturedSha256": "8fafc1907bf3d66475b65fe4277785d5b5fb784abca289fd440e6a01973d8eac",
+      "capturedSha256": "238be7179f494f27dfffd2e78887976c509a9e5dcb026f0bdcec5def21e021f4",
       "workflow": "sessions-pagination",
-      "capturedAt": "2026-12-02T15:51:15Z",
+      "capturedAt": "2026-12-04T09:43:15Z",
       "width": 1206,
       "height": 2622,
-      "sha256": "8b658e6482abaf8a083b48e7a52c7c67d8721d5e60c244c07773f4193371aba2",
+      "sha256": "b03b7037545f09f1da9e37e9605a3f433b4235f6ed52fa6aca8e091a966674c8",
       "steps": [
         "Start session from Sessions opens the workout library"
       ],
@@ -7887,14 +7887,270 @@
       "id": "12-workout-notes-expanded",
       "title": "Workout: expanded markdown notes",
       "file": "screenshots/12-workout-notes-expanded.png",
-      "capturedSha256": "f734014055b167f22f42dd57fc257d56ddb577d1d0d0440f7a058ad609226baa",
+      "capturedSha256": "d6996d00bfc2dc0545a735cb0a55d7280c0a3299c060318677a7560655454558",
       "workflow": "workout-edit",
-      "capturedAt": "2026-12-02T15:56:09Z",
+      "capturedAt": "2026-12-04T07:26:00Z",
       "width": 1206,
       "height": 2622,
-      "sha256": "c678ae2346f1f85344ed59f798e3c35196d76f5d3a042a5917a6fe26ef1124ad",
+      "sha256": "5578c35ec27bac9fa78e66e0e1d7009f215637244b123fc5e168dde8bacbc01d",
       "steps": [
         "Open a private workout; public workouts remain read-only"
+      ],
+      "captureProfile": {
+        "version": 1,
+        "now": "2025-01-15T09:41:00Z",
+        "timeZone": "UTC",
+        "locale": "en_US",
+        "contentSize": "large",
+        "statusBar": {
+          "time": "9:41",
+          "dataNetwork": "wifi",
+          "wifiMode": "active",
+          "wifiBars": 3,
+          "cellularMode": "active",
+          "cellularBars": 4,
+          "batteryState": "charged",
+          "batteryLevel": 100
+        }
+      }
+    },
+    {
+      "id": "12-workout-archive-detail",
+      "title": "Workout: archived template with retained volume history",
+      "file": "screenshots/12-workout-archive-detail.png",
+      "capturedSha256": "9add8db2a2e512a93e88510423714d2083432371c79161aec964c2a7b698f666",
+      "workflow": "workout-archive",
+      "capturedAt": "2026-12-04T07:23:13Z",
+      "width": 1206,
+      "height": 2622,
+      "sha256": "4ab9453c2761d3afab1cca95787733394d62620c7ca54af7a70c587889862598",
+      "steps": [
+        "Open Strength foundation and use its options menu to archive it"
+      ],
+      "captureProfile": {
+        "version": 1,
+        "now": "2025-01-15T09:41:00Z",
+        "timeZone": "UTC",
+        "locale": "en_US",
+        "contentSize": "large",
+        "statusBar": {
+          "time": "9:41",
+          "dataNetwork": "wifi",
+          "wifiMode": "active",
+          "wifiBars": 3,
+          "cellularMode": "active",
+          "cellularBars": 4,
+          "batteryState": "charged",
+          "batteryLevel": 100
+        }
+      }
+    },
+    {
+      "id": "12-workout-archive-shown",
+      "title": "Workouts: Show archived reveals the hidden workout",
+      "file": "screenshots/12-workout-archive-shown.png",
+      "capturedSha256": "9a7d8acf7c78a9dff7f961d97547bbe296ec7f4da20e35095891e065ef56c6bd",
+      "workflow": "workout-archive",
+      "capturedAt": "2026-12-04T09:40:18Z",
+      "width": 1206,
+      "height": 2622,
+      "sha256": "1d3d488973d39af3cdbc2c001ad51b8c5cb004a1f00748981ce2bbc6e78ce385",
+      "steps": [
+        "Press and hold Strength foundation to open its library actions",
+        "Open Edit from the menu, then cancel to return directly to the library",
+        "Long-press the row again and archive it without opening its detail",
+        "Turn on Show archived to reveal the template in its library"
+      ],
+      "captureProfile": {
+        "version": 1,
+        "now": "2025-01-15T09:41:00Z",
+        "timeZone": "UTC",
+        "locale": "en_US",
+        "contentSize": "large",
+        "statusBar": {
+          "time": "9:41",
+          "dataNetwork": "wifi",
+          "wifiMode": "active",
+          "wifiBars": 3,
+          "cellularMode": "active",
+          "cellularBars": 4,
+          "batteryState": "charged",
+          "batteryLevel": 100
+        }
+      }
+    },
+    {
+      "id": "12-workout-archive-restore",
+      "title": "Restored workout: Start session is available again",
+      "file": "screenshots/12-workout-archive-restore.png",
+      "capturedSha256": "0c0398485ca3e971aaf52801b004cbef984dfdbd1101c32f3a54ec690fe4a67a",
+      "workflow": "workout-archive",
+      "capturedAt": "2026-12-04T07:34:11Z",
+      "width": 1206,
+      "height": 2622,
+      "sha256": "df0c1318ba13fddfd48222f929b194092a7a97f2648fa20c38e18ea0e821f877",
+      "steps": [
+        "Open Strength foundation and use its options menu to archive it",
+        "Turn on Show archived to reveal the template in its library",
+        "Open the archived template, then use Restore in its options menu"
+      ],
+      "captureProfile": {
+        "version": 1,
+        "now": "2025-01-15T09:41:00Z",
+        "timeZone": "UTC",
+        "locale": "en_US",
+        "contentSize": "large",
+        "statusBar": {
+          "time": "9:41",
+          "dataNetwork": "wifi",
+          "wifiMode": "active",
+          "wifiBars": 3,
+          "cellularMode": "active",
+          "cellularBars": 4,
+          "batteryState": "charged",
+          "batteryLevel": 100
+        }
+      }
+    },
+    {
+      "id": "21-plan-archive-detail",
+      "title": "Plan: archived template with its totals and time slots",
+      "file": "screenshots/21-plan-archive-detail.png",
+      "capturedSha256": "e7483ac9ae8d3c73e5eadb524b65915417f4f2464e11e94ffaeba0ce8b18d5dc",
+      "workflow": "plan-archive",
+      "capturedAt": "2026-12-04T07:24:04Z",
+      "width": 1206,
+      "height": 2622,
+      "sha256": "632614a804e0fa092a8264da9f1c1824621fb0dcd38d1faedadffc2ebda626ef",
+      "steps": [
+        "Open Training day and use its options menu to archive it"
+      ],
+      "captureProfile": {
+        "version": 1,
+        "now": "2025-01-15T09:41:00Z",
+        "timeZone": "UTC",
+        "locale": "en_US",
+        "contentSize": "large",
+        "statusBar": {
+          "time": "9:41",
+          "dataNetwork": "wifi",
+          "wifiMode": "active",
+          "wifiBars": 3,
+          "cellularMode": "active",
+          "cellularBars": 4,
+          "batteryState": "charged",
+          "batteryLevel": 100
+        }
+      }
+    },
+    {
+      "id": "21-plan-archive-shown",
+      "title": "Plans: Show archived reveals the hidden plan",
+      "file": "screenshots/21-plan-archive-shown.png",
+      "capturedSha256": "cab7d3b7001b2f5a00a46c411ec06be88d61eb323c25d8998d850ff5b76f9d0b",
+      "workflow": "plan-archive",
+      "capturedAt": "2026-12-04T07:24:16Z",
+      "width": 1206,
+      "height": 2622,
+      "sha256": "26f90bd18880bce75da78eaaed79af02a9b2092be0eacedda733f308eea3d0b2",
+      "steps": [
+        "Open Training day and use its options menu to archive it",
+        "Turn on Show archived to reveal the template in its library"
+      ],
+      "captureProfile": {
+        "version": 1,
+        "now": "2025-01-15T09:41:00Z",
+        "timeZone": "UTC",
+        "locale": "en_US",
+        "contentSize": "large",
+        "statusBar": {
+          "time": "9:41",
+          "dataNetwork": "wifi",
+          "wifiMode": "active",
+          "wifiBars": 3,
+          "cellularMode": "active",
+          "cellularBars": 4,
+          "batteryState": "charged",
+          "batteryLevel": 100
+        }
+      }
+    },
+    {
+      "id": "21-plan-archive-restore",
+      "title": "Restored plan: Use for today is available again",
+      "file": "screenshots/21-plan-archive-restore.png",
+      "capturedSha256": "30cdd328f07b55d2f6fe82487cb6097a0e172dd12e5e459d9f12466c59d0cd3c",
+      "workflow": "plan-archive",
+      "capturedAt": "2026-12-04T07:35:01Z",
+      "width": 1206,
+      "height": 2622,
+      "sha256": "a08005fbd3da0c6b2fa07092d0d9006198737922986b81c28b7691f1d58467d0",
+      "steps": [
+        "Open Training day and use its options menu to archive it",
+        "Turn on Show archived to reveal the template in its library",
+        "Open the archived template, then use Restore in its options menu"
+      ],
+      "captureProfile": {
+        "version": 1,
+        "now": "2025-01-15T09:41:00Z",
+        "timeZone": "UTC",
+        "locale": "en_US",
+        "contentSize": "large",
+        "statusBar": {
+          "time": "9:41",
+          "dataNetwork": "wifi",
+          "wifiMode": "active",
+          "wifiBars": 3,
+          "cellularMode": "active",
+          "cellularBars": 4,
+          "batteryState": "charged",
+          "batteryLevel": 100
+        }
+      }
+    },
+    {
+      "id": "12-workout-archive-actions",
+      "title": "Workout long press: Start session, Edit workout, Archive workout",
+      "file": "screenshots/12-workout-archive-actions.png",
+      "capturedSha256": "de26802ef61897aea9f92e159999faa354a9e7d9917bed1aa8522142d9ef7a08",
+      "workflow": "workout-archive",
+      "capturedAt": "2026-12-04T09:39:53Z",
+      "width": 1206,
+      "height": 2622,
+      "sha256": "efc4db055e026e6ff5c7c1496ce5d58b64de5ad140c72cd66364e38163e8685c",
+      "steps": [
+        "Press and hold Strength foundation to open its library actions"
+      ],
+      "captureProfile": {
+        "version": 1,
+        "now": "2025-01-15T09:41:00Z",
+        "timeZone": "UTC",
+        "locale": "en_US",
+        "contentSize": "large",
+        "statusBar": {
+          "time": "9:41",
+          "dataNetwork": "wifi",
+          "wifiMode": "active",
+          "wifiBars": 3,
+          "cellularMode": "active",
+          "cellularBars": 4,
+          "batteryState": "charged",
+          "batteryLevel": 100
+        }
+      }
+    },
+    {
+      "id": "21-plan-archive-actions",
+      "title": "Plan long press: Use for today, Edit plan, Archive plan",
+      "file": "screenshots/21-plan-archive-actions.png",
+      "capturedSha256": "ed3fd9772319bdf1b0b0b9b5367f09d170ef3b6807f329ed81fcd83f8aa371b3",
+      "workflow": "plan-archive",
+      "capturedAt": "2026-12-04T09:41:24Z",
+      "width": 1206,
+      "height": 2622,
+      "sha256": "8b1e744a005f2fd6b7422d5a636fa946b5c698a679903a10d11d9342e50fec3d",
+      "steps": [
+        "Press and hold Training day to open its library actions"
       ],
       "captureProfile": {
         "version": 1,
@@ -8141,9 +8397,12 @@
       "title": "Public Workout",
       "status": "passed",
       "steps": [
-        "Filter public templates and open a read-only workout"
+        "Filter public templates and open a read-only workout",
+        "Long-press the public workout to check its read-only menu"
       ],
-      "checks": []
+      "checks": [
+        "Public row menu offers Start session but not Edit or Archive"
+      ]
     },
     {
       "id": "food-browse",
@@ -8446,18 +8705,67 @@
         "Load an older page of sessions grouped by week"
       ],
       "checks": []
+    },
+    {
+      "id": "workout-archive",
+      "title": "Workout Archive",
+      "status": "passed",
+      "steps": [
+        "Press and hold Strength foundation to open its library actions",
+        "Open Edit from the menu, then cancel to return directly to the library",
+        "Long-press the row again and archive it without opening its detail",
+        "Turn on Show archived to reveal the template in its library",
+        "Tap the archived row to view its details, then return to the library",
+        "Long-press the archived row and choose Restore",
+        "Long-press the restored row and choose Start session"
+      ],
+      "checks": [
+        "Workout cards have no separate Start button",
+        "The menu opens the editor directly and Cancel returns to the library",
+        "The saved template was archived, and every existing link remained",
+        "The default library hides the archived template",
+        "The archived detail does not offer Start session",
+        "The archived row menu does not offer Start session",
+        "The restored template is active and visible with Show archived off",
+        "Restoring also preserved every existing link",
+        "Start session opened a new session linked to the restored workout"
+      ]
+    },
+    {
+      "id": "plan-archive",
+      "title": "Plan Archive",
+      "status": "passed",
+      "steps": [
+        "Press and hold Training day to open its library actions",
+        "Open Edit from the menu, then cancel to return directly to the library",
+        "Long-press the row again and archive it without opening its detail",
+        "Turn on Show archived to reveal the template in its library",
+        "Tap the archived row to view its details, then return to the library",
+        "Long-press the archived row and choose Restore",
+        "Long-press the restored row and choose Use for today"
+      ],
+      "checks": [
+        "The menu opens the editor directly and Cancel returns to the library",
+        "The saved template was archived, and every existing link remained",
+        "The default library hides the archived template",
+        "The archived detail does not offer Use for today",
+        "The archived row menu does not offer Use for today",
+        "The restored template is active and visible with Show archived off",
+        "Restoring also preserved every existing link",
+        "Use for today confirmed the plan while staying in the library"
+      ]
     }
   ],
   "pngStorage": "Original resolution; lossless IDAT recompression only",
   "captureMethod": "Sequential XCTest UI walkthroughs with per-image provenance; the manifest records the latest passing result per workflow.",
   "coverage": {
     "sectionRoots": 15,
-    "verifiedWorkflows": 46,
-    "screenshots": 247,
+    "verifiedWorkflows": 48,
+    "screenshots": 255,
     "scope": "Reachable iPhone demo screen families and canonical workflows, not live integrations or every state combination."
   },
   "validation": {
-    "catalog": "247 PNG images, 15 roots, 46 recorded passing walkthroughs",
+    "catalog": "255 PNG images, 15 roots, 48 recorded passing walkthroughs",
     "scope": "Offline integrity checks verify the retained results; the capture driver performs the interactive walkthroughs."
   }
 }

@@ -160,6 +160,7 @@ public protocol NutritionFoodMealRepositoryProtocol: Sendable {
     func createPlan(_ values: NutritionPlanFormValues) async throws -> String
     func savePlan(id: String, initialValues: NutritionPlanFormValues, values: NutritionPlanFormValues) async throws
     func deletePlan(id: String) async throws
+    func setPlanArchived(id: String, archived: Bool) async throws
 
     func listNutritionDays() async throws -> [NutritionDay]
     func nutritionOverview() async throws -> NutritionOverviewPayload
@@ -519,6 +520,17 @@ public extension NutritionFoodMealRepository {
         )
         guard data.updateNutritionPlan != nil else {
             throw GraphQLDomainError.missingData(operationName: "SaveNutritionPlan")
+        }
+    }
+
+    func setPlanArchived(id: String, archived: Bool) async throws {
+        let result: SaveNutritionPlanData = try await graphQL.execute(
+            query: Self.setNutritionPlanArchivedMutation,
+            variables: ["id": GraphQLScalars.uuid(id), "archived": .bool(archived)],
+            operationName: "SetNutritionPlanArchived"
+        )
+        guard result.updateNutritionPlan != nil else {
+            throw GraphQLDomainError.missingData(operationName: "SetNutritionPlanArchived")
         }
     }
 

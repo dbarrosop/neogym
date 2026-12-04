@@ -50,6 +50,8 @@ public struct WorkoutListItem: Decodable, Identifiable, Sendable, Equatable, Has
     public let name: String
     public let description: String?
     public let isPublic: Bool
+    var archived: Bool?
+    public var isArchived: Bool { archived == true }
     public let workoutExercisesAggregate: WorkoutExerciseCountAggregate
     public let workoutLabels: [WorkoutLabelLink]
 
@@ -58,6 +60,7 @@ public struct WorkoutListItem: Decodable, Identifiable, Sendable, Equatable, Has
         name: String,
         description: String? = nil,
         isPublic: Bool,
+        archived: Bool = false,
         workoutExercisesAggregate: WorkoutExerciseCountAggregate = WorkoutExerciseCountAggregate(aggregate: nil),
         workoutLabels: [WorkoutLabelLink] = []
     ) {
@@ -65,6 +68,7 @@ public struct WorkoutListItem: Decodable, Identifiable, Sendable, Equatable, Has
         self.name = name
         self.description = description
         self.isPublic = isPublic
+        self.archived = archived
         self.workoutExercisesAggregate = workoutExercisesAggregate
         self.workoutLabels = workoutLabels
     }
@@ -78,6 +82,7 @@ public struct WorkoutListItem: Decodable, Identifiable, Sendable, Equatable, Has
         case name
         case description
         case isPublic
+        case archived
         case workoutExercisesAggregate = "workoutExercises_aggregate"
         case workoutLabels
     }
@@ -125,6 +130,8 @@ public struct WorkoutDetailModel: Decodable, Identifiable, Sendable, Equatable, 
     public let name: String
     public let description: String?
     public let isPublic: Bool
+    var archived: Bool?
+    public var isArchived: Bool { archived == true }
     public let userId: String?
     public let workoutExercises: [WorkoutExerciseRow]
     public let workoutLabels: [WorkoutLabelLink]
@@ -134,6 +141,7 @@ public struct WorkoutDetailModel: Decodable, Identifiable, Sendable, Equatable, 
         name: String,
         description: String? = nil,
         isPublic: Bool,
+        archived: Bool = false,
         userId: String? = nil,
         workoutExercises: [WorkoutExerciseRow] = [],
         workoutLabels: [WorkoutLabelLink] = []
@@ -142,6 +150,7 @@ public struct WorkoutDetailModel: Decodable, Identifiable, Sendable, Equatable, 
         self.name = name
         self.description = description
         self.isPublic = isPublic
+        self.archived = archived
         self.userId = userId
         self.workoutExercises = workoutExercises
         self.workoutLabels = workoutLabels

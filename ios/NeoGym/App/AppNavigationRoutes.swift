@@ -103,6 +103,7 @@ enum MeSection: String, AreaSection {
 enum TrainRoute: Hashable {
     case sessionDetail(String)
     case workoutDetail(String)
+    case workoutEdit(String)
     case workoutCreate
     case exerciseDetail(String)
 

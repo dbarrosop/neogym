@@ -3,6 +3,26 @@ import XCTest
 @testable import NeoGymKit
 
 final class NutritionPlanRepositoryTests: XCTestCase {
+    func testArchiveUpdatesOnlyTheArchiveFlagAndRejectsMissingRow() async throws {
+        let fake = FakeGraphQLService(replies: [
+            .json(.object(["updateNutritionPlan": .object(["id": .string("template-1")])])),
+            .json(.object(["updateNutritionPlan": .null]))
+        ])
+        let repository = NutritionFoodMealRepository(graphQL: fake)
+        try await repository.setPlanArchived(id: "template-1", archived: true)
+        do {
+            try await repository.setPlanArchived(id: "template-1", archived: false)
+            XCTFail("A missing update row must not report success")
+        } catch let error as GraphQLDomainError {
+            XCTAssertEqual(error, .missingData(operationName: "SetNutritionPlanArchived"))
+        }
+        let requests = await fake.requestsSnapshot()
+        XCTAssertEqual(requests.map(\.operationName), ["SetNutritionPlanArchived", "SetNutritionPlanArchived"])
+        XCTAssertEqual(requests.first?.variables, ["id": .string("template-1"), "archived": .bool(true)])
+        XCTAssertEqual(requests.last?.variables, ["id": .string("template-1"), "archived": .bool(false)])
+        XCTAssertTrue(requests.first?.query.contains("_set: { archived: $archived }") == true)
+    }
+
     func testDecodesPlanFixturesAndComputesLiveTotals() async throws {
         let fake = FakeGraphQLService(replies: [.json(.object(["nutritionPlans": .array([planFixture])]))])
         let repository = NutritionFoodMealRepository(graphQL: fake)

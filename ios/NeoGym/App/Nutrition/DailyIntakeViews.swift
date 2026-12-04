@@ -295,19 +295,24 @@ struct NutritionDaySummaryCard: View {
     }
 
     private var planMenu: some View {
-        Menu {
+        let current = plans.first { $0.id == selectedPlanId }
+        let currentName = current.map { $0.isArchived ? "\($0.name) (Archived)" : $0.name }
+        return Menu {
             Picker("Plan", selection: Binding(
                 get: { selectedPlanId ?? "" },
                 set: { onPlanChange($0.isEmpty ? nil : $0) }
             )) {
                 Text("No plan").tag("")
-                ForEach(plans) { plan in
+                if let current, current.isArchived {
+                    Text("\(current.name) (Archived)").tag(current.id).disabled(true)
+                }
+                ForEach(plans.filter { !$0.isArchived }) { plan in
                     Text(plan.name).tag(plan.id)
                 }
             }
         } label: {
             HStack(spacing: 4) {
-                Text(plans.first { $0.id == selectedPlanId }.map { "Plan: \($0.name)" } ?? "No plan")
+                Text(currentName.map { "Plan: \($0)" } ?? "No plan")
                     .lineLimit(1)
                 Image(systemName: "chevron.down")
                     .font(.caption2.weight(.bold))
@@ -321,7 +326,7 @@ struct NutritionDaySummaryCard: View {
         }
         .disabled(isMutating)
         .accessibilityLabel("Selected nutrition plan")
-        .accessibilityValue(plans.first { $0.id == selectedPlanId }?.name ?? "No plan")
+        .accessibilityValue(currentName ?? "No plan")
     }
 
     private func macroColumn(_ label: String, _ value: Double, _ target: Double?, _ color: Color) -> some View {

@@ -87,6 +87,7 @@ struct PreviewWorkoutsRepository: WorkoutsRepositoryProtocol {
     func createWorkout(_ values: WorkoutFormValues) async throws -> String { "workout-new" }
     func saveWorkout(id: String, initialValues: WorkoutFormValues, values: WorkoutFormValues) async throws {}
     func deleteWorkout(id: String) async throws {}
+    func setWorkoutArchived(id: String, archived: Bool) async throws {}
     func startSession(from workout: WorkoutDetailModel, startedAt: Date) async throws -> String { "session-preview" }
 
     private var previewLabels: [WorkoutLabel] {

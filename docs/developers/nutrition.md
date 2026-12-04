@@ -34,6 +34,18 @@ When creating a plan, both clients omit the unused nested relationship for food-
 
 Template FKs intentionally restrict deletion: a food used by any `meal_ingredients` or `nutrition_plan_foods` row cannot be deleted until that reference is removed, and a meal used by any `nutrition_plan_meals` row cannot be deleted until the slot is removed. Both the web and iOS meal editors read the referencing plans and disable Delete up front, naming them; the FK error remains the fallback. The web editor starts the draft from a fresh recipe on entry and diffs changes against that same snapshot. A rename does not rewrite the ingredients; if a later read finds a changed recipe, cancel and reopen before saving.
 
+The template's `archived` flag defaults to `false` (migration
+`1796359301140_template_archive`) and is editable by its owner. Web and iPhone
+hide archived templates in Plans until **Show archived** is enabled, and offer
+**Restore plan** on the detail. On iPhone, press and hold a plan row for
+Use for today (active only), Edit plan and Archive/Restore. A tap opens the detail.
+Archived plans are not offered for new day
+selections. An existing day stays linked, showing its archived plan, targets and
+loggable slots; clearing or changing the selection is still allowed. Archiving
+does not change plan entries, logged snapshots, provenance or how any FK
+handles deletion. The template's name remains reserved until it is renamed or
+deleted.
+
 ## Daily logs
 
 `nutrition_days` is one private row per `(user_id, log_date)`. `nutrition_plan_id` is nullable and uses `ON DELETE SET NULL`: it records which template was selected as suggestions, not a scheduled assignment or binding contract.

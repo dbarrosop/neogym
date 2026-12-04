@@ -85,6 +85,7 @@ function dailyResponse(userId: string, caloriesIn: number, hasEnergy = true) {
       {
         id: "plan",
         name: "Test plan",
+        archived: false,
         nutritionPlanMeals: [],
         nutritionPlanFoods: [],
       },

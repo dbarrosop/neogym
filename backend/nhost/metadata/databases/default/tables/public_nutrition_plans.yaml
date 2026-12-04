@@ -78,6 +78,7 @@ select_permissions:
         - user_id
         - name
         - description
+        - archived
         - created_at
         - updated_at
       filter:
@@ -90,6 +91,7 @@ update_permissions:
       columns:
         - name
         - description
+        - archived
       filter:
         user_id:
           _eq: X-Hasura-User-Id

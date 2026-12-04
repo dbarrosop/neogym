@@ -100,6 +100,7 @@ const DailyIntakeLogQuery = graphql(`
     nutritionPlans(order_by: [{ name: asc }]) {
       id
       name
+      archived
       description
       nutritionPlanMeals(order_by: [{ slotTime: asc }, { position: asc }, { id: asc }]) {
         id
@@ -608,11 +609,14 @@ function DaySummaryCard({
           className="h-8 min-w-0 max-w-[70%] rounded-[9px] border bg-card px-2.5 text-[13px] font-semibold outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50"
         >
           <option value="">No plan</option>
-          {nutritionPlans.map((plan) => (
-            <option key={plan.id} value={plan.id}>
-              {plan.name}
-            </option>
-          ))}
+          {nutritionPlans
+            .filter((plan) => !plan.archived || plan.id === selectedPlanId)
+            .map((plan) => (
+              <option key={plan.id} value={plan.id} disabled={plan.archived}>
+                {plan.name}
+                {plan.archived ? " (Archived)" : ""}
+              </option>
+            ))}
         </select>
       </div>
       <p>

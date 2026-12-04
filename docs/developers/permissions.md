@@ -142,10 +142,12 @@ Workouts are reusable exercise lists. They follow the owner-or-public catalog pa
 
 | Role | Action | Columns | Filter / Check | Enforces |
 |---|---|---|---|---|
-| `user` | `select` | `id`, `name`, `description`, `user_id`, `is_public`, `created_at`, `updated_at` | filter: `_or [user_id eq self, is_public eq true]` | A user sees their own workouts plus the public template library. |
+| `user` | `select` | `id`, `name`, `description`, `user_id`, `is_public`, `archived`, `created_at`, `updated_at` | filter: `_or [user_id eq self, is_public eq true]` | A user sees their own workouts plus the public template library. |
 | `user` | `insert` | `name`, `description` | check: `_and [user_id eq self, is_public eq false]`; `set: user_id = self` | A user can create private workouts only. `user_id` is forced to self. The user cannot flip `is_public`. |
-| `user` | `update` | `name`, `description` | filter & check: `_and [user_id eq self, is_public eq false]` | Edit only your own private workouts. |
+| `user` | `update` | `name`, `description`, `archived` | filter & check: `_and [user_id eq self, is_public eq false]` | Edit only your own private workouts. |
 | `user` | `delete` | — | filter: `_and [user_id eq self, is_public eq false]` | Delete only your own private workouts. |
+
+Archive status does not filter template reads or change ownership. New rows default to active; the user insert allowlist does not include `archived`. A database CHECK rejects archived public workouts.
 
 ### `workout_exercises` — pattern **C (inherited from workout)**
 
@@ -308,7 +310,7 @@ See [`nutrition.md`](nutrition.md) for model details. These permissions expose t
 
 ### `meals`, `nutrition_plans`, `nutrition_days` — pattern **A (private per-user)**
 
-`meals` and `nutrition_plans` allow users to select/insert/update/delete only their rows. Insert uses `set: user_id = X-Hasura-User-Id`; update/delete filters are `user_id eq self`.
+`meals` and `nutrition_plans` allow users to select/insert/update/delete only their rows. Insert uses `set: user_id = X-Hasura-User-Id`; update/delete filters are `user_id eq self`. A plan owner can read and update `archived`, but cannot set it on insert; new plans default to active. Archived rows remain readable by their owner and through that owner’s existing day links.
 
 `nutrition_days` is also private per-user, with `log_date` and nullable `nutrition_plan_id` exposed for insert/update. Its check is `_and [user_id eq self, _or [nutrition_plan_id is null, nutritionPlan.user_id eq self]]`, so a day can be ad-hoc or linked only to one of the user's own plan templates. Delete is `user_id eq self` and cascades log groups/entries at the database layer.
 

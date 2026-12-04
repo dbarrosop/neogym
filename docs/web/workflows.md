@@ -1118,3 +1118,99 @@ These are retained results, not a new run of the browser workflows.
 - [Account: Light appearance selected](screenshots/mobile-appearance-light.png)
 - [Today: Light appearance persists across navigation](screenshots/mobile-appearance-today.png)
 - [Account: Dark appearance restored](screenshots/mobile-appearance-dark.png)
+
+<a id="desktop-workout-archive"></a>
+
+## Archive and restore a private workout · desktop
+
+**Status:** passed
+
+1. Open /train/workouts/:fixture-id
+2. Archive Full body A without deleting it
+3. Open /train/workouts
+4. Turn on Show archived to reveal the template
+5. Open the archived template and restore it
+6. Open /train/workouts
+
+**Verified outcomes**
+
+- The workout was archived, and its existing session stayed linked
+- The default list hid the template; Show archived revealed it with an Archived badge
+- After Restore, the template reappeared in the default list and the link was unchanged
+
+**Screenshots**
+
+- [Full body A: archived template with Restore](screenshots/desktop-workout-archive-detail.png)
+- [Full body A: visible in the library with Show archived enabled](screenshots/desktop-workout-archive-shown.png)
+
+<a id="desktop-plan-archive"></a>
+
+## Archive and restore a nutrition plan · desktop
+
+**Status:** passed
+
+1. Open /nutrition/plans/:fixture-id
+2. Archive Training day without deleting it
+3. Open /nutrition/plans
+4. Turn on Show archived to reveal the template
+5. Open the archived template and restore it
+6. Open /nutrition/plans
+
+**Verified outcomes**
+
+- The plan was archived, and its selected day stayed linked
+- The default list hid the template; Show archived revealed it with an Archived badge
+- After Restore, the template reappeared in the default list and the link was unchanged
+
+**Screenshots**
+
+- [Training day: archived template with Restore](screenshots/desktop-plan-archive-detail.png)
+- [Training day: visible in the library with Show archived enabled](screenshots/desktop-plan-archive-shown.png)
+
+<a id="mobile-workout-archive"></a>
+
+## Archive and restore a private workout · mobile
+
+**Status:** passed
+
+1. Open /train/workouts/:fixture-id
+2. Archive Full body A without deleting it
+3. Open /train/workouts
+4. Turn on Show archived to reveal the template
+5. Open the archived template and restore it
+6. Open /train/workouts
+
+**Verified outcomes**
+
+- The workout was archived, and its existing session stayed linked
+- The default list hid the template; Show archived revealed it with an Archived badge
+- After Restore, the template reappeared in the default list and the link was unchanged
+
+**Screenshots**
+
+- [Full body A: archived template with Restore](screenshots/mobile-workout-archive-detail.png)
+- [Full body A: visible in the library with Show archived enabled](screenshots/mobile-workout-archive-shown.png)
+
+<a id="mobile-plan-archive"></a>
+
+## Archive and restore a nutrition plan · mobile
+
+**Status:** passed
+
+1. Open /nutrition/plans/:fixture-id
+2. Archive Training day without deleting it
+3. Open /nutrition/plans
+4. Turn on Show archived to reveal the template
+5. Open the archived template and restore it
+6. Open /nutrition/plans
+
+**Verified outcomes**
+
+- The plan was archived, and its selected day stayed linked
+- The default list hid the template; Show archived revealed it with an Archived badge
+- After Restore, the template reappeared in the default list and the link was unchanged
+
+**Screenshots**
+
+- [Training day: archived template with Restore](screenshots/mobile-plan-archive-detail.png)
+- [Training day: visible in the library with Show archived enabled](screenshots/mobile-plan-archive-shown.png)

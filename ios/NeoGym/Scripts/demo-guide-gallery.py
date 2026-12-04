@@ -71,6 +71,8 @@ LAYOUT = [
               "updated edit deleted"),
         whole("root-train-workouts"),
         whole("workout-create", ["12-workouts"]),
+        story("workout-archive", "Archive and restore a private workout", "workout-archive", "12-workout-archive-",
+              "actions shown detail restore", ["12-workouts"]),
         story("view-workout", "View a workout, exercise list and expanded notes", "workout-edit", "12-workout-",
               "detail detail-notes notes-expanded", ["12-workouts"]),
         story("edit-workout", "Edit a workout and reorder/remove exercises", "workout-edit", "12-workout-",
@@ -127,6 +129,8 @@ LAYOUT = [
               "plan-direct-food", ["20-log-from-plan-food-added"]),
         whole("root-nutrition-plans"),
         whole("plan-browse", ["21-plans"]),
+        story("plan-archive", "Archive and restore a nutrition plan", "plan-archive", "21-plan-archive-",
+              "actions shown detail restore", ["21-plans"]),
         story("create-plan", "Create a mixed meal/food plan, with an inline new meal", "plan-crud", "21-plan-",
               "create new-slot meal-picker inline-new-meal inline-meal-created food-picker mixed-slot "
               "create-filled created", ["21-plans"]),

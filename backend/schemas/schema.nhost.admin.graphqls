@@ -3108,6 +3108,10 @@ enum nutritionPlans_select_column {
   column name
   """
   updatedAt
+  """
+  column name
+  """
+  archived
 }
 """
 update columns of table "nutrition_plans"
@@ -3137,6 +3141,10 @@ enum nutritionPlans_update_column {
   column name
   """
   updatedAt
+  """
+  column name
+  """
+  archived
 }
 """
 column ordering options
@@ -4187,6 +4195,10 @@ enum workouts_select_column {
   column name
   """
   updatedAt
+  """
+  column name
+  """
+  archived
 }
 """
 update columns of table "workouts"
@@ -4220,6 +4232,10 @@ enum workouts_update_column {
   column name
   """
   updatedAt
+  """
+  column name
+  """
+  archived
 }
 """
 In-flight OAuth2 authorization requests.
@@ -14676,6 +14692,7 @@ type nutritionPlans {
   description: String
   createdAt: timestamptz!
   updatedAt: timestamptz!
+  archived: Boolean!
   """
   An object relationship
   """
@@ -14880,6 +14897,7 @@ type nutritionPlans_max_fields {
   description: String
   createdAt: timestamptz
   updatedAt: timestamptz
+  archived: Boolean
 }
 """
 aggregate min on columns
@@ -14891,6 +14909,7 @@ type nutritionPlans_min_fields {
   description: String
   createdAt: timestamptz
   updatedAt: timestamptz
+  archived: Boolean
 }
 """
 response of any mutation on the table "nutrition_plans"
@@ -25082,6 +25101,7 @@ type workouts {
   isPublic: Boolean!
   createdAt: timestamptz!
   updatedAt: timestamptz!
+  archived: Boolean!
   """
   A computed field, executes function "workout_strength_history"
   """
@@ -25321,6 +25341,7 @@ type workouts_max_fields {
   isPublic: Boolean
   createdAt: timestamptz
   updatedAt: timestamptz
+  archived: Boolean
 }
 """
 aggregate min on columns
@@ -25333,6 +25354,7 @@ type workouts_min_fields {
   isPublic: Boolean
   createdAt: timestamptz
   updatedAt: timestamptz
+  archived: Boolean
 }
 """
 response of any mutation on the table "workouts"
@@ -32357,6 +32379,7 @@ input nutritionPlans_bool_exp {
   description: String_comparison_exp
   createdAt: timestamptz_comparison_exp
   updatedAt: timestamptz_comparison_exp
+  archived: Boolean_comparison_exp
   user: users_bool_exp
   nutritionDays: nutritionDays_bool_exp
   nutritionDays_aggregate: nutritionDays_aggregate_bool_exp
@@ -32375,6 +32398,7 @@ input nutritionPlans_insert_input {
   description: String
   createdAt: timestamptz
   updatedAt: timestamptz
+  archived: Boolean
   user: users_obj_rel_insert_input
   nutritionDays: nutritionDays_arr_rel_insert_input
   nutritionPlanFoods: nutritionPlanFoods_arr_rel_insert_input
@@ -32408,6 +32432,7 @@ input nutritionPlans_order_by {
   description: order_by
   createdAt: order_by
   updatedAt: order_by
+  archived: order_by
   user: users_order_by
   nutritionDays_aggregate: nutritionDays_aggregate_order_by
   nutritionPlanFoods_aggregate: nutritionPlanFoods_aggregate_order_by
@@ -32429,6 +32454,7 @@ input nutritionPlans_set_input {
   description: String
   createdAt: timestamptz
   updatedAt: timestamptz
+  archived: Boolean
 }
 """
 Streaming cursor of the table "nutritionPlans"
@@ -32453,6 +32479,7 @@ input nutritionPlans_stream_cursor_value_input {
   description: String
   createdAt: timestamptz
   updatedAt: timestamptz
+  archived: Boolean
 }
 input nutritionPlans_updates {
   """
@@ -34911,6 +34938,7 @@ input workouts_bool_exp {
   isPublic: Boolean_comparison_exp
   createdAt: timestamptz_comparison_exp
   updatedAt: timestamptz_comparison_exp
+  archived: Boolean_comparison_exp
   user: users_bool_exp
   workoutExercises: workoutExercises_bool_exp
   workoutExercises_aggregate: workoutExercises_aggregate_bool_exp
@@ -34930,6 +34958,7 @@ input workouts_insert_input {
   isPublic: Boolean
   createdAt: timestamptz
   updatedAt: timestamptz
+  archived: Boolean
   user: users_obj_rel_insert_input
   workoutExercises: workoutExercises_arr_rel_insert_input
   workoutLabels: workoutLabels_arr_rel_insert_input
@@ -34964,6 +34993,7 @@ input workouts_order_by {
   isPublic: order_by
   createdAt: order_by
   updatedAt: order_by
+  archived: order_by
   user: users_order_by
   workoutExercises_aggregate: workoutExercises_aggregate_order_by
   workoutLabels_aggregate: workoutLabels_aggregate_order_by
@@ -34986,6 +35016,7 @@ input workouts_set_input {
   isPublic: Boolean
   createdAt: timestamptz
   updatedAt: timestamptz
+  archived: Boolean
 }
 """
 Streaming cursor of the table "workouts"
@@ -35011,6 +35042,7 @@ input workouts_stream_cursor_value_input {
   isPublic: Boolean
   createdAt: timestamptz
   updatedAt: timestamptz
+  archived: Boolean
 }
 input workouts_updates {
   """

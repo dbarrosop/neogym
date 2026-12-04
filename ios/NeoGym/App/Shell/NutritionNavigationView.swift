@@ -44,7 +44,13 @@ struct NutritionNavigationView: View {
             // read cannot supply a day ID to the newly selected date's writes.
             .id(logDate.date)
         case .plans:
-            PlansListView(repository: repository, reloadToken: reloadToken)
+            PlansListView(
+                repository: repository,
+                reloadToken: reloadToken,
+                onEdit: { path.append(.planEdit($0)) },
+                onArchiveChanged: onNutritionMutated,
+                onAppliedToToday: notifyNutritionChanged
+            )
         case .foods:
             FoodsListView(repository: repository, currentUserId: currentUserId, reloadToken: reloadToken)
         case .meals:
@@ -90,7 +96,7 @@ struct NutritionNavigationView: View {
                     if path.suffix(2).elementsEqual([detail, route]) {
                         path.removeLast(2)
                     } else {
-                        path.finishRoute(detail)
+                        path.finishRoute(route)
                     }
                     invalidateLists()
                 }
@@ -145,6 +151,10 @@ struct NutritionNavigationView: View {
 
     private func invalidateLists() {
         reloadToken += 1
+        notifyNutritionChanged()
+    }
+
+    private func notifyNutritionChanged() {
         onNutritionMutated()
         widgetUpdates.reload()
     }

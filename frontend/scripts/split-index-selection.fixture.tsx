@@ -17,7 +17,10 @@ Object.assign(globalThis, {
   IS_REACT_ACT_ENVIRONMENT: true,
 });
 const selections: { to: string; id: string; replace: boolean }[] = [];
-const search = { labels: ["selected-label"], visibility: "mine" };
+const search: { labels: string[]; visibility: string; showArchived?: boolean } = {
+  labels: ["selected-label"],
+  visibility: "mine",
+};
 mock.module("@tanstack/react-router", () => ({
   createFileRoute: () => (options: unknown) => ({ options }),
   getRouteApi: () => ({ useSearch: () => search }),
@@ -38,6 +41,7 @@ mock.module("@tanstack/react-router", () => ({
     return null;
   },
 }));
+mock.module("@/lib/nhost/auth-provider", () => ({ useAuth: () => ({ user: { id: "owner" } }) }));
 let pending = Promise.withResolvers<unknown>();
 let requests = 0;
 let expectedOperation = "";
@@ -98,15 +102,16 @@ const cases = [
   {
     route: workouts,
     to: "/train/workouts/$workoutId",
-    key: ["workouts", "index"],
+    key: ["workouts", "index", "owner"],
     operation: "WorkoutsIndex",
     dataFor: (ids: string[]) =>
       ({
-        workouts: ["filtered-out", ...ids].map((id) => ({
+        workouts: ["filtered-out", "archived", ...ids].map((id) => ({
           id,
           name: id,
           description: null,
           isPublic: id === "filtered-out",
+          archived: id === "archived",
           workoutExercises_aggregate: { aggregate: { count: 0 } },
           workoutLabels: [
             { labelId: "selected-label", label: { id: "selected-label", name: "Focus" } },
@@ -276,6 +281,14 @@ async function verifyPane(testCase: (typeof cases)[number]) {
   assertSelected("first");
   assert.equal(requests, beforeIdle);
   await unmount();
+  if (testCase.operation === "WorkoutsIndex") {
+    search.showArchived = true;
+    seed(["first"]);
+    await mount();
+    assertSelected("archived");
+    await unmount();
+    search.showArchived = false;
+  }
   client.clear();
 }
 

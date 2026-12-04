@@ -59,13 +59,18 @@ class WebGalleryTests(unittest.TestCase):
     def test_complete_catalog_and_separate_crud_rows(self):
         manifest, sections = TOOLS["validate_catalog"](self.output)
         rows = [row for section in sections for row in section["rows"]]
-        self.assertEqual(len(manifest["workflows"]), 58)
-        self.assertEqual(len(manifest["screenshots"]), 133)
-        self.assertEqual(len(rows), 62)
+        self.assertEqual(len(manifest["workflows"]), 62)
+        self.assertEqual(len(manifest["screenshots"]), 141)
+        self.assertEqual(len(rows), 66)
         self.assertIn("mobile-root-overview", [row["id"] for row in rows])
         self.assertEqual([row["id"] for row in rows if row["id"].startswith("mobile-journal-")],
                          ["mobile-journal-create", "mobile-journal-edit", "mobile-journal-delete"])
         for profile in ("desktop", "mobile"):
+            for kind in ("workout", "plan"):
+                source = f"{profile}-{kind}-archive"
+                row = next(row for row in rows if row["id"] == source)
+                self.assertEqual([image["id"] for image in row["images"]],
+                                 [source + "-detail", source + "-shown"])
             source = profile + "-progress-photos"
             photo_row = next(row for row in rows if row["id"] == source)
             self.assertEqual([image["id"] for image in photo_row["images"]], [

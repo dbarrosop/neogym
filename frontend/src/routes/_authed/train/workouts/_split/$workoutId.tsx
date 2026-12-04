@@ -1,7 +1,8 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Loader2, Play } from "lucide-react";
 import { useMemo, useState } from "react";
+import { toast } from "sonner";
 import { TrendChart } from "@/components/charts/trend-chart";
 import { ExerciseThumbnail } from "@/components/exercise-thumbnail";
 import { Markdown } from "@/components/markdown";
@@ -28,6 +29,7 @@ const WorkoutDetailQuery = graphql(`
       name
       description
       isPublic
+      archived
       userId
       workoutExercises(order_by: { position: asc }) {
         id
@@ -61,6 +63,15 @@ const WorkoutDetailQuery = graphql(`
       sessionId
       startedAt
       volume
+    }
+  }
+`);
+
+const SetWorkoutArchivedMutation = graphql(`
+  mutation SetWorkoutArchived($id: uuid!, $archived: Boolean!) {
+    updateWorkout(pk_columns: { id: $id }, _set: { archived: $archived }) {
+      id
+      archived
     }
   }
 `);
@@ -104,6 +115,22 @@ function WorkoutDetailRoute() {
     enabled: !!user,
   });
   const startSession = useStartSession();
+  const queryClient = useQueryClient();
+  const archive = useMutation({
+    mutationFn: async (archived: boolean) => {
+      const { updateWorkout } = await gqlRequest(SetWorkoutArchivedMutation, {
+        id: workoutId,
+        archived,
+      });
+      if (!updateWorkout) {
+        throw new Error("This workout is no longer editable.");
+      }
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["workouts"] });
+    },
+    onError: (error) => toast.error(error.message),
+  });
 
   if (isLoading) {
     return <DetailSkeleton />;
@@ -136,8 +163,9 @@ function WorkoutDetailRoute() {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex min-w-0 flex-col gap-2">
             <h2 className="text-[22px] font-bold tracking-[-0.01em]">{workout.name}</h2>
-            {workout.isPublic || workout.workoutLabels.length > 0 ? (
+            {workout.archived || workout.isPublic || workout.workoutLabels.length > 0 ? (
               <div className="flex flex-wrap gap-1.5">
+                {workout.archived ? <Tag>Archived</Tag> : null}
                 {workout.isPublic ? <Tag>public</Tag> : null}
                 {workout.workoutLabels.map((wl) => (
                   <Tag key={wl.labelId}>{wl.label.name}</Tag>
@@ -147,28 +175,44 @@ function WorkoutDetailRoute() {
           </div>
           <div className="flex flex-wrap gap-2">
             {canEdit ? (
-              <Button asChild variant="outline">
-                <Link to="/train/workouts/$workoutId/edit" params={{ workoutId: workout.id }}>
-                  Edit
-                </Link>
-              </Button>
+              <>
+                <Button asChild variant="outline">
+                  <Link to="/train/workouts/$workoutId/edit" params={{ workoutId: workout.id }}>
+                    Edit
+                  </Link>
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={archive.isPending || startSession.isPending}
+                  onClick={() => archive.mutate(!workout.archived)}
+                >
+                  {workout.archived ? "Restore" : "Archive"} workout
+                </Button>
+              </>
             ) : null}
-            <Button
-              type="button"
-              disabled={startSession.isPending || workout.workoutExercises.length === 0}
-              onClick={() =>
-                startSession.mutate({
-                  workoutId: workout.id,
-                  exercises: workout.workoutExercises.map((we) => ({
-                    exerciseId: we.exercise.id,
-                    position: we.position,
-                  })),
-                })
-              }
-            >
-              {startSession.isPending ? <Loader2 className="animate-spin" /> : <Play />}
-              Start session
-            </Button>
+            {!workout.archived && (
+              <Button
+                type="button"
+                disabled={
+                  archive.isPending ||
+                  startSession.isPending ||
+                  workout.workoutExercises.length === 0
+                }
+                onClick={() =>
+                  startSession.mutate({
+                    workoutId: workout.id,
+                    exercises: workout.workoutExercises.map((we) => ({
+                      exerciseId: we.exercise.id,
+                      position: we.position,
+                    })),
+                  })
+                }
+              >
+                {startSession.isPending ? <Loader2 className="animate-spin" /> : <Play />}
+                Start session
+              </Button>
+            )}
           </div>
         </div>
         {history.length > 0 || workout.description ? (

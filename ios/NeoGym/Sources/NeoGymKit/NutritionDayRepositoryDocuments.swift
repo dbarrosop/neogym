@@ -206,6 +206,7 @@ public extension NutritionFoodMealRepository {
         id
         name
         description
+        archived
         nutritionPlanMeals(order_by: [{ slotTime: asc }, { position: asc }, { id: asc }]) {
           id
           slotTime

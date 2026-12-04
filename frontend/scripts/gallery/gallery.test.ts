@@ -17,6 +17,7 @@ import { recordedPath, upsert, type WorkflowRecord } from "./driver";
 import { CREATION_CHECKS } from "./editor-creation";
 import { dateBefore, exerciseFixtures, foodFixtures, SEED_DOCUMENTS } from "./fixtures";
 import { CHECK_PHOTO_FILES, CHECK_PHOTOS } from "./progress-photos";
+import { ARCHIVE_CHECKS } from "./template-archive";
 import { CHECK_DOCUMENTS } from "./workflows";
 
 const schema = buildSchema(
@@ -123,6 +124,9 @@ for (const [name, document] of [
   ...Object.entries(SEED_DOCUMENTS),
   ...Object.entries(CHECK_DOCUMENTS),
   ...Object.entries(CREATION_CHECKS),
+  ...Object.entries(ARCHIVE_CHECKS).map(
+    ([name, document]) => [`archive-${name}`, document] as const,
+  ),
   ["progress photos", CHECK_PHOTOS] as const,
   ["progress photo files", CHECK_PHOTO_FILES] as const,
 ]) {

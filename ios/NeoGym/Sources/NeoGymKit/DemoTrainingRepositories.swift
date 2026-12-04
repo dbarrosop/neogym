@@ -45,6 +45,13 @@ public struct DemoWorkoutsRepository: WorkoutsRepositoryProtocol {
         try await store.change { try $0.saveWorkout(id: id, values: values) }
     }
 
+    public func setWorkoutArchived(id: String, archived: Bool) async throws {
+        try await store.change { state in
+            try state.editable(.workouts, id)
+            try state.update(.workouts, id, ["archived": .bool(archived)])
+        }
+    }
+
     public func deleteWorkout(id: String) async throws {
         try await store.change { state in
             try state.editable(.workouts, id)
@@ -57,7 +64,9 @@ public struct DemoWorkoutsRepository: WorkoutsRepositoryProtocol {
 
     public func startSession(from workout: WorkoutDetailModel, startedAt: Date) async throws -> String {
         try await store.change { state in
-            _ = try state.row(.workouts, workout.id)
+            guard try state.row(.workouts, workout.id)["archived"] != .bool(true) else {
+                throw GraphQLDomainError.transport("Restore this workout before starting a session.")
+            }
             return try state.startSession(workoutId: workout.id, exercises: workout.workoutExercises.map(\.exercise.id), startedAt: startedAt)
         }
     }
