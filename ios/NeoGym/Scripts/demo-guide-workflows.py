@@ -9,6 +9,7 @@ workflow assertions are recorded by capture-demo-guide.py.
 import argparse
 import datetime
 import runpy
+import time
 from pathlib import Path
 
 CLIENT = runpy.run_path(str(Path(__file__).with_name("capture-demo-guide.py")))
@@ -542,6 +543,9 @@ def log_navigation(guide):
     guide.require("Clearing the plan retains today's food snapshots", len(guide.rows("logEntries")) > 0)
     guide.reveal("Clear day log")
     guide.tap("Clear day log")
+    guide.expect("Clear this day?")
+    # XCTest can see the anchored confirmation before its glass transition finishes.
+    time.sleep(0.6)
     guide.shot("20-log-clear-confirmation", "Nutrition Log: clear the whole day's intake")
     confirm(guide, "Clear day log")
     guide.expect("Nothing logged yet")
