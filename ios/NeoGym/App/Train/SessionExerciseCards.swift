@@ -1,6 +1,7 @@
 import NeoGymKit
 import SwiftUI
 
+private let exerciseCardHorizontalInset = NeoGymTheme.spacingSM
 private let exerciseCardVerticalInset: CGFloat = 14
 
 struct SessionExerciseCardActions {
@@ -37,7 +38,6 @@ struct StrengthExerciseCard: View {
     }
 
     var body: some View {
-        let inset = NeoGymTheme.spacingSM
         let summary = isExpanded ? nil : SessionLogging.collapsedSummary(sets: sets, lastTime: lastTime)
         let trailing = summary != nil && !sets.isEmpty ? SessionLogging.lastTimeTrailing(lastTime) : nil
         VStack(alignment: .leading, spacing: 10) {
@@ -48,7 +48,6 @@ struct StrengthExerciseCard: View {
                 isExpanded: isExpanded,
                 meta: row.exercise.doubleWeight ? "per side" : nil,
                 collapsedSummaryDescription: [summary, trailing].compactMap { $0 }.joined(separator: ", "),
-                horizontalInset: inset,
                 actions: actions
             ) {
                 if let summary { collapsedLine(summary, trailing: trailing) }
@@ -61,7 +60,7 @@ struct StrengthExerciseCard: View {
                 nextSetRow
             }
         }
-        .padding(.horizontal, isExpanded ? inset : 0)
+        .padding(.horizontal, isExpanded ? exerciseCardHorizontalInset : 0)
         .padding(.vertical, isExpanded ? exerciseCardVerticalInset : 0)
         .cardSurface()
         .overlay {
@@ -230,7 +229,6 @@ struct CardioExerciseCard: View {
     let onEditEntry: (SessionCardioEntryShell, CardioMetricsSchema) -> Void
 
     var body: some View {
-        let inset = NeoGymTheme.spacingMD
         let schema = row.exercise.cardioSchema
         VStack(alignment: .leading, spacing: 10) {
             ExerciseCardHeader(
@@ -240,7 +238,6 @@ struct CardioExerciseCard: View {
                 isExpanded: isExpanded,
                 meta: "Cardio",
                 collapsedSummaryDescription: schema != nil ? summary : "Metrics schema unavailable; entries cannot be logged.",
-                horizontalInset: inset,
                 actions: actions
             ) {
                 if schema != nil {
@@ -271,7 +268,7 @@ struct CardioExerciseCard: View {
                 }
             }
         }
-        .padding(.horizontal, isExpanded ? inset : 0)
+        .padding(.horizontal, isExpanded ? exerciseCardHorizontalInset : 0)
         .padding(.vertical, isExpanded ? exerciseCardVerticalInset : 0)
         .cardSurface()
     }
@@ -291,7 +288,6 @@ private struct ExerciseCardHeader<CollapsedSummary: View>: View {
     let isExpanded: Bool
     let meta: String?
     let collapsedSummaryDescription: String
-    let horizontalInset: CGFloat
     let actions: SessionExerciseCardActions
     @ViewBuilder let collapsedSummary: () -> CollapsedSummary
 
@@ -304,7 +300,7 @@ private struct ExerciseCardHeader<CollapsedSummary: View>: View {
                 }
                 .multilineTextAlignment(.leading)
                 // Include the card's padding in the collapsed button's hit area.
-                .padding(.horizontal, isExpanded ? 0 : horizontalInset)
+                .padding(.horizontal, isExpanded ? 0 : exerciseCardHorizontalInset)
                 .padding(.vertical, isExpanded ? 0 : exerciseCardVerticalInset)
                 .contentShape(Rectangle())
             }

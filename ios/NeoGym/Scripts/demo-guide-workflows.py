@@ -414,8 +414,11 @@ def cardio(guide):
     guide.shot("11-session-cardio-add-filled", "Cardio: duration and distance ready to save")
     guide.tap("Save")
     guide.require("The cardio entry was persisted", len(guide.rows("cardio")) > 0)
+    # The session accessory also starts with "Treadmill run,"; select the card's summary.
+    collapsed_card = r"^Treadmill run, .+, Cardio, done, 1 entry$"
+    guide.expect(collapsed_card, kind="button", match="regex")
     guide.shot("11-session-cardio-logged", "Session: cardio exercise automatically collapses after logging")
-    guide.tap("1 entry")
+    guide.tap(collapsed_card, match="regex")
     guide.expect("Add entry", kind="button")
     guide.shot("11-session-cardio-expanded", "Session: reopened cardio exercise and saved metrics")
     guide.step("Edit the logged cardio entry, then delete it from the editor")
