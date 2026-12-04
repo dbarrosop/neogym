@@ -15,6 +15,7 @@ struct NutritionNavigationView: View {
     @Environment(\.energyWidgetUpdates) private var widgetUpdates
 
     @State private var reloadToken = 0
+    @State private var planListRevision = 0
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -46,7 +47,7 @@ struct NutritionNavigationView: View {
         case .plans:
             PlansListView(
                 repository: repository,
-                reloadToken: reloadToken,
+                reloadToken: reloadToken + planListRevision,
                 onEdit: { path.append(.planEdit($0)) },
                 onArchiveChanged: onNutritionMutated,
                 onAppliedToToday: notifyNutritionChanged
@@ -81,7 +82,8 @@ struct NutritionNavigationView: View {
                 planId: planId,
                 repository: repository,
                 reloadToken: reloadToken,
-                onMutated: invalidateLists
+                onMutated: invalidateLists,
+                onArchiveChanged: invalidatePlansAfterArchive
             )
         case let .planEdit(planId):
             NutritionPlanEditView(
@@ -151,6 +153,12 @@ struct NutritionNavigationView: View {
 
     private func invalidateLists() {
         reloadToken += 1
+        notifyNutritionChanged()
+    }
+
+    private func invalidatePlansAfterArchive() {
+        // Refresh the library without replaying the detail's pre-write cache.
+        planListRevision += 1
         notifyNutritionChanged()
     }
 

@@ -39,6 +39,8 @@ The template's `archived` flag defaults to `false` (migration
 hide archived templates in Plans until **Show archived** is enabled, and offer
 **Restore plan** on the detail. On iPhone, press and hold a plan row for
 Use for today (active only), Edit plan and Archive/Restore. A tap opens the detail.
+Archiving or restoring from the iPhone detail refreshes the library without
+reloading the open detail or letting an older read overwrite its confirmed state.
 Archived plans are not offered for new day
 selections. An existing day stays linked, showing its archived plan, targets and
 loggable slots; clearing or changing the selection is still allowed. Archiving

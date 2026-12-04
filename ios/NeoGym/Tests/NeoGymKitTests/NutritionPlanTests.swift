@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import XCTest
 @testable import NeoGymKit
@@ -244,6 +245,75 @@ final class NutritionPlanRepositoryTests: XCTestCase {
         let requests = await fake.requestsSnapshot()
         XCTAssertEqual(requests.first?.operationName, "DeleteNutritionPlan")
         XCTAssertEqual(requests.first?.variables, ["id": .string("plan-1")])
+    }
+}
+
+@MainActor
+final class NutritionPlanDetailArchiveTests: XCTestCase {
+    func testArchiveAndRestoreIgnoreAnOlderDetailRead() async {
+        for wasArchived in [false, true] {
+            let service = DelayedPlanDetailService(wasArchived: wasArchived)
+            let repository = NutritionFoodMealRepository(graphQL: service)
+            let model = NutritionPlanDetailViewModel(planId: "plan-1", repository: repository)
+            let loaded = expectation(description: "cached detail loaded (archived: \(wasArchived))")
+            let subscription = model.$state.first { $0.value?.isArchived == wasArchived }.sink { _ in
+                loaded.fulfill()
+            }
+            defer { subscription.cancel() }
+
+            let read = Task { await model.load() }
+            await fulfillment(of: [loaded], timeout: 5)
+            let changed = await model.setArchived(!wasArchived)
+            XCTAssertTrue(changed)
+
+            // The refresh started before the write and finishes afterward.
+            service.finishRead()
+            await read.value
+            XCTAssertEqual(model.plan?.isArchived, !wasArchived)
+            XCTAssertNil(model.state.errorMessage)
+        }
+    }
+}
+
+private struct DelayedPlanDetailService: GraphQLServicing {
+    private let wasArchived: Bool
+    private let resume = AsyncStream<Void>.makeStream()
+    private let writes = FakeGraphQLService(replies: [
+        .json(.object(["updateNutritionPlan": .object(["id": .string("plan-1")])]))
+    ])
+
+    init(wasArchived: Bool) { self.wasArchived = wasArchived }
+    func finishRead() { resume.continuation.finish() }
+
+    func execute<ResponseData: Decodable & Sendable>(
+        _ responseType: ResponseData.Type, query: String, variables: [String: JSONValue]?, operationName: String?
+    ) async throws -> ResponseData {
+        try await writes.execute(responseType, query: query, variables: variables, operationName: operationName)
+    }
+
+    func cachedQuery<ResponseData: Decodable & Sendable>(
+        _ responseType: ResponseData.Type, query: String, variables: [String: JSONValue]?,
+        operationName: String?, namespace: String, tags: Set<String>
+    ) -> AsyncThrowingStream<GraphQLQueryEmission<ResponseData>, Error> {
+        AsyncThrowingStream { continuation in
+            let task = Task {
+                do {
+                    let json = """
+                    {"nutritionPlan":{"id":"plan-1","name":"Training day","archived":\(wasArchived),
+                    "nutritionPlanMeals":[],"nutritionPlanFoods":[]}}
+                    """
+                    let value = try JSONDecoder().decode(responseType, from: Data(json.utf8))
+                    continuation.yield(.cached(value))
+                    for await _ in resume.stream {}
+                    try Task.checkCancellation()
+                    continuation.yield(.fresh(value))
+                    continuation.finish()
+                } catch {
+                    continuation.finish(throwing: error)
+                }
+            }
+            continuation.onTermination = { @Sendable _ in task.cancel() }
+        }
     }
 }
 

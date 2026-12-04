@@ -100,6 +100,7 @@ public final class NutritionPlanDetailViewModel: ObservableObject {
 
     public let planId: String
     private let repository: any NutritionFoodMealRepositoryProtocol
+    private var loadRevision = 0
 
     public init(planId: String, repository: any NutritionFoodMealRepositoryProtocol) {
         self.planId = planId
@@ -113,6 +114,8 @@ public final class NutritionPlanDetailViewModel: ObservableObject {
         archiveState = .loading(previous: nil)
         do {
             try await repository.setPlanArchived(id: planId, archived: archived)
+            // A detail load already in flight must not overwrite this write.
+            loadRevision += 1
             if var plan {
                 plan.archived = archived
                 state = .loaded(plan)
@@ -127,22 +130,26 @@ public final class NutritionPlanDetailViewModel: ObservableObject {
 
     public func load() async {
         guard !archiveState.isLoading else { return }
+        loadRevision += 1
+        let revision = loadRevision
         state = .loading(previous: state.value)
         do {
             var receivedValue = false
             var latestPlan: NutritionPlan?
             for try await plan in repository.nutritionPlanUpdates(id: planId) {
+                guard revision == loadRevision else { return }
                 receivedValue = true
                 latestPlan = plan
                 if let plan { state = .loaded(plan) }
             }
-            if receivedValue, latestPlan == nil {
+            if revision == loadRevision, receivedValue, latestPlan == nil {
                 state = .failed(message: "Plan not found.", previous: nil)
             }
-        } catch where GraphQLDomainError.isCancellation(error) {
-            state = state.cancellationFallback
         } catch {
-            state = .failed(message: GraphQLDomainError.map(error).localizedDescription, previous: state.value)
+            guard revision == loadRevision else { return }
+            state = GraphQLDomainError.isCancellation(error)
+                ? state.cancellationFallback
+                : .failed(message: GraphQLDomainError.map(error).localizedDescription, previous: state.value)
         }
     }
 }

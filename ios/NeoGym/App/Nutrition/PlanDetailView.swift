@@ -6,6 +6,7 @@ struct NutritionPlanDetailView: View {
     let repository: any NutritionFoodMealRepositoryProtocol
     let reloadToken: Int
     var onMutated: () -> Void
+    var onArchiveChanged: () -> Void
 
     @State private var isApplyingToToday = false
     @State private var applyMessage: String?
@@ -15,12 +16,14 @@ struct NutritionPlanDetailView: View {
         planId: String,
         repository: any NutritionFoodMealRepositoryProtocol,
         reloadToken: Int,
-        onMutated: @escaping () -> Void
+        onMutated: @escaping () -> Void,
+        onArchiveChanged: @escaping () -> Void
     ) {
         _viewModel = StateObject(wrappedValue: NutritionPlanDetailViewModel(planId: planId, repository: repository))
         self.repository = repository
         self.reloadToken = reloadToken
         self.onMutated = onMutated
+        self.onArchiveChanged = onArchiveChanged
     }
 
     var body: some View {
@@ -47,7 +50,7 @@ struct NutritionPlanDetailView: View {
                             Task {
                                 if await viewModel.setArchived(!plan.isArchived) {
                                     applyMessage = nil
-                                    onMutated()
+                                    onArchiveChanged()
                                 }
                             }
                         }
