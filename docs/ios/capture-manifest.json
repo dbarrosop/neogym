@@ -7925,7 +7925,11 @@
       "height": 2622,
       "sha256": "4ab9453c2761d3afab1cca95787733394d62620c7ca54af7a70c587889862598",
       "steps": [
-        "Open Strength foundation and use its options menu to archive it"
+        "Press and hold Strength foundation to open its library actions",
+        "Open Edit from the menu, then cancel to return directly to the library",
+        "Long-press the row again and archive it without opening its detail",
+        "Turn on Show archived to reveal the template in its library",
+        "Tap the archived row to view its details, then return to the library"
       ],
       "captureProfile": {
         "version": 1,
@@ -7990,9 +7994,12 @@
       "height": 2622,
       "sha256": "df0c1318ba13fddfd48222f929b194092a7a97f2648fa20c38e18ea0e821f877",
       "steps": [
-        "Open Strength foundation and use its options menu to archive it",
+        "Press and hold Strength foundation to open its library actions",
+        "Open Edit from the menu, then cancel to return directly to the library",
+        "Long-press the row again and archive it without opening its detail",
         "Turn on Show archived to reveal the template in its library",
-        "Open the archived template, then use Restore in its options menu"
+        "Tap the archived row to view its details, then return to the library",
+        "Long-press the archived row and choose Restore"
       ],
       "captureProfile": {
         "version": 1,
@@ -8023,7 +8030,11 @@
       "height": 2622,
       "sha256": "632614a804e0fa092a8264da9f1c1824621fb0dcd38d1faedadffc2ebda626ef",
       "steps": [
-        "Open Training day and use its options menu to archive it"
+        "Press and hold Training day to open its library actions",
+        "Open Edit from the menu, then cancel to return directly to the library",
+        "Long-press the row again and archive it without opening its detail",
+        "Turn on Show archived to reveal the template in its library",
+        "Tap the archived row to view its details, then return to the library"
       ],
       "captureProfile": {
         "version": 1,
@@ -8054,7 +8065,9 @@
       "height": 2622,
       "sha256": "26f90bd18880bce75da78eaaed79af02a9b2092be0eacedda733f308eea3d0b2",
       "steps": [
-        "Open Training day and use its options menu to archive it",
+        "Press and hold Training day to open its library actions",
+        "Open Edit from the menu, then cancel to return directly to the library",
+        "Long-press the row again and archive it without opening its detail",
         "Turn on Show archived to reveal the template in its library"
       ],
       "captureProfile": {
@@ -8086,9 +8099,12 @@
       "height": 2622,
       "sha256": "a08005fbd3da0c6b2fa07092d0d9006198737922986b81c28b7691f1d58467d0",
       "steps": [
-        "Open Training day and use its options menu to archive it",
+        "Press and hold Training day to open its library actions",
+        "Open Edit from the menu, then cancel to return directly to the library",
+        "Long-press the row again and archive it without opening its detail",
         "Turn on Show archived to reveal the template in its library",
-        "Open the archived template, then use Restore in its options menu"
+        "Tap the archived row to view its details, then return to the library",
+        "Long-press the archived row and choose Restore"
       ],
       "captureProfile": {
         "version": 1,
