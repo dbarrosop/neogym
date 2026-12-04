@@ -37,8 +37,9 @@ archived workouts from the default Workouts list and don't offer Start for them.
 **Show archived** reveals them and their detail provides **Restore workout**. On
 iPhone, press and hold a row for Start session (active only), Edit workout and
 Archive/Restore (private only). A tap still opens the details, and public rows
-only offer Start session in their menu.
-Archiving is a library state, not a row permission or a delete: the template,
+only offer Start session in their menu. Swipe an active workout row toward the
+leading edge to reveal **Start session**; it takes a separate tap to start.
+Archived workouts have no swipe action. Archiving is a library state, not a row permission or a delete: the template,
 its exercises and labels, all session links and strength reports remain intact.
 
 ## The two ways to start a session
@@ -188,6 +189,21 @@ Web logged strength sets and cardio entries each use one in-flow native edit but
 
 Strength insert/update/delete mutations stay pending through the session-detail refetch; inline logging retains the submitted draft until that refetch settles so repeat clicks or Enter cannot submit the stale next-set number while it is loading. The next-set controls remain editable during the pending request; success clears only an unchanged submitted draft, preserving weight or reps prepared for the next set. The rest timer starts immediately after a successful insert, without waiting for the refetch; list, exercise-detail, workout-detail (volume chart and **Last top set**), Today and Progress (Muscles/Strength) invalidations run independently. Session date edits, exercise changes and whole-session deletion also invalidate workout-detail and Progress so returning to a recently cached report revalidates its aggregates. Starting a session invalidates the workout-detail and last-sets caches too, without invalidating the session-independent workouts index.
 
+On iPhone, weight, reps and **Log** share one next-set row when they fit at full tap size. The layout wraps only when larger text or wider values need more room. The step buttons apply one step per tap and repeat that step while held; all controls keep at least 44 pt targets. Holding changes only the draft. Tap a value for exact entry or **Log** to insert the set and start the rest timer.
+
+On iPhone, a collapsed exercise card is one button: its name, status and
+summary are read together. Tap anywhere on the card to expand it or hold it
+for **Exercise details** or **Remove from session**. Tap the expanded heading
+to collapse; it also keeps the hold shortcut and a visible Options button.
+Removal still requires confirmation. Swiping an individual
+logged strength set reveals **Delete set**, which asks for confirmation by set
+number and exercise. A swipe alone never deletes; tapping a set still opens its
+editor. Cardio entries keep their editor path. On the web, the open exercise
+title and chevron share a collapse button, with **Exercise details** and removal
+still in Options. The web does not intercept long-press.
+
 The session detail opens the first exercise that has not reached this reference's nonzero set/entry count. This is a presentation hint, not a prescribed target or stored completion state. With no logged earlier history or unavailable history, an exercise remains in progress after logging: its next-set row or cardio **Add entry** action stays open for repeated logging until the user manually collapses it. Manual expand/collapse choices take precedence. The same reference-count rule controls both automatic collapse and the collapsed row's status for strength and cardio.
+
+Workout **template** exercise order is editable on both clients. Hold and drag a row on iPhone, or drag its handle (pointer or keyboard) on web; both have a tappable row menu with **Move up/down**. These change the editor draft only; Save writes the template order for future sessions. They do not reorder past or current sessions.
 
 Reordering `workout_session_exercises` is not currently exposed in the UI but is permitted by the schema (`position` is updatable and the `(workout_session_id, position)` uniqueness is `DEFERRABLE INITIALLY DEFERRED`). `position` is the **only** column the user role can update on `workout_session_exercises` — `exercise_id` is immutable post-insert (see "Why `workout_session_exercises.exercise_id` is immutable for the user role" above). To change which exercise a row points at, delete it and add a new one.

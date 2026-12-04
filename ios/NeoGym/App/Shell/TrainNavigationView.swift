@@ -121,7 +121,7 @@ struct TrainNavigationView: View {
                 storageBaseURL: storageBaseURL,
                 restTimer: restTimer,
                 showsManualRestStart: sessionId == manualRestSessionId,
-                onSessionStarted: openSession,
+                onOpenExercise: { path.append(.exerciseDetail($0)) },
                 onDeleted: closeStartedSession,
                 onMutated: invalidateLists
             )

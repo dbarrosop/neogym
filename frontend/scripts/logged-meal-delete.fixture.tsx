@@ -298,13 +298,20 @@ try {
         ?.includes("500 kilocalories logged") === true,
   );
   assertTotals(500);
-  // The grams cell is the edit trigger; its name keeps the visible grams first.
-  const gramsTrigger = button(
-    "100 g, edit grams for Tea",
+  const editTrigger = button(
+    "Edit grams for Tea, 100 g",
     button("Delete Tea").closest("li") as HTMLLIElement,
   );
-  assert(gramsTrigger.classList.contains("h-11"), "The grams trigger must remain 44 px tall");
-  assert(gramsTrigger.classList.contains("min-w-11"), "The grams trigger must remain 44 px wide");
+  assert(editTrigger.classList.contains("min-h-11"), "The edit target must remain 44 px tall");
+  assert(editTrigger.classList.contains("col-span-2"), "The edit target spans name and grams");
+  const customName = button("Edit Homemade sauce, 100 g").querySelector<HTMLElement>("[title]");
+  assert(customName);
+  await settle(() => customName.click());
+  const customEditor = document.querySelector<HTMLElement>('[role="dialog"]');
+  assert(customEditor);
+  assert(customEditor.textContent?.includes("Edit custom food"));
+  await settle(() => button("Cancel", customEditor).click());
+  await waitFor(() => !document.querySelector(OPEN_DIALOG));
   const trigger = button("Delete Lunch and its entries");
   assert(trigger.classList.contains("size-11"), "The delete target must remain 44 px square");
   assert(trigger.classList.contains("shrink-0"), "A narrow chip must not shrink the delete target");

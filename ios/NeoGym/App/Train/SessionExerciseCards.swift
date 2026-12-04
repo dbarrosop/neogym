@@ -1,8 +1,11 @@
 import NeoGymKit
 import SwiftUI
 
+private let exerciseCardVerticalInset: CGFloat = 14
+
 struct SessionExerciseCardActions {
     let toggle: () -> Void
+    let openDetails: () -> Void
     let remove: () -> Void
 }
 
@@ -22,6 +25,7 @@ struct StrengthExerciseCard: View {
     let actions: SessionExerciseCardActions
     let onLog: () -> Void
     let onEditSet: (SessionStrengthSet) -> Void
+    let onRequestDeleteSet: (SessionStrengthSet) -> Void
     let onEditDraft: (NextSetDraft) -> Void
 
     private var sets: [SessionStrengthSet] {
@@ -33,6 +37,9 @@ struct StrengthExerciseCard: View {
     }
 
     var body: some View {
+        let inset = NeoGymTheme.spacingSM
+        let summary = isExpanded ? nil : SessionLogging.collapsedSummary(sets: sets, lastTime: lastTime)
+        let trailing = summary != nil && !sets.isEmpty ? SessionLogging.lastTimeTrailing(lastTime) : nil
         VStack(alignment: .leading, spacing: 10) {
             ExerciseCardHeader(
                 row: row,
@@ -40,20 +47,22 @@ struct StrengthExerciseCard: View {
                 status: status,
                 isExpanded: isExpanded,
                 meta: row.exercise.doubleWeight ? "per side" : nil,
+                collapsedSummaryDescription: [summary, trailing].compactMap { $0 }.joined(separator: ", "),
+                horizontalInset: inset,
                 actions: actions
-            )
+            ) {
+                if let summary { collapsedLine(summary, trailing: trailing) }
+            }
             if isExpanded {
                 SessionExerciseMedia(exercise: row.exercise, recent: recent)
                 ForEach(Array(sets.enumerated()), id: \.element.id) { offset, set in
                     loggedSetRow(set, lastTimeSet: SessionLogging.lastTimeSet(at: offset, lastTime: lastTime))
                 }
                 nextSetRow
-            } else {
-                collapsedLine
             }
         }
-        .padding(.horizontal, NeoGymTheme.spacingMD)
-        .padding(.vertical, 14)
+        .padding(.horizontal, isExpanded ? inset : 0)
+        .padding(.vertical, isExpanded ? exerciseCardVerticalInset : 0)
         .cardSurface()
         .overlay {
             if isExpanded {
@@ -63,27 +72,21 @@ struct StrengthExerciseCard: View {
         }
     }
 
-    private var collapsedLine: some View {
-        Button(action: actions.toggle) {
-            HStack(alignment: .firstTextBaseline, spacing: NeoGymTheme.spacingXS) {
-                Text(SessionLogging.collapsedSummary(sets: sets, lastTime: lastTime))
-                    .font(sets.isEmpty ? .subheadline : .subheadline.weight(.semibold))
-                    .foregroundStyle(sets.isEmpty ? NeoGymTheme.textSecondary : NeoGymTheme.text)
-                    .lineLimit(2)
-                Spacer(minLength: NeoGymTheme.spacingXS)
-                if !sets.isEmpty, let trailing = SessionLogging.lastTimeTrailing(lastTime) {
-                    Text(trailing)
-                        .font(.footnote)
-                        .foregroundStyle(NeoGymTheme.textSecondary)
-                        .lineLimit(1)
-                }
+    private func collapsedLine(_ summary: String, trailing: String?) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: NeoGymTheme.spacingXS) {
+            Text(summary)
+                .font(sets.isEmpty ? .subheadline : .subheadline.weight(.semibold))
+                .foregroundStyle(sets.isEmpty ? NeoGymTheme.textSecondary : NeoGymTheme.text)
+                .lineLimit(2)
+            Spacer(minLength: NeoGymTheme.spacingXS)
+            if let trailing {
+                Text(trailing)
+                    .font(.footnote)
+                    .foregroundStyle(NeoGymTheme.textSecondary)
+                    .lineLimit(1)
             }
-            .monospacedDigit()
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
-        .accessibilityHint("Opens \(row.exercise.name) to log sets")
+        .monospacedDigit()
     }
 
     private func loggedSetRow(_ set: SessionStrengthSet, lastTimeSet: SessionStrengthSet?) -> some View {
@@ -114,53 +117,34 @@ struct StrengthExerciseCard: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(setAccessibilityLabel(set, lastTimeSet: lastTimeSet))
         .accessibilityHint("Edit or delete this set")
+        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+            if !isMutating {
+                // The row stays until the named confirmation succeeds.
+                Button("Delete set", systemImage: "trash") { onRequestDeleteSet(set) }
+                    .tint(NeoGymTheme.destructiveFill)
+            }
+        }
     }
 
     private var nextSetNumber: Int { StrengthSetNumbering.nextSetNumber(currentSets: sets) }
 
     private var nextSetRow: some View {
         VStack(alignment: .leading, spacing: NeoGymTheme.spacingXS) {
-            Text("Set \(nextSetNumber)")
-                .font(.footnote.weight(.bold))
-                .foregroundStyle(NeoGymTheme.accentText)
-            AdaptiveRow(spacing: NeoGymTheme.spacingXS) {
-                ValueStepper(
-                    value: draft.weightLabel,
-                    minWidth: 52,
-                    decrementLabel: "Less weight",
-                    incrementLabel: "More weight",
-                    accessibilityName: "Weight for set \(nextSetNumber)",
-                    onDecrement: { draft.stepWeight(-1) },
-                    onIncrement: { draft.stepWeight(1) },
-                    onTapValue: { onEditDraft(draft) }
-                )
-                ValueStepper(
-                    value: "\(draft.reps)",
-                    minWidth: 28,
-                    decrementLabel: "Fewer reps",
-                    incrementLabel: "More reps",
-                    accessibilityName: "Reps for set \(nextSetNumber)",
-                    onDecrement: { draft.stepReps(-1) },
-                    onIncrement: { draft.stepReps(1) },
-                    onTapValue: { onEditDraft(draft) }
-                )
-                Spacer(minLength: 0)
-                Button(action: onLog) {
-                    if isLogging {
-                        ProgressView().controlSize(.small).frame(minWidth: 36)
-                    } else {
-                        Text("Log").fixedSize()
+            ViewThatFits(in: .horizontal) {
+                nextSetControls.padding(.horizontal, NeoGymTheme.spacingXS)
+                // Use some of the card inset on narrow phones before wrapping.
+                nextSetControls
+                VStack(alignment: .leading, spacing: NeoGymTheme.spacingXS) {
+                    weightStepper
+                    HStack(spacing: NeoGymTheme.spacingXS) {
+                        repsStepper
+                        Spacer(minLength: 0)
+                        logButton
                     }
                 }
-                .layoutPriority(1)
-                .font(.body.weight(.semibold))
-                .buttonStyle(.borderedProminent)
-                .buttonBorderShape(.roundedRectangle(radius: NeoGymTheme.radiusSM))
-                .controlSize(.large)
-                .tint(NeoGymTheme.accent)
-                .disabled(isMutating)
-                .accessibilityLabel("Log set \(nextSetNumber)")
+                .padding(.horizontal, NeoGymTheme.spacingXS)
             }
+            .padding(.horizontal, -NeoGymTheme.spacingXS)
             if row.exercise.doubleWeight, draft.weight > 0 {
                 Text("Weight per side · \(MetricFormat.whole(draft.volume(doubleWeight: true))) kg volume")
                     .font(.caption)
@@ -168,11 +152,64 @@ struct StrengthExerciseCard: View {
                     .foregroundStyle(NeoGymTheme.textTertiary)
             }
         }
-        .padding(10)
-        .background(
-            RoundedRectangle(cornerRadius: NeoGymTheme.radiusMD, style: .continuous)
-                .strokeBorder(NeoGymTheme.accent, lineWidth: 1.5)
+    }
+
+    private var nextSetControls: some View {
+        HStack(spacing: 0) {
+            HStack(spacing: NeoGymTheme.spacingXXS) {
+                weightStepper
+                repsStepper
+            }
+            Spacer(minLength: NeoGymTheme.spacingXXS)
+            logButton
+        }
+    }
+
+    private var weightStepper: some View {
+        ValueStepper(
+            value: draft.weightLabel,
+            canDecrement: draft.weight > 0,
+            decrementLabel: "Less weight",
+            incrementLabel: "More weight",
+            accessibilityName: "Weight for set \(nextSetNumber)",
+            onDecrement: { draft.stepWeight(-1) },
+            onIncrement: { draft.stepWeight(1) },
+            onTapValue: { onEditDraft(draft) }
         )
+    }
+
+    private var repsStepper: some View {
+        ValueStepper(
+            value: "\(draft.reps)",
+            canDecrement: draft.reps > 0,
+            decrementLabel: "Fewer reps",
+            incrementLabel: "More reps",
+            accessibilityName: "Reps for set \(nextSetNumber)",
+            onDecrement: { draft.stepReps(-1) },
+            onIncrement: { draft.stepReps(1) },
+            onTapValue: { onEditDraft(draft) }
+        )
+    }
+
+    private var logButton: some View {
+        Button(action: onLog) {
+            Text("Log")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(NeoGymTheme.onFill)
+                .fixedSize()
+                .padding(NeoGymTheme.spacingXXS)
+                .frame(minWidth: NeoGymTheme.minimumTapTarget, minHeight: NeoGymTheme.minimumTapTarget)
+                .opacity(isLogging ? 0 : 1)
+                .overlay {
+                    if isLogging { ProgressView().controlSize(.small).tint(NeoGymTheme.onFill) }
+                }
+                .background(NeoGymTheme.accent, in: RoundedRectangle(cornerRadius: NeoGymTheme.radiusSM))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(isMutating)
+        .opacity(isMutating && !isLogging ? 0.5 : 1)
+        .accessibilityLabel("Log set \(nextSetNumber)")
     }
 
     private func setAccessibilityLabel(_ set: SessionStrengthSet, lastTimeSet: SessionStrengthSet?) -> String {
@@ -193,6 +230,8 @@ struct CardioExerciseCard: View {
     let onEditEntry: (SessionCardioEntryShell, CardioMetricsSchema) -> Void
 
     var body: some View {
+        let inset = NeoGymTheme.spacingMD
+        let schema = row.exercise.cardioSchema
         VStack(alignment: .leading, spacing: 10) {
             ExerciseCardHeader(
                 row: row,
@@ -200,10 +239,20 @@ struct CardioExerciseCard: View {
                 status: SessionLogging.cardioStatus(entryCount: row.workoutSessionCardioEntries.count),
                 isExpanded: isExpanded,
                 meta: "Cardio",
+                collapsedSummaryDescription: schema != nil ? summary : "Metrics schema unavailable; entries cannot be logged.",
+                horizontalInset: inset,
                 actions: actions
-            )
-            if let schema = row.exercise.cardioSchema {
-                if isExpanded {
+            ) {
+                if schema != nil {
+                    Text(summary)
+                        .font(.subheadline)
+                        .foregroundStyle(NeoGymTheme.textSecondary)
+                } else {
+                    CardioMissingSchemaNotice()
+                }
+            }
+            if isExpanded {
+                if let schema {
                     CardioEntriesListView(
                         entries: row.workoutSessionCardioEntries,
                         schema: schema,
@@ -218,21 +267,12 @@ struct CardioExerciseCard: View {
                     }
                     .buttonStyle(NeoGymSecondaryButtonStyle())
                 } else {
-                    Button(action: actions.toggle) {
-                        Text(summary)
-                            .font(.subheadline)
-                            .foregroundStyle(NeoGymTheme.textSecondary)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
+                    CardioMissingSchemaNotice()
                 }
-            } else {
-                CardioMissingSchemaNotice()
             }
         }
-        .padding(.horizontal, NeoGymTheme.spacingMD)
-        .padding(.vertical, 14)
+        .padding(.horizontal, isExpanded ? inset : 0)
+        .padding(.vertical, isExpanded ? exerciseCardVerticalInset : 0)
         .cardSurface()
     }
 
@@ -242,58 +282,76 @@ struct CardioExerciseCard: View {
     }
 }
 
-/// Thumbnail (collapsed only), name over muscle, the status badge, and the
-/// options menu. The open card drops the thumbnail for its larger image.
-struct ExerciseCardHeader: View {
+/// The collapsed heading and summary are one button. In an open card the
+/// heading is the collapse button, with a separate visible Options menu.
+private struct ExerciseCardHeader<CollapsedSummary: View>: View {
     let row: SessionExerciseRow
     let index: Int
     let status: SessionExerciseStatus
     let isExpanded: Bool
     let meta: String?
+    let collapsedSummaryDescription: String
+    let horizontalInset: CGFloat
     let actions: SessionExerciseCardActions
+    @ViewBuilder let collapsedSummary: () -> CollapsedSummary
 
     var body: some View {
         HStack(spacing: 10) {
             Button(action: actions.toggle) {
-                HStack(spacing: 12) {
-                    if !isExpanded {
-                        ExerciseThumbnail(fileId: row.exercise.image1FileId)
-                    }
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(row.exercise.name)
-                            .font(.headline)
-                            .foregroundStyle(NeoGymTheme.text)
-                            .multilineTextAlignment(.leading)
-                        Text(ExerciseFormatters.enumValue(row.exercise.primaryMuscleGroup))
-                            .font(.footnote)
-                            .foregroundStyle(NeoGymTheme.textSecondary)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    ExerciseStatusBadge(status: status, number: index + 1, isActive: isExpanded)
+                VStack(alignment: .leading, spacing: 10) {
+                    heading
+                    if !isExpanded { collapsedSummary() }
                 }
+                .multilineTextAlignment(.leading)
+                // Include the card's padding in the collapsed button's hit area.
+                .padding(.horizontal, isExpanded ? 0 : horizontalInset)
+                .padding(.vertical, isExpanded ? 0 : exerciseCardVerticalInset)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(accessibilityLabel)
-            .accessibilityHint(isExpanded ? "Collapses the exercise" : "Opens the exercise")
+            .accessibilityHint(isExpanded ? "Collapses the exercise" : "Opens the exercise. Options are also available when expanded.")
             .accessibilityAddTraits(.isButton)
-            Menu {
-                NavigationLink(value: TrainRoute.exerciseDetail(row.exercise.id)) {
-                    Label("Exercise details", systemImage: "info.circle")
+            .contextMenu { options }
+            .accessibilityActions { options }
+            if isExpanded {
+                Menu {
+                    options
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(NeoGymTheme.textSecondary)
+                        .frame(width: NeoGymTheme.minimumTapTarget, height: NeoGymTheme.minimumTapTarget)
+                        .contentShape(Rectangle())
                 }
-                Button(role: .destructive, action: actions.remove) {
-                    Label("Remove from session", systemImage: "minus.circle")
-                }
-            } label: {
-                Image(systemName: "ellipsis")
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(NeoGymTheme.textSecondary)
-                    .frame(width: NeoGymTheme.minimumTapTarget, height: NeoGymTheme.minimumTapTarget)
-                    .contentShape(Rectangle())
+                .accessibilityLabel("Options for \(row.exercise.name)")
             }
-            .accessibilityLabel("Options for \(row.exercise.name)")
         }
+    }
+
+    private var heading: some View {
+        HStack(spacing: 12) {
+            if !isExpanded {
+                ExerciseThumbnail(fileId: row.exercise.image1FileId)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(row.exercise.name)
+                    .font(.headline)
+                    .foregroundStyle(NeoGymTheme.text)
+                Text(ExerciseFormatters.enumValue(row.exercise.primaryMuscleGroup))
+                    .font(.footnote)
+                    .foregroundStyle(NeoGymTheme.textSecondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            ExerciseStatusBadge(status: status, number: index + 1, isActive: isExpanded)
+        }
+    }
+
+    @ViewBuilder
+    private var options: some View {
+        Button("Exercise details", systemImage: "info.circle", action: actions.openDetails)
+        Button("Remove from session", systemImage: "minus.circle", role: .destructive, action: actions.remove)
     }
 
     private var accessibilityLabel: String {
@@ -303,7 +361,8 @@ struct ExerciseCardHeader: View {
         case .todo: "not started"
         }
         let extra = meta.map { ", \($0)" } ?? ""
-        return "\(row.exercise.name), \(ExerciseFormatters.enumValue(row.exercise.primaryMuscleGroup))\(extra), \(state)"
+        let nameAndStatus = "\(row.exercise.name), \(ExerciseFormatters.enumValue(row.exercise.primaryMuscleGroup))\(extra), \(state)"
+        return isExpanded ? nameAndStatus : "\(nameAndStatus), \(collapsedSummaryDescription)"
     }
 }
 
@@ -414,28 +473,28 @@ struct SessionExerciseMedia: View {
     }
 }
 
-/// "−  95 kg  +" control. Tapping the value opens the full set editor.
+/// Tap the value for exact entry; holding either step button only changes the draft.
 struct ValueStepper: View {
     let value: String
-    let minWidth: CGFloat
+    let canDecrement: Bool
     let decrementLabel: String
     let incrementLabel: String
     let accessibilityName: String
     let onDecrement: () -> Void
     let onIncrement: () -> Void
     let onTapValue: () -> Void
-    @ScaledMetric(relativeTo: .body) private var buttonWidth: CGFloat = 32
-
     var body: some View {
         HStack(spacing: 0) {
             stepButton("minus", label: decrementLabel, action: onDecrement)
+                .disabled(!canDecrement)
+                .opacity(canDecrement ? 1 : 0.4)
             Button(action: onTapValue) {
                 Text(value)
-                    .font(.body.weight(.semibold))
+                    .font(.subheadline.weight(.semibold))
                     .monospacedDigit()
                     .foregroundStyle(NeoGymTheme.text)
-                    .frame(minWidth: minWidth, minHeight: NeoGymTheme.minimumTapTarget)
-                    .padding(.horizontal, NeoGymTheme.spacingXXS)
+                    .fixedSize()
+                    .frame(minWidth: NeoGymTheme.minimumTapTarget, minHeight: NeoGymTheme.minimumTapTarget)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -453,10 +512,11 @@ struct ValueStepper: View {
             Image(systemName: symbol)
                 .font(.body.weight(.semibold))
                 .foregroundStyle(NeoGymTheme.text)
-                .frame(width: buttonWidth, height: NeoGymTheme.minimumTapTarget)
+                .frame(minWidth: NeoGymTheme.minimumTapTarget, minHeight: NeoGymTheme.minimumTapTarget)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .buttonRepeatBehavior(.enabled)
         .accessibilityLabel(label)
     }
 }

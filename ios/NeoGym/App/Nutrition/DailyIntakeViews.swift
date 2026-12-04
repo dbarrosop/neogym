@@ -17,6 +17,7 @@ struct DailyIntakeView: View {
     @State private var editingEntry: EditingEntrySheetItem?
     @State private var editingGroup: EditingGroupSheetItem?
     @State private var confirmingDayDelete = false
+    @State private var pendingEntryDeletion: IntakeEntry?
     @State private var isPickingDate = false
     @State private var expandedOverrides: [String: Bool] = [:]
     @State private var loggingSlotKey: String?
@@ -54,6 +55,7 @@ struct DailyIntakeView: View {
             .padding(.bottom, NeoGymTheme.spacingXL)
             .frame(maxWidth: .infinity)
         }
+        .swipeActionsContainer()
         .task {
             await viewModel.load()
             await loadWeek()
@@ -82,6 +84,25 @@ struct DailyIntakeView: View {
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("Everything logged on \(IntakeGrouping.formatLocalDateLabel(viewModel.date)) is deleted, including meal groups. This can't be undone.")
+        }
+        .confirmationDialog(
+            pendingEntryDeletion.map { "Delete \($0.snapshotFoodName)?" } ?? "Delete entry?",
+            isPresented: Binding(
+                get: { pendingEntryDeletion != nil },
+                set: { if !$0 { pendingEntryDeletion = nil } }
+            ),
+            titleVisibility: .visible,
+            presenting: pendingEntryDeletion
+        ) { entry in
+            Button("Delete entry", role: .destructive) {
+                Task {
+                    guard !viewModel.isMutating else { return }
+                    if await viewModel.deleteEntry(id: entry.id) { mutated() }
+                }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: { _ in
+            Text("Only this logged entry will be deleted. This can't be undone.")
         }
         .confirmationDialog(
             "Log this planned slot?",
@@ -166,8 +187,10 @@ struct DailyIntakeView: View {
                     slot: slot,
                     day: viewModel.day,
                     isExpanded: isExpanded,
+                    isMutating: viewModel.isMutating,
                     toggle: toggle,
                     editEntry: { editingEntry = $0 },
+                    requestEntryDeletion: { pendingEntryDeletion = $0 },
                     editGroup: { editingGroup = $0 }
                 )
             case let .planned(slot, hasLoggedFood):

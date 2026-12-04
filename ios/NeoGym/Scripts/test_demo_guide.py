@@ -13,7 +13,7 @@ import unittest
 import zlib
 from html.parser import HTMLParser
 from pathlib import Path
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, call, patch
 
 TOOLS = runpy.run_path(str(Path(__file__).with_name("capture-demo-guide.py")))
 WORKFLOWS = runpy.run_path(str(Path(__file__).with_name("demo-guide-workflows.py")))
@@ -87,14 +87,13 @@ class CaptureToolTests(unittest.TestCase):
         ]:
             guide = Mock()
             guide.state.return_value = {"preparedThrough": today}
-            guide.tap.side_effect = RuntimeError("stop after selecting yesterday")
+            stop = RuntimeError("stop after selecting yesterday")
+            guide.tap.side_effect = [None, stop] if previous_week else [stop]
             with self.assertRaisesRegex(RuntimeError, "stop after selecting yesterday"):
                 WORKFLOWS["log_navigation"](guide)
-            guide.tap.assert_called_once_with(yesterday, match="prefix")
-            if previous_week:
-                guide.call.assert_called_once_with("drag", x=0.15, y=0.355, toX=0.85, toY=0.355)
-            else:
-                guide.call.assert_not_called()
+            expected = [call("Previous week")] if previous_week else []
+            self.assertEqual(guide.tap.call_args_list, expected + [call(yesterday, match="prefix")])
+            guide.call.assert_not_called()
 
     def test_rejects_non_png_input(self):
         with self.assertRaisesRegex(ValueError, "Expected a PNG"):

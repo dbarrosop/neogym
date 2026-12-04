@@ -399,6 +399,57 @@ final class DemoModeUITests: XCTestCase {
         app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "^\(value) of .+ planned kilocalories$")).firstMatch
     }
 
+    func testSetStepperHoldChangesOnlyTheDraft() throws {
+        launch(screen: "train/session/current", reset: true)
+        let more = app.buttons["More reps"]
+        let fewer = app.buttons["Fewer reps"]
+        let reps = app.buttons["Reps for set 2"]
+        XCTAssertTrue(more.waitForExistence(timeout: 10))
+        for _ in 0..<4 where !more.isHittable { app.swipeUp() }
+        XCTAssertTrue(more.isHittable && fewer.isHittable)
+        let log = app.buttons["Log set 2"]
+        let controls = [app.buttons["Less weight"], app.buttons["Weight for set 2"],
+                        app.buttons["More weight"], fewer, reps, more, log]
+        for control in controls {
+            XCTAssertTrue(control.isHittable)
+            XCTAssertEqual(control.frame.midY, log.frame.midY, accuracy: 1, "Keep the next-set controls in one row")
+            // Accessibility frames can round a 44 pt target down by a floating-point ulp.
+            XCTAssertGreaterThanOrEqual(control.frame.width, 44 - 0.001)
+            XCTAssertGreaterThanOrEqual(control.frame.height, 44 - 0.001)
+        }
+        attachScreenshot("Single-row next-set controls")
+        let original = try XCTUnwrap(Int(reps.value as? String ?? ""))
+        more.tap()
+        XCTAssertEqual(reps.value as? String, "\(original + 1)")
+        more.press(forDuration: 1.2)
+        let repeated = try XCTUnwrap(Int(reps.value as? String ?? ""))
+        XCTAssertGreaterThan(repeated, original + 2)
+        fewer.tap()
+        XCTAssertEqual(reps.value as? String, "\(repeated - 1)")
+        XCTAssertTrue(log.isHittable, "Holding leaves the same Log action in reach")
+        XCTAssertFalse(app.buttons["Skip rest"].exists)
+    }
+
+    func testNutritionWeekButtonsAndSwipeKeepTheSelectedWeekday() {
+        app.launchEnvironment["NEOGYM_DEMO_CAPTURE"] = "1"
+        launch(screen: "nutrition/log", reset: true)
+        let today = app.buttons["nutrition.weekDay.2025-01-15"]
+        let previous = app.buttons["nutrition.weekDay.2025-01-08"]
+        let next = app.buttons["nutrition.weekDay.2025-01-22"]
+        XCTAssertTrue(today.waitForExistence(timeout: 10))
+        XCTAssertTrue(today.isSelected)
+        app.buttons["Previous week"].tap()
+        XCTAssertTrue(previous.waitForExistence(timeout: 10))
+        XCTAssertTrue(previous.isSelected)
+        app.buttons["Next week"].tap()
+        XCTAssertTrue(today.waitForExistence(timeout: 10))
+        let start = today.coordinate(withNormalizedOffset: CGVector(dx: 0.75, dy: 0.5))
+        let end = today.coordinate(withNormalizedOffset: CGVector(dx: -2, dy: 0.5))
+        start.press(forDuration: 0.02, thenDragTo: end)
+        XCTAssertTrue(next.waitForExistence(timeout: 10))
+        XCTAssertTrue(next.isSelected)
+    }
+
     func testDirectLaunchTargets() {
         for (screen, title) in [("train/workouts", "Train"), ("nutrition/log", "Nutrition"), ("progress/body", "Progress"), ("progress/energy", "Progress")] {
             app.terminate()

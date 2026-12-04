@@ -230,20 +230,32 @@ private struct WorkoutFormScreen: View {
     private var exerciseRows: some View {
         FormSection(
             header: "Exercises",
-            headerDetail: form.exercises.count > 1 ? "Long-press to reorder" : nil,
+            headerDetail: form.exercises.count > 1 ? "Hold and drag to reorder" : nil,
             footer: form.exercises.isEmpty ? "Sessions started from this workout begin with these exercises." : nil
         ) {
-            ForEach(Array(form.exercises.enumerated()), id: \.element.rowId) { index, exercise in
-                WorkoutFormExerciseRowView(
-                    exercise: exercise,
-                    isFirst: index == 0,
-                    isLast: index == form.exercises.count - 1,
-                    isDisabled: isSubmitting,
-                    remove: { form.removeExercise(rowId: exercise.rowId) },
-                    moveUp: { form.moveExerciseUp(rowId: exercise.rowId) },
-                    moveDown: { form.moveExerciseDown(rowId: exercise.rowId) }
-                )
-                RowSeparator(leadingInset: 112)
+            VStack(spacing: 0) {
+                ForEach(form.exercises) { exercise in
+                    VStack(spacing: 0) {
+                        WorkoutFormExerciseRowView(
+                            exercise: exercise,
+                            isFirst: exercise.id == form.exercises.first?.id,
+                            isLast: exercise.id == form.exercises.last?.id,
+                            isDisabled: isSubmitting,
+                            remove: { form.removeExercise(rowId: exercise.rowId) },
+                            moveUp: { form.moveExerciseUp(rowId: exercise.rowId) },
+                            moveDown: { form.moveExerciseDown(rowId: exercise.rowId) }
+                        )
+                        RowSeparator(leadingInset: 112)
+                    }
+                }
+                .reorderable()
+            }
+            .reorderContainer(for: WorkoutFormExerciseRow.self, isEnabled: !isSubmitting && form.exercises.count > 1) { difference in
+                guard !isSubmitting else { return }
+                switch difference.destination.position {
+                case let .before(rowId): form.moveExercises(rowIds: difference.sources, before: rowId)
+                case .end: form.moveExercises(rowIds: difference.sources, before: nil)
+                }
             }
             FormActionRow(title: "Add exercise", isDisabled: isSubmitting) {
                 pickerOpen = true
@@ -252,8 +264,7 @@ private struct WorkoutFormScreen: View {
     }
 }
 
-/// One exercise in the workout editor: red minus to remove, name and primary
-/// muscle; long-press (or the VoiceOver actions) moves it up or down.
+/// Hold and drag the row, or tap Options to move one position at a time.
 private struct WorkoutFormExerciseRowView: View {
     let exercise: WorkoutFormExerciseRow
     let isFirst: Bool
@@ -278,20 +289,36 @@ private struct WorkoutFormExerciseRowView: View {
                 .foregroundStyle(NeoGymTheme.textSecondary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
+            .accessibilityActions { moveActions }
+            if !isFirst || !isLast {
+                Image(systemName: "line.3.horizontal")
+                    .foregroundStyle(NeoGymTheme.textSecondary)
+                    .accessibilityHidden(true)
+                Menu {
+                    moveActions
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .frame(width: NeoGymTheme.minimumTapTarget, height: NeoGymTheme.minimumTapTarget)
+                        .contentShape(Rectangle())
+                }
+                .tint(NeoGymTheme.textSecondary)
+                .accessibilityLabel("Options for \(exercise.name)")
+                .disabled(isDisabled)
+            }
         }
         .contentShape(Rectangle())
-        .contextMenu { menu }
-        .accessibilityElement(children: .combine)
-        .accessibilityActions { menu }
     }
 
     @ViewBuilder
-    private var menu: some View {
-        Button("Move up", systemImage: "arrow.up", action: moveUp)
-            .disabled(isFirst || isDisabled)
-        Button("Move down", systemImage: "arrow.down", action: moveDown)
-            .disabled(isLast || isDisabled)
-        Button("Remove", systemImage: "minus.circle", role: .destructive, action: remove)
-            .disabled(isDisabled)
+    private var moveActions: some View {
+        if !isFirst {
+            Button("Move up", systemImage: "arrow.up", action: moveUp)
+                .disabled(isDisabled)
+        }
+        if !isLast {
+            Button("Move down", systemImage: "arrow.down", action: moveDown)
+                .disabled(isDisabled)
+        }
     }
 }

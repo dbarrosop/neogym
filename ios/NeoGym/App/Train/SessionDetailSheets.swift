@@ -1,6 +1,11 @@
 import NeoGymKit
 import SwiftUI
 
+struct SessionSetDeletion {
+    let set: SessionStrengthSet
+    let exerciseName: String
+}
+
 extension SessionDetailView {
     /// Pickers, editors and confirmations presented from the session screen.
     func attachSheets<Content: View>(to content: Content) -> some View {
@@ -85,6 +90,20 @@ extension SessionDetailView {
             } message: { row in
                 Text(Self.removeExerciseMessage(row))
             }
+            .confirmationDialog(
+                pendingSetDeletion.map { "Delete set \($0.set.setNumber) from \($0.exerciseName)?" } ?? "Delete set?",
+                isPresented: Binding(
+                    get: { pendingSetDeletion != nil },
+                    set: { if !$0 { pendingSetDeletion = nil } }
+                ),
+                titleVisibility: .visible,
+                presenting: pendingSetDeletion
+            ) { deletion in
+                Button("Delete set", role: .destructive) { deleteSet(id: deletion.set.id) }
+                Button("Cancel", role: .cancel) {}
+            } message: { _ in
+                Text("This can't be undone.")
+            }
     }
 
     private func saveSet(_ state: StrengthSetEditorState, reps: Int, weight: Double) {
@@ -115,8 +134,13 @@ extension SessionDetailView {
 
     private func deleteSet(_ state: StrengthSetEditorState) {
         guard case let .edit(set) = state.mode else { return }
+        deleteSet(id: set.id)
+    }
+
+    private func deleteSet(id: String) {
         Task {
-            if await viewModel.deleteStrengthSet(id: set.id) {
+            guard !viewModel.mutationState.isLoading else { return }
+            if await viewModel.deleteStrengthSet(id: id) {
                 editingSet = nil
                 onMutated()
             }

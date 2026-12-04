@@ -45,6 +45,7 @@ struct WorkoutsListView: View {
             .padding(.bottom, NeoGymTheme.spacingXL)
             .frame(maxWidth: .infinity)
         }
+        .swipeActionsContainer()
         .task { await viewModel.load() }
         .onChange(of: reloadToken) { Task { await viewModel.load() } }
         .refreshable { await viewModel.load() }
@@ -96,6 +97,12 @@ struct WorkoutsListView: View {
                 ForEach(viewModel.filteredWorkouts) { workout in
                     WorkoutCard(workout: workout)
                         .contextMenu { workoutActions(workout) }
+                        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                            if !workout.isArchived, !isStarting, !viewModel.archiveState.isLoading {
+                                Button("Start session", systemImage: "play.fill") { start(workout) }
+                                    .tint(NeoGymTheme.accent)
+                            }
+                        }
                 }
             }
         }

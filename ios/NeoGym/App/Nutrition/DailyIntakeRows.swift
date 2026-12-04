@@ -1,5 +1,6 @@
 import NeoGymKit
 import SwiftUI
+import UIKit
 
 struct EditingEntrySheetItem: Identifiable {
     let entry: IntakeEntry
@@ -168,13 +169,15 @@ extension NutritionSlotItemRow {
     }
 }
 
-/// A logged time slot: solid card; rows open their edit sheets.
+/// A logged time slot: tap to edit a row, or swipe an individual food to reveal Delete.
 struct LoggedSlotCard: View {
     let slot: IntakeTimeSlot
     let day: NutritionDay?
     let isExpanded: Bool
+    let isMutating: Bool
     let toggle: () -> Void
     let editEntry: (EditingEntrySheetItem) -> Void
+    let requestEntryDeletion: (IntakeEntry) -> Void
     let editGroup: (EditingGroupSheetItem) -> Void
 
     var body: some View {
@@ -240,6 +243,12 @@ struct LoggedSlotCard: View {
             }
             .buttonStyle(.plain)
             .accessibilityHint("Edit or delete this entry")
+            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                if !isMutating {
+                    Button("Delete entry", systemImage: "trash") { requestEntryDeletion(slotEntry.entry) }
+                        .tint(NeoGymTheme.destructiveFill)
+                }
+            }
         }
     }
 
@@ -327,26 +336,57 @@ struct NutritionWeekStripView: View {
     let onSelect: (String) -> Void
 
     var body: some View {
-        HStack(spacing: 2) {
-            ForEach(days, id: \.self) { day in
-                dayButton(day)
+        VStack(spacing: 0) {
+            HStack(spacing: NeoGymTheme.spacingXS) {
+                weekButton("Previous week", icon: "chevron.left", offset: -1)
+                Text(weekLabel)
+                    .font(.subheadline.weight(.semibold))
+                    .monospacedDigit()
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
+                weekButton("Next week", icon: "chevron.right", offset: 1)
+            }
+            HStack(spacing: 2) {
+                ForEach(days, id: \.self) { day in
+                    dayButton(day)
+                }
+            }
+            .contentShape(Rectangle())
+            .gesture(NutritionWeekPan(onStep: moveWeek))
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("nutrition.weekDays")
+            .accessibilityLabel("Week")
+            .accessibilityAdjustableAction { direction in
+                switch direction {
+                case .increment: moveWeek(1)
+                case .decrement: moveWeek(-1)
+                @unknown default: break
+                }
             }
         }
-        .gesture(
-            DragGesture(minimumDistance: 30).onEnded { value in
-                guard abs(value.translation.width) > abs(value.translation.height) else { return }
-                moveWeek(value.translation.width < 0 ? 1 : -1)
-            }
-        )
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Week")
-        .accessibilityAdjustableAction { direction in
-            switch direction {
-            case .increment: onSelect(IntakeGrouping.addLocalDateDays(selected, days: 1))
-            case .decrement: onSelect(IntakeGrouping.addLocalDateDays(selected, days: -1))
-            @unknown default: break
-            }
+    }
+
+    private var weekLabel: String {
+        guard let start = days.first.flatMap({ IntakeGrouping.localDateToDate($0) }),
+              let end = days.last.flatMap({ IntakeGrouping.localDateToDate($0) }) else { return "Week" }
+        let formatter = DateIntervalFormatter()
+        formatter.calendar = AppClock.calendar
+        formatter.timeZone = AppClock.calendar.timeZone
+        formatter.dateTemplate = "yMMMd"
+        return formatter.string(from: start, to: end)
+    }
+
+    private func weekButton(_ title: String, icon: String, offset: Int) -> some View {
+        Button { moveWeek(offset) } label: {
+            Label(title, systemImage: icon)
+                .labelStyle(.iconOnly)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(NeoGymTheme.text)
+                .frame(width: NeoGymTheme.minimumTapTarget, height: NeoGymTheme.minimumTapTarget)
+                .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
     }
 
     private func moveWeek(_ weeks: Int) {
@@ -382,6 +422,7 @@ struct NutritionWeekStripView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(accessibilityLabel(day: day, date: date, kcal: kcal))
+        .accessibilityIdentifier("nutrition.weekDay.\(day)")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
@@ -390,5 +431,42 @@ struct NutritionWeekStripView: View {
         let prefix = day == today ? "Today, " : ""
         let logged = kcal.map { ", \(MetricFormat.whole($0)) kilocalories logged" } ?? ", nothing logged"
         return prefix + name + logged
+    }
+}
+
+/// Start only for a horizontal pan, so a vertical drag beginning on a day
+/// cell still scrolls the log (or pulls to refresh).
+private struct NutritionWeekPan: UIGestureRecognizerRepresentable {
+    let onStep: (Int) -> Void
+
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
+
+    func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
+        let pan = UIPanGestureRecognizer()
+        pan.maximumNumberOfTouches = 1
+        pan.delegate = context.coordinator
+        return pan
+    }
+
+    func handleUIGestureRecognizerAction(_ recognizer: UIPanGestureRecognizer, context: Context) {
+        guard recognizer.state == .ended else { return }
+        let motion = recognizer.translation(in: recognizer.view)
+        guard abs(motion.x) >= 48, abs(motion.x) > abs(motion.y) * 1.5 else { return }
+        onStep(motion.x < 0 ? 1 : -1)
+    }
+
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+            guard let pan = gestureRecognizer as? UIPanGestureRecognizer, let window = pan.view?.window else { return false }
+            let motion = pan.translation(in: window)
+            let origin = pan.location(in: window).x - motion.x
+            return origin > 24 && origin < window.bounds.width - 24 && abs(motion.x) > abs(motion.y) * 1.5
+        }
+
+        func gestureRecognizer(
+            _ gestureRecognizer: UIGestureRecognizer, shouldBeRequiredToFailBy other: UIGestureRecognizer
+        ) -> Bool {
+            (other.view as? UIScrollView)?.panGestureRecognizer === other
+        }
     }
 }

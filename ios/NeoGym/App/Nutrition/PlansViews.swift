@@ -54,6 +54,7 @@ struct PlansListView: View {
             .padding(.bottom, NeoGymTheme.spacingXL)
             .frame(maxWidth: .infinity)
         }
+        .swipeActionsContainer()
         .task { if case .idle = viewModel.state { await viewModel.load() } }
         .onChange(of: reloadToken) { Task { await viewModel.load() } }
         .refreshable { await viewModel.load() }
@@ -98,6 +99,12 @@ struct PlansListView: View {
                         }
                         .buttonStyle(.plain)
                         .contextMenu { planActions(plan) }
+                        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                            if !plan.isArchived, !isBusy {
+                                Button("Use for today", systemImage: "calendar") { useForToday(plan) }
+                                    .tint(NeoGymTheme.accent)
+                            }
+                        }
                         if plan.id != viewModel.filteredPlans.last?.id { RowSeparator() }
                     }
                 }
@@ -141,7 +148,7 @@ struct PlansListView: View {
     }
 
     private func useForToday(_ plan: NutritionPlan) {
-        guard !isBusy else { return }
+        guard !isBusy, !plan.isArchived else { return }
         viewModel.clearArchiveFeedback()
         applyState = .loading()
         Task {

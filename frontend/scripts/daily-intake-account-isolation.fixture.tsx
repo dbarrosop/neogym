@@ -352,12 +352,10 @@ async function foodEditsAndEnsureDay() {
     (request) => request.operation === "DailyIntakeLog",
   ).length;
   cacheFreshToday();
-  // Logged time slots are always expanded, so the entry's grams button is visible directly.
-  const gramsButton = [...container.querySelectorAll<HTMLButtonElement>("#intake button")].find(
-    (button) => button.textContent === "100 g, edit grams for account-b lunch",
+  const entryName = findElement<HTMLElement>(
+    '#intake button[aria-label="Edit grams for account-b lunch, 100 g"] [title^="Per 100 g:"]',
   );
-  assert(gramsButton, "Missing the grams edit button");
-  await settle(() => gramsButton.click());
+  await settle(() => entryName.click());
   const input = findElement<HTMLInputElement>(
     '#intake input[aria-label="Grams for account-b lunch"]',
   );

@@ -23,6 +23,7 @@ import { ExercisePicker, type PickerSelection } from "@/components/exercise-pick
 import { ExerciseThumbnail } from "@/components/exercise-thumbnail";
 import { LabelInput, type LabelSelection, type LabelSuggestion } from "@/components/label-input";
 import { FormActions } from "@/components/patterns/form-actions";
+import { RowActionsMenu } from "@/components/row-actions-menu";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -100,7 +101,7 @@ export function WorkoutForm({
 
   function handleDragEnd(event: DragEndEvent) {
     const { active, over } = event;
-    if (!over || active.id === over.id) {
+    if (isSubmitting || !over || active.id === over.id) {
       return;
     }
     setExercises((items) => {
@@ -110,6 +111,14 @@ export function WorkoutForm({
         return items;
       }
       return arrayMove(items, oldIndex, newIndex);
+    });
+  }
+
+  function moveExercise(rowId: string, direction: -1 | 1) {
+    setExercises((items) => {
+      const from = items.findIndex((item) => item.rowId === rowId);
+      const to = from + direction;
+      return from < 0 || to < 0 || to >= items.length ? items : arrayMove(items, from, to);
     });
   }
 
@@ -210,10 +219,14 @@ export function WorkoutForm({
               strategy={verticalListSortingStrategy}
             >
               <ol className="flex flex-col">
-                {exercises.map((ex) => (
+                {exercises.map((ex, index) => (
                   <SortableExerciseRow
                     key={ex.rowId}
                     exercise={ex}
+                    canMoveUp={index > 0}
+                    canMoveDown={index < exercises.length - 1}
+                    disabled={isSubmitting}
+                    onMove={(direction) => moveExercise(ex.rowId, direction)}
                     onRemove={() => removeExercise(ex.rowId)}
                   />
                 ))}
@@ -260,14 +273,30 @@ export function WorkoutForm({
 
 interface SortableExerciseRowProps {
   exercise: WorkoutFormExercise;
+  canMoveUp: boolean;
+  canMoveDown: boolean;
+  disabled: boolean;
+  onMove: (direction: -1 | 1) => void;
   onRemove: () => void;
 }
 
-/** Drag handle, photo, name over muscle, CARDIO tag and remove (64 px row). */
-function SortableExerciseRow({ exercise, onRemove }: SortableExerciseRowProps) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
-    id: exercise.rowId,
-  });
+function SortableExerciseRow({
+  exercise,
+  canMoveUp,
+  canMoveDown,
+  disabled,
+  onMove,
+  onRemove,
+}: SortableExerciseRowProps) {
+  const {
+    attributes,
+    listeners,
+    setActivatorNodeRef,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: exercise.rowId, disabled });
 
   const style: React.CSSProperties = {
     transform: CSS.Transform.toString(transform),
@@ -279,18 +308,20 @@ function SortableExerciseRow({ exercise, onRemove }: SortableExerciseRowProps) {
       ref={setNodeRef}
       style={style}
       className={cn(
-        "grid min-h-16 grid-cols-[36px_48px_minmax(0,1fr)_auto_36px] items-center gap-2.5 border-t bg-card py-2 pr-3 pl-2",
+        "grid min-h-16 grid-cols-[44px_48px_minmax(0,1fr)_auto_44px] items-center gap-2 border-t bg-card py-2 pr-3 pl-2",
         isDragging && "relative z-10 rounded-lg shadow-lg ring-2 ring-primary/40",
       )}
     >
       <button
+        ref={setActivatorNodeRef}
         type="button"
         aria-label={`Drag to reorder ${exercise.name}`}
-        className="grid size-9 cursor-grab touch-none place-items-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground active:cursor-grabbing"
+        className="grid size-11 cursor-grab touch-none place-items-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground active:cursor-grabbing disabled:opacity-50"
         {...attributes}
         {...listeners}
+        disabled={disabled || !(canMoveUp || canMoveDown)}
       >
-        <GripVertical className="size-4" />
+        <GripVertical aria-hidden="true" className="size-4" />
       </button>
       <ExerciseThumbnail fileId={exercise.image1FileId} />
       <div className="flex min-w-0 flex-col">
@@ -301,14 +332,28 @@ function SortableExerciseRow({ exercise, onRemove }: SortableExerciseRowProps) {
         </p>
       </div>
       <span>{exercise.kind === "cardio" ? <CardioTag /> : null}</span>
-      <button
-        type="button"
-        onClick={onRemove}
-        aria-label={`Remove ${exercise.name}`}
-        className="grid size-9 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
-      >
-        <X className="size-4" />
-      </button>
+      {canMoveUp || canMoveDown ? (
+        <RowActionsMenu
+          label={`Options for ${exercise.name}`}
+          disabled={disabled}
+          buttonClassName="size-11"
+          items={[
+            { label: "Move up", disabled: !canMoveUp, onSelect: () => onMove(-1) },
+            { label: "Move down", disabled: !canMoveDown, onSelect: () => onMove(1) },
+            { label: "Remove", destructive: true, onSelect: onRemove },
+          ]}
+        />
+      ) : (
+        <button
+          type="button"
+          onClick={onRemove}
+          disabled={disabled}
+          aria-label={`Remove ${exercise.name}`}
+          className="grid size-11 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
+        >
+          <X aria-hidden="true" className="size-4" />
+        </button>
+      )}
     </li>
   );
 }

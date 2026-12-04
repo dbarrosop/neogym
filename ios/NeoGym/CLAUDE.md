@@ -785,6 +785,14 @@ section records how the iPhone app implements it.
   `.cancellationAction` and Save in `.confirmationAction`. Nutrition log edit
   sheets and the set editor keep their Delete as a destructive `Button` in a
   trailing `Section`; the cardio entry sheet uses `FormDeleteButton`.
+- **Row gestures**: collapsed exercise headers and summaries are one button.
+  Tap to expand, or hold for Details and Remove. Expanded headers tap to
+  collapse and retain both hold and visible Options. Only active workout/plan
+  rows reveal Start session/Use for today; only individual strength sets and
+  logged foods reveal Delete. Use native trailing `swipeActions` with
+  `swipeActionsContainer()` on the enclosing scroll view and
+  `allowsFullSwipe: false`. Delete requires a named confirmation; the
+  editor, menu or detail remains the non-gesture path.
 - **Forms and validation**: non-trivial forms keep field state and validation in
   `NeoGymKit` `ObservableObject` form models (`valuesForSubmit()`, `canSubmit`,
   `errorMessage`) and keep SwiftUI views focused on layout. Representative
@@ -806,10 +814,11 @@ section records how the iPhone app implements it.
   `MacroTotalsStrip`, `EntryKindTag`, `FormScrollContainer`). The navigation
   bar carries the title; do not repeat it in a `SectionShell` card. Inputs
   inside a surface card must use a contrasting fill (`fill`, `inset` or the
-  background well), never the surface token. Editable lists (meal ingredients,
-  plan entries, workout exercises) remove rows with the red minus and reorder
-  through a long-press menu mirrored in `accessibilityActions`; the workout
-  design's drag handle is not implemented.
+  background well), never the surface token. Editable lists remove rows with
+  the red minus. Meal ingredients and plan entries reorder through a long-press
+  menu mirrored in `accessibilityActions`. Workout exercises use native
+  hold-and-drag reordering and named Options menus with Move up/down; the row
+  also exposes these as VoiceOver actions. Ordering only changes the draft.
 - **Inputs**: grouped editors use inline row titles; any remaining stacked
   fields are labelled with `.subheadline.weight(.semibold)`. Use `.words`
   autocapitalization for names/titles, `.never` plus disabled autocorrection for
