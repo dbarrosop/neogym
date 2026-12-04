@@ -25,6 +25,7 @@ struct PreviewNutritionFoodMealRepository: NutritionFoodMealRepositoryProtocol {
     func createPlan(_ values: NutritionPlanFormValues) async throws -> String { "plan-new" }
     func savePlan(id: String, initialValues: NutritionPlanFormValues, values: NutritionPlanFormValues) async throws {}
     func deletePlan(id: String) async throws {}
+    func setPlanArchived(id: String, archived: Bool) async throws {}
     func listNutritionDays() async throws -> [NutritionDay] { [previewDay] }
     func openDailyIntake(date: String) async throws -> DailyIntakePayload {
         DailyIntakePayload(day: previewDay, nutritionPlans: [previewPlan], meals: [previewMeal], foods: previewFoods)

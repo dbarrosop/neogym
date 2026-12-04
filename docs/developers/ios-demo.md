@@ -28,6 +28,11 @@ capture and host-only tooling checks are documented in [capture instructions](..
 - Corrupt or incompatible saved data shows an error with explicit **Reset demo
   data** / **Exit demo** actions; it is not silently discarded.
 
+Press and hold a workout or plan row for the same quick actions as live mode.
+Archiving a demo template changes only the demo dataset. **Show archived**
+reveals it in the library, and **Restore** makes it active again. Reset demo data
+restores the original, active templates.
+
 ## Simulator workflow
 
 From `ios/NeoGym/`, generate the project, then build and install on an available

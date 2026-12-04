@@ -15,6 +15,7 @@ struct NutritionNavigationView: View {
     @Environment(\.energyWidgetUpdates) private var widgetUpdates
 
     @State private var reloadToken = 0
+    @State private var planListRevision = 0
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -44,7 +45,13 @@ struct NutritionNavigationView: View {
             // read cannot supply a day ID to the newly selected date's writes.
             .id(logDate.date)
         case .plans:
-            PlansListView(repository: repository, reloadToken: reloadToken)
+            PlansListView(
+                repository: repository,
+                reloadToken: reloadToken + planListRevision,
+                onEdit: { path.append(.planEdit($0)) },
+                onArchiveChanged: onNutritionMutated,
+                onAppliedToToday: notifyNutritionChanged
+            )
         case .foods:
             FoodsListView(repository: repository, currentUserId: currentUserId, reloadToken: reloadToken)
         case .meals:
@@ -75,7 +82,8 @@ struct NutritionNavigationView: View {
                 planId: planId,
                 repository: repository,
                 reloadToken: reloadToken,
-                onMutated: invalidateLists
+                onMutated: invalidateLists,
+                onArchiveChanged: invalidatePlansAfterArchive
             )
         case let .planEdit(planId):
             NutritionPlanEditView(
@@ -90,7 +98,7 @@ struct NutritionNavigationView: View {
                     if path.suffix(2).elementsEqual([detail, route]) {
                         path.removeLast(2)
                     } else {
-                        path.finishRoute(detail)
+                        path.finishRoute(route)
                     }
                     invalidateLists()
                 }
@@ -145,6 +153,16 @@ struct NutritionNavigationView: View {
 
     private func invalidateLists() {
         reloadToken += 1
+        notifyNutritionChanged()
+    }
+
+    private func invalidatePlansAfterArchive() {
+        // Refresh the library without replaying the detail's pre-write cache.
+        planListRevision += 1
+        notifyNutritionChanged()
+    }
+
+    private func notifyNutritionChanged() {
         onNutritionMutated()
         widgetUpdates.reload()
     }

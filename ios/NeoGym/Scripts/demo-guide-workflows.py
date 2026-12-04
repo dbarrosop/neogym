@@ -51,8 +51,8 @@ def capture_root(guide, root):
     guide.shot(name, title)
 
 
-def capture_roots(guide):
-    for root in ROOTS:
+def capture_roots(guide, roots=ROOTS):
+    for root in roots:
         guide.run_workflow("root-" + root[0].replace("/", "-"), root[4],
                            lambda current, target=root: capture_root(current, target))
 
@@ -244,6 +244,104 @@ def workout_edit(guide):
     guide.shot("12-workout-deleted-sessions-preserved", "Workout deleted: detached sessions remain in history")
 
 
+def template_archive(guide, kind):
+    workout = kind == "workout"
+    screen, area, name, table = ("train/workouts", "Train", "Strength foundation", "workouts") if workout else (
+        "nutrition/plans", "Nutrition", "Training day", "plans")
+    links_table, link_key = ("sessions", "workoutId") if workout else ("days", "nutritionPlanId")
+    primary = "Start session" if workout else "Use for today"
+    row = guide.element(name, match="prefix")
+    guide.launch(screen)
+    guide.expect(name, kind="button", match="prefix")
+    template = next(row for row in guide.rows(table) if row["name"] == name)
+    template_id = template["id"]
+
+    def linked_ids():
+        return {row["id"] for row in guide.rows(links_table) if row.get(link_key) == template_id}
+
+    def archive_flag():
+        return next(row for row in guide.rows(table) if row["id"] == template_id).get("archived")
+
+    links = linked_ids()
+    if workout:
+        guide.require("Workout cards have no separate Start button",
+                      not guide.exists(f"Start {name}")["exists"])
+    guide.step(f"Press and hold {name} to open its library actions")
+    guide.call("press", element=row)
+    guide.expect(primary, kind="button")
+    guide.expect(f"Edit {kind}", kind="button")
+    guide.expect(f"Archive {kind}", kind="button")
+    if workout:
+        guide.shot("12-workout-archive-actions", "Workout long press: Start session, Edit workout, Archive workout")
+    else:
+        guide.shot("21-plan-archive-actions", "Plan long press: Use for today, Edit plan, Archive plan")
+
+    guide.step("Open Edit from the menu, then cancel to return directly to the library")
+    guide.tap(f"Edit {kind}")
+    guide.expect(f"Edit {kind}", kind="navigationBar")
+    guide.tap("Cancel", scope=guide.element(kind="navigationBar"))
+    guide.expect(area, kind="navigationBar")
+    guide.expect(name, kind="button", match="prefix")
+    guide.require("The menu opens the editor directly and Cancel returns to the library", True)
+
+    guide.step("Long-press the row again and archive it without opening its detail")
+    guide.call("press", element=row)
+    guide.tap(f"Archive {kind}")
+    guide.expect("Show archived", kind="button")
+    guide.require("The saved template was archived, and every existing link remained",
+                  archive_flag() is True and bool(links) and linked_ids() == links)
+    guide.require("The default library hides the archived template",
+                  not guide.exists(name, match="prefix")["exists"])
+    guide.step("Turn on Show archived to reveal the template in its library")
+    guide.tap("Show archived")
+    guide.expect(name, kind="button", match="prefix")
+    if workout:
+        guide.shot("12-workout-archive-shown", "Workouts: Show archived reveals the hidden workout")
+    else:
+        guide.shot("21-plan-archive-shown", "Plans: Show archived reveals the hidden plan")
+
+    guide.step("Tap the archived row to view its details, then return to the library")
+    guide.tap(name, match="prefix")
+    guide.expect("Archived")
+    guide.require(f"The archived detail does not offer {primary}", not guide.exists(primary)["exists"])
+    if workout:
+        guide.shot("12-workout-archive-detail", "Workout: archived template with retained volume history")
+    else:
+        guide.shot("21-plan-archive-detail", "Plan: archived template with its totals and time slots")
+    guide.back()
+    guide.expect(area, kind="navigationBar")
+
+    guide.step("Long-press the archived row and choose Restore")
+    guide.call("press", element=row)
+    guide.expect(f"Restore {kind}", kind="button")
+    guide.require(f"The archived row menu does not offer {primary}", not guide.exists(primary)["exists"])
+    guide.tap(f"Restore {kind}")
+    guide.tap("Show archived")
+    guide.require("The restored template is active and visible with Show archived off",
+                  archive_flag() is False and guide.expect(name, kind="button", match="prefix")["exists"])
+    guide.require("Restoring also preserved every existing link", linked_ids() == links)
+    guide.tap(name, match="prefix")
+    guide.expect(primary, kind="button")
+    if workout:
+        guide.shot("12-workout-archive-restore", "Restored workout: Start session is available again")
+    else:
+        guide.shot("21-plan-archive-restore", "Restored plan: Use for today is available again")
+    guide.back()
+    guide.expect(area, kind="navigationBar")
+
+    guide.step(f"Long-press the restored row and choose {primary}")
+    guide.call("press", element=row)
+    guide.tap(primary)
+    if workout:
+        guide.expect("Add exercise", kind="button")
+        guide.require("Start session opened a new session linked to the restored workout",
+                      len(linked_ids() - links) == 1)
+    else:
+        guide.expect(f"Today now follows {name}.")
+        guide.require("Use for today confirmed the plan while staying in the library",
+                      guide.expect(area, kind="navigationBar")["exists"])
+
+
 def exercise_catalog(guide):
     guide.launch("train/exercises")
     guide.step("Filter the catalog to private exercises, then inspect each filter menu")
@@ -339,6 +437,12 @@ def public_workout(guide):
     guide.step("Filter public templates and open a read-only workout")
     guide.tap("Public")
     guide.shot("12-workouts-public-filter", "Workouts: public template filter")
+    guide.step("Long-press the public workout to check its read-only menu")
+    guide.call("press", element=guide.element("Simple full body", match="prefix"))
+    guide.expect("Start session", kind="button")
+    guide.require("Public row menu offers Start session but not Edit or Archive",
+                  not guide.exists("Edit workout")["exists"] and not guide.exists("Archive workout")["exists"])
+    guide.call("coordinate", x=0.1, y=0.15)
     guide.tap("Simple full body", match="prefix")
     guide.expect("Public")
     if guide.exists("Edit workout", timeout=0.2)["exists"]:
@@ -1156,6 +1260,7 @@ def sessions_pagination(guide):
 GROUPS = {
     "roots": capture_roots, "today": today, "session": session,
     "workout-create": workout_create, "workout-edit": workout_edit,
+    "workout-archive": lambda guide: template_archive(guide, "workout"),
     "exercise-catalog": exercise_catalog, "exercise-details": exercise_details,
     "cardio": cardio, "public-workout": public_workout,
     "food-browse": food_browse, "food-crud": food_crud,
@@ -1163,6 +1268,7 @@ GROUPS = {
     "log-child": log_child, "log-ad-hoc": log_ad_hoc, "log-plan": log_plan,
     "meal-browse": meal_browse, "meal-crud": meal_crud,
     "plan-browse": plan_browse, "plan-crud": plan_crud,
+    "plan-archive": lambda guide: template_archive(guide, "plan"),
     "body-history": body_history, "body-crud": body_crud,
     "energy-history": energy_history, "energy-crud": energy_crud,
     "progress-charts": progress_charts,
@@ -1177,12 +1283,15 @@ def main():
     parser.add_argument("--device", required=True)
     parser.add_argument("--output", type=Path, default=CLIENT["DEFAULT_OUTPUT"])
     parser.add_argument("--group", choices=[*GROUPS, "all"], required=True)
+    parser.add_argument("--root", choices=[row[0] for row in ROOTS], help="Refresh only this section root")
     arguments = parser.parse_args()
+    if arguments.root and arguments.group != "roots":
+        parser.error("--root requires --group roots")
     guide = Guide(arguments.device, arguments.output)
     selected = GROUPS.items() if arguments.group == "all" else [(arguments.group, GROUPS[arguments.group])]
     for name, callback in selected:
         if name == "roots":
-            capture_roots(guide)
+            capture_roots(guide, [root for root in ROOTS if not arguments.root or root[0] == arguments.root])
         else:
             title = name.replace("-", " ").title().replace("Crud", "CRUD")
             guide.run_workflow(name, title, callback)

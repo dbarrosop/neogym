@@ -14,6 +14,7 @@ See [the guide](README.md) for scope, limitations and the simulator setup.
 - [Train: sessions by week](#root-train-sessions)
 - [Session](#session)
 - [Cardio](#cardio)
+- [Workout Archive](#workout-archive)
 - [Workout Create](#workout-create)
 - [Workout Edit](#workout-edit)
 - [Public Workout](#public-workout)
@@ -28,6 +29,7 @@ See [the guide](README.md) for scope, limitations and the simulator setup.
 - [Log Child](#log-child)
 - [Log Meal](#log-meal)
 - [Nutrition: day summary and week strip](#root-nutrition-log)
+- [Plan Archive](#plan-archive)
 - [Plan CRUD](#plan-crud)
 - [Plan Browse](#plan-browse)
 - [Nutrition: plan library](#root-nutrition-plans)
@@ -232,6 +234,41 @@ See [the guide](README.md) for scope, limitations and the simulator setup.
 | [`11-session-cardio-required-validation`](screenshots/11-session-cardio-required-validation.png) | Cardio: required-field validation |
 | [`11-session-cardio-updated`](screenshots/11-session-cardio-updated.png) | Session: updated cardio distance |
 
+<a id="workout-archive"></a>
+
+## Workout Archive
+
+**Workflow:** `workout-archive` · **Status:** passed
+
+1. Press and hold Strength foundation to open its library actions
+2. Open Edit from the menu, then cancel to return directly to the library
+3. Long-press the row again and archive it without opening its detail
+4. Turn on Show archived to reveal the template in its library
+5. Tap the archived row to view its details, then return to the library
+6. Long-press the archived row and choose Restore
+7. Long-press the restored row and choose Start session
+
+**Verified outcomes**
+
+- Workout cards have no separate Start button
+- The menu opens the editor directly and Cancel returns to the library
+- The saved template was archived, and every existing link remained
+- The default library hides the archived template
+- The archived detail does not offer Start session
+- The archived row menu does not offer Start session
+- The restored template is active and visible with Show archived off
+- Restoring also preserved every existing link
+- Start session opened a new session linked to the restored workout
+
+**Screenshots**
+
+| Capture | Screen / state |
+|---|---|
+| [`12-workout-archive-actions`](screenshots/12-workout-archive-actions.png) | Workout long press: Start session, Edit workout, Archive workout |
+| [`12-workout-archive-detail`](screenshots/12-workout-archive-detail.png) | Workout: archived template with retained volume history |
+| [`12-workout-archive-restore`](screenshots/12-workout-archive-restore.png) | Restored workout: Start session is available again |
+| [`12-workout-archive-shown`](screenshots/12-workout-archive-shown.png) | Workouts: Show archived reveals the hidden workout |
+
 <a id="workout-create"></a>
 
 ## Workout Create
@@ -290,6 +327,11 @@ See [the guide](README.md) for scope, limitations and the simulator setup.
 **Workflow:** `public-workout` · **Status:** passed
 
 1. Filter public templates and open a read-only workout
+2. Long-press the public workout to check its read-only menu
+
+**Verified outcomes**
+
+- Public row menu offers Start session but not Edit or Archive
 
 **Screenshots**
 
@@ -545,6 +587,40 @@ See [the guide](README.md) for scope, limitations and the simulator setup.
 | Capture | Screen / state |
 |---|---|
 | [`20-nutrition-log`](screenshots/20-nutrition-log.png) | Nutrition: day summary and week strip |
+
+<a id="plan-archive"></a>
+
+## Plan Archive
+
+**Workflow:** `plan-archive` · **Status:** passed
+
+1. Press and hold Training day to open its library actions
+2. Open Edit from the menu, then cancel to return directly to the library
+3. Long-press the row again and archive it without opening its detail
+4. Turn on Show archived to reveal the template in its library
+5. Tap the archived row to view its details, then return to the library
+6. Long-press the archived row and choose Restore
+7. Long-press the restored row and choose Use for today
+
+**Verified outcomes**
+
+- The menu opens the editor directly and Cancel returns to the library
+- The saved template was archived, and every existing link remained
+- The default library hides the archived template
+- The archived detail does not offer Use for today
+- The archived row menu does not offer Use for today
+- The restored template is active and visible with Show archived off
+- Restoring also preserved every existing link
+- Use for today confirmed the plan while staying in the library
+
+**Screenshots**
+
+| Capture | Screen / state |
+|---|---|
+| [`21-plan-archive-actions`](screenshots/21-plan-archive-actions.png) | Plan long press: Use for today, Edit plan, Archive plan |
+| [`21-plan-archive-detail`](screenshots/21-plan-archive-detail.png) | Plan: archived template with its totals and time slots |
+| [`21-plan-archive-restore`](screenshots/21-plan-archive-restore.png) | Restored plan: Use for today is available again |
+| [`21-plan-archive-shown`](screenshots/21-plan-archive-shown.png) | Plans: Show archived reveals the hidden plan |
 
 <a id="plan-crud"></a>
 

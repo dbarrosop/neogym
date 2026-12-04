@@ -6,6 +6,7 @@ struct NutritionPlanDetailView: View {
     let repository: any NutritionFoodMealRepositoryProtocol
     let reloadToken: Int
     var onMutated: () -> Void
+    var onArchiveChanged: () -> Void
 
     @State private var isApplyingToToday = false
     @State private var applyMessage: String?
@@ -15,12 +16,14 @@ struct NutritionPlanDetailView: View {
         planId: String,
         repository: any NutritionFoodMealRepositoryProtocol,
         reloadToken: Int,
-        onMutated: @escaping () -> Void
+        onMutated: @escaping () -> Void,
+        onArchiveChanged: @escaping () -> Void
     ) {
         _viewModel = StateObject(wrappedValue: NutritionPlanDetailViewModel(planId: planId, repository: repository))
         self.repository = repository
         self.reloadToken = reloadToken
         self.onMutated = onMutated
+        self.onArchiveChanged = onArchiveChanged
     }
 
     var body: some View {
@@ -42,6 +45,20 @@ struct NutritionPlanDetailView: View {
                         Text("Edit")
                     }
                     .accessibilityLabel("Edit plan")
+                    Menu {
+                        Button(plan.isArchived ? "Restore plan" : "Archive plan", systemImage: "archivebox") {
+                            Task {
+                                if await viewModel.setArchived(!plan.isArchived) {
+                                    applyMessage = nil
+                                    onArchiveChanged()
+                                }
+                            }
+                        }
+                    } label: {
+                        Image(systemName: "ellipsis")
+                    }
+                    .accessibilityLabel("Plan options")
+                    .disabled(viewModel.archiveState.isLoading || isApplyingToToday)
                 }
             }
         }
@@ -66,6 +83,7 @@ struct NutritionPlanDetailView: View {
                         .font(.title2.weight(.bold))
                         .foregroundStyle(NeoGymTheme.text)
                         .accessibilityAddTraits(.isHeader)
+                    if plan.isArchived { WrappingTags(items: ["Archived"]) }
                     if let description = plan.description, !description.isEmpty {
                         Text(description)
                             .font(.subheadline)
@@ -74,12 +92,15 @@ struct NutritionPlanDetailView: View {
                 }
                 .padding(.horizontal, NeoGymTheme.spacingXXS)
                 .padding(.top, NeoGymTheme.spacingXS)
+                if let error = viewModel.archiveState.errorMessage {
+                    FeedbackBanner(message: error)
+                }
                 PlanTotalsCard(
                     totals: plan.macroTotals,
-                    isApplying: isApplyingToToday,
+                    isApplying: isApplyingToToday || viewModel.archiveState.isLoading,
                     message: applyMessage,
                     messageIsError: applyFailed,
-                    useForToday: { useForToday(plan) }
+                    useForToday: plan.isArchived ? nil : { useForToday(plan) }
                 )
                 let slots = NutritionPlanGrouping.groupPlanEntriesByTimeSlot(plan.sortedEntries)
                 if slots.isEmpty {
@@ -99,20 +120,21 @@ struct NutritionPlanDetailView: View {
 
     /// Selects this plan on today's nutrition day so its slots show in the Log.
     private func useForToday(_ plan: NutritionPlan) {
-        guard !isApplyingToToday else { return }
+        guard !isApplyingToToday, !viewModel.archiveState.isLoading, !plan.isArchived else { return }
         isApplyingToToday = true
         applyMessage = nil
         Task {
             defer { isApplyingToToday = false }
-            let today = DailyIntakeViewModel(date: IntakeGrouping.formatLocalDate(), repository: repository)
-            await today.load()
-            if await today.updatePlan(nutritionPlanId: plan.id) {
+            switch await DailyIntakeViewModel.usePlanForToday(plan, repository: repository) {
+            case let .loaded(message):
                 applyFailed = false
-                applyMessage = "Today now follows \(plan.name)."
+                applyMessage = message
                 onMutated()
-            } else {
+            case let .failed(message, _):
                 applyFailed = true
-                applyMessage = today.mutationState.errorMessage ?? today.state.errorMessage ?? "Couldn't update today's plan."
+                applyMessage = message
+            case .idle, .loading:
+                break
             }
         }
     }
@@ -124,7 +146,7 @@ private struct PlanTotalsCard: View {
     let isApplying: Bool
     let message: String?
     let messageIsError: Bool
-    let useForToday: () -> Void
+    let useForToday: (() -> Void)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: NeoGymTheme.spacingSM) {
@@ -137,18 +159,20 @@ private struct PlanTotalsCard: View {
                 Spacer(minLength: 0)
                 macro("Fat", totals.fat)
             }
-            Button(action: useForToday) {
-                HStack {
-                    if isApplying { ProgressView().controlSize(.small) }
-                    Text("Use for today")
+            if let useForToday {
+                Button(action: useForToday) {
+                    HStack {
+                        if isApplying { ProgressView().controlSize(.small) }
+                        Text("Use for today")
+                    }
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(NeoGymTheme.accentText)
+                    .frame(maxWidth: .infinity, minHeight: NeoGymTheme.minimumTapTarget)
+                    .background(RoundedRectangle(cornerRadius: NeoGymTheme.radiusMD, style: .continuous).fill(NeoGymTheme.accentSoft))
                 }
-                .font(.body.weight(.semibold))
-                .foregroundStyle(NeoGymTheme.accentText)
-                .frame(maxWidth: .infinity, minHeight: NeoGymTheme.minimumTapTarget)
-                .background(RoundedRectangle(cornerRadius: NeoGymTheme.radiusMD, style: .continuous).fill(NeoGymTheme.accentSoft))
+                .buttonStyle(.plain)
+                .disabled(isApplying)
             }
-            .buttonStyle(.plain)
-            .disabled(isApplying)
             if let message {
                 FeedbackBanner(message: message, tone: messageIsError ? .error : .info)
             }

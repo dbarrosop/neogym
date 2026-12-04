@@ -5,20 +5,26 @@ struct WorkoutsListView: View {
     @StateObject private var viewModel: WorkoutsListViewModel
     let workoutsRepository: any WorkoutsRepositoryProtocol
     let reloadToken: Int
+    let currentUserId: String?
     var onSessionStarted: (String) -> Void
+    let onEdit: (String) -> Void
 
     init(
         workoutsRepository: any WorkoutsRepositoryProtocol,
         reloadToken: Int,
-        onSessionStarted: @escaping (String) -> Void
+        currentUserId: String?,
+        onSessionStarted: @escaping (String) -> Void,
+        onEdit: @escaping (String) -> Void
     ) {
         _viewModel = StateObject(wrappedValue: WorkoutsListViewModel(repository: workoutsRepository))
         self.workoutsRepository = workoutsRepository
         self.reloadToken = reloadToken
+        self.currentUserId = currentUserId
         self.onSessionStarted = onSessionStarted
+        self.onEdit = onEdit
     }
 
-    @State private var startingWorkoutId: String?
+    @State private var isStarting = false
     @State private var startError: String?
 
     var body: some View {
@@ -26,8 +32,11 @@ struct WorkoutsListView: View {
             VStack(alignment: .leading, spacing: NeoGymTheme.spacingSM) {
                 AreaSectionHeader()
                 filters
-                if let startError {
-                    FeedbackBanner(message: startError)
+                if isStarting || viewModel.archiveState.isLoading {
+                    ProgressView(isStarting ? "Starting session…" : "Updating workout…")
+                }
+                if let error = startError ?? viewModel.archiveState.errorMessage {
+                    FeedbackBanner(message: error)
                 }
                 results
             }
@@ -47,6 +56,11 @@ struct WorkoutsListView: View {
                 FilterChip(title: "All", isSelected: !viewModel.isFiltered) { viewModel.clearFilters() }
                 FilterChip(title: "Mine", isSelected: viewModel.visibility == .mine) { viewModel.toggleVisibility(.mine) }
                 FilterChip(title: "Public", isSelected: viewModel.visibility == .public) { viewModel.toggleVisibility(.public) }
+                if viewModel.hasArchived || viewModel.showArchived {
+                    FilterChip(title: "Show archived", isSelected: viewModel.showArchived) {
+                        viewModel.showArchived.toggle()
+                    }
+                }
                 ForEach(viewModel.labels) { label in
                     FilterChip(title: label.name, isSelected: viewModel.selectedLabelIds.contains(label.id)) {
                         viewModel.toggleLabel(label.id)
@@ -72,34 +86,55 @@ struct WorkoutsListView: View {
         default:
             if viewModel.filteredWorkouts.isEmpty {
                 AppEmptyStateView(
-                    title: viewModel.isFiltered ? "No workouts match these filters" : "No workouts yet",
-                    message: viewModel.isFiltered
-                        ? "Clear filters to see all available routines."
-                        : "Create your first workout template with the + button.",
+                    title: viewModel.isFiltered ? "No workouts match these filters" : emptyTitle,
+                    message: viewModel.isFiltered ? "Clear filters to see all available routines." : emptyMessage,
                     systemImage: "dumbbell",
                     actionTitle: viewModel.isFiltered ? "Clear filters" : nil,
                     action: viewModel.clearFilters
                 )
             } else {
                 ForEach(viewModel.filteredWorkouts) { workout in
-                    WorkoutCard(
-                        workout: workout,
-                        isStarting: startingWorkoutId == workout.id,
-                        isStartDisabled: startingWorkoutId != nil,
-                        onStart: { start(workout) }
-                    )
+                    WorkoutCard(workout: workout)
+                        .contextMenu { workoutActions(workout) }
                 }
             }
         }
     }
 
+    private var emptyTitle: String { viewModel.hasArchived ? "No active workouts" : "No workouts yet" }
+
+    private var emptyMessage: String {
+        viewModel.hasArchived
+            ? "Turn on Show archived to see and restore them."
+            : "Create your first workout template with the + button."
+    }
+
+    @ViewBuilder
+    private func workoutActions(_ workout: WorkoutListItem) -> some View {
+        let isBusy = isStarting || viewModel.archiveState.isLoading
+        if !workout.isArchived {
+            Button("Start session", systemImage: "play.fill") { start(workout) }
+                .disabled(isBusy)
+        }
+        if currentUserId != nil, !workout.isPublic {
+            Button("Edit workout", systemImage: "pencil") { onEdit(workout.id) }
+                .disabled(isBusy)
+            Button(workout.isArchived ? "Restore workout" : "Archive workout", systemImage: "archivebox") {
+                startError = nil
+                Task { await viewModel.setArchived(!workout.isArchived, workoutId: workout.id) }
+            }
+            .disabled(isBusy)
+        }
+    }
+
     /// Starts a session from the list: loads the template, then copies its exercises.
     private func start(_ workout: WorkoutListItem) {
-        guard startingWorkoutId == nil else { return }
-        startingWorkoutId = workout.id
+        guard !isStarting, !workout.isArchived, !viewModel.archiveState.isLoading else { return }
+        isStarting = true
         startError = nil
+        viewModel.clearArchiveFeedback()
         Task {
-            defer { startingWorkoutId = nil }
+            defer { isStarting = false }
             let model = WorkoutDetailViewModel(workoutId: workout.id, repository: workoutsRepository)
             await model.load(includeInsights: false)
             if let sessionId = await model.startSession() {
@@ -113,60 +148,43 @@ struct WorkoutsListView: View {
 
 private struct WorkoutCard: View {
     let workout: WorkoutListItem
-    let isStarting: Bool
-    let isStartDisabled: Bool
-    let onStart: () -> Void
 
     var body: some View {
-        HStack(alignment: .top, spacing: NeoGymTheme.spacingSM) {
-            NavigationLink(value: TrainRoute.workoutDetail(workout.id)) {
+        NavigationLink(value: TrainRoute.workoutDetail(workout.id)) {
+            HStack(spacing: NeoGymTheme.spacingSM) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(workout.name)
                         .font(.headline)
                         .foregroundStyle(NeoGymTheme.text)
-                        .multilineTextAlignment(.leading)
                     if let description = workout.description, !description.isEmpty {
                         Text(MarkdownRendering.stripMarkdown(description))
                             .font(.footnote)
                             .foregroundStyle(NeoGymTheme.textSecondary)
                             .lineLimit(2)
-                            .multilineTextAlignment(.leading)
                     }
                     WrappingTags(items: tags)
                 }
+                .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(NeoGymTheme.textTertiary)
+                    .accessibilityHidden(true)
             }
-            .buttonStyle(.plain)
-            .accessibilityHint("Opens the workout")
-            Button(action: onStart) {
-                HStack(spacing: 6) {
-                    if isStarting {
-                        ProgressView().controlSize(.small)
-                    } else {
-                        Image(systemName: "play.fill").font(.caption)
-                    }
-                    Text("Start")
-                }
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(NeoGymTheme.accentText)
-                .padding(.horizontal, 14)
-                .frame(minHeight: NeoGymTheme.minimumTapTarget)
-                .background(Capsule().fill(NeoGymTheme.accentSoft).padding(.vertical, 5))
-                .contentShape(Capsule())
-            }
-            .buttonStyle(.plain)
-            .disabled(isStartDisabled)
-            .accessibilityLabel("Start \(workout.name)")
+            .padding(.horizontal, NeoGymTheme.spacingMD)
+            .padding(.vertical, NeoGymTheme.spacingSM)
+            .frame(minHeight: NeoGymTheme.minimumTapTarget)
+            .contentShape(Rectangle())
+            .cardSurface()
         }
-        .padding(.horizontal, NeoGymTheme.spacingMD)
-        .padding(.vertical, NeoGymTheme.spacingSM)
-        .cardSurface()
+        .buttonStyle(.plain)
+        .accessibilityHint("Opens the workout")
     }
 
     private var tags: [String] {
         var items = ["\(workout.exerciseCount) exercise\(workout.exerciseCount == 1 ? "" : "s")"]
         if workout.isPublic { items.append("Public") }
+        if workout.isArchived { items.append("Archived") }
         items += workout.workoutLabels.map(\.label.name)
         return items
     }
@@ -265,7 +283,9 @@ struct FlowRow: Layout {
             WorkoutsListView(
                 workoutsRepository: PreviewWorkoutsRepository(),
                 reloadToken: 0,
-                onSessionStarted: { _ in }
+                currentUserId: nil,
+                onSessionStarted: { _ in },
+                onEdit: { _ in }
             )
         }
     }

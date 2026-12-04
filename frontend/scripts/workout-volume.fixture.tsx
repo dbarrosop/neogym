@@ -65,6 +65,7 @@ const positiveSessions = [100, 100, 250, 500, 1000, 2000].map((volume, index) =>
 const zeroSessions = ["empty", "cardio", "bodyweight"].map((id, index) => row(id, index + 16, 0));
 let sessions = [...positiveSessions, ...zeroSessions];
 let applyServerFilter = true;
+let archived = false;
 mock.module("@/lib/graphql", () => ({
   gqlRequest: async (document: DocumentNode, variables: Record<string, unknown>) => {
     const result = await execute({
@@ -76,11 +77,17 @@ mock.module("@/lib/graphql", () => ({
           id: workoutId,
           name: "Test workout",
           description: "Keep these workout notes visible.",
-          isPublic: true,
+          isPublic: false,
+          archived,
           userId: "test-user",
           workoutLabels: [],
           workoutExercises: [],
         }),
+        updateWorkout: (args: { pk_columns: { id: string }; _set: { archived: boolean } }) => {
+          assert.equal(args.pk_columns.id, workoutId);
+          archived = args._set.archived;
+          return { id: workoutId, archived };
+        },
         workoutStrengthReport: ({ where, limit }: Query_RootWorkoutStrengthReportArgs) =>
           sessions
             .filter((session) =>
@@ -101,7 +108,9 @@ const { ResponsiveContainer } = await import("recharts");
 const { Route } = await import("@/routes/_authed/train/workouts/_split/$workoutId");
 const Detail = Route.options.component;
 assert(Detail);
-const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+const client = new QueryClient({
+  defaultOptions: { queries: { retry: false }, mutations: { gcTime: Number.POSITIVE_INFINITY } },
+});
 const container = document.createElement("div");
 document.body.append(container);
 const root = createRoot(container);
@@ -152,6 +161,20 @@ for (const [index, ratio] of [0.05, 0.05, 0.125, 0.25, 0.5, 1].entries()) {
 assert.equal(bars().at(-1)?.getAttribute("fill-opacity"), "1", "Highlight the latest session");
 assert.match(container.querySelector(".recharts-yAxis-tick-labels")?.textContent ?? "", / kg$/);
 assert(container.textContent?.includes("Keep these workout notes visible."));
+
+function action(label: string) {
+  return [...container.querySelectorAll("button")].find(
+    (button) => button.textContent?.trim() === label,
+  );
+}
+assert(action("Archive workout"));
+await settle(() => action("Archive workout")?.click());
+await waitFor(() => !!action("Restore workout"));
+assert(archived && !action("Start session"));
+assert.equal(sessionLinks().length, 6, "Archiving keeps the session history visible");
+await settle(() => action("Restore workout")?.click());
+await waitFor(() => !!action("Start session"));
+assert(!archived);
 
 sessions = zeroSessions;
 await settle(() => client.invalidateQueries({ queryKey: ["workouts", "detail"] }));

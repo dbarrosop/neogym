@@ -67,6 +67,7 @@ function WorkoutList({ activePath }: { activePath: string }) {
   const { data, isLoading, error, refetch, isFetching } = useWorkoutsIndex();
   const activeLabels = useMemo(() => new Set(search.labels ?? []), [search.labels]);
   const workouts = useMemo(() => filterWorkouts(data?.workouts ?? [], search), [data, search]);
+  const hasArchived = data?.workouts.some((workout) => workout.archived);
   const isFiltered = search.visibility !== undefined || activeLabels.size > 0;
 
   function toggleVisibility(next: WorkoutVisibility) {
@@ -99,7 +100,13 @@ function WorkoutList({ activePath }: { activePath: string }) {
       />
     );
   }
-  const clearFilters = () => navigate({ search: {}, replace: true });
+  const clearFilters = () =>
+    navigate({ search: { showArchived: search.showArchived }, replace: true });
+
+  const emptyTitle = hasArchived ? "No active workouts" : "No workouts yet";
+  const emptyDescription = hasArchived
+    ? "Turn on Show archived to see and restore them."
+    : "Create one to start sessions from it.";
 
   return (
     <div className="flex flex-col gap-1 rounded-xl border bg-card p-2">
@@ -120,6 +127,19 @@ function WorkoutList({ activePath }: { activePath: string }) {
         >
           Public
         </FilterChip>
+        {(hasArchived || search.showArchived) && (
+          <FilterChip
+            selected={!!search.showArchived}
+            onClick={() =>
+              navigate({
+                search: (prev) => ({ ...prev, showArchived: prev.showArchived ? undefined : true }),
+                replace: true,
+              })
+            }
+          >
+            Show archived
+          </FilterChip>
+        )}
         {(data?.labels ?? []).map((label) => (
           <FilterChip
             key={label.id}
@@ -141,10 +161,8 @@ function WorkoutList({ activePath }: { activePath: string }) {
         <EmptyState
           className="border-0 bg-transparent px-3"
           {...(isFiltered ? {} : { icon: ListChecks })}
-          title={isFiltered ? "No workouts match these filters" : "No workouts yet"}
-          description={
-            isFiltered ? "Clear a filter to see more." : "Create one to start sessions from it."
-          }
+          title={isFiltered ? "No workouts match these filters" : emptyTitle}
+          description={isFiltered ? "Clear a filter to see more." : emptyDescription}
           actions={
             isFiltered ? (
               <Button type="button" variant="outline" onClick={clearFilters}>
@@ -183,6 +201,7 @@ function WorkoutList({ activePath }: { activePath: string }) {
                 <span className="text-[13px] text-muted-foreground tabular-nums">
                   {count} {count === 1 ? "exercise" : "exercises"}
                 </span>
+                {workout.archived ? <Tag>Archived</Tag> : null}
                 {workout.isPublic ? <Tag>public</Tag> : null}
                 {workout.workoutLabels.map((wl) => (
                   <Tag key={wl.labelId}>{wl.label.name}</Tag>

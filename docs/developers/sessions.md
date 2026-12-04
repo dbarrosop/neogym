@@ -28,6 +28,19 @@ Key files:
 - Frontend creation: `frontend/src/lib/hooks/use-start-session.ts`.
 - Display name resolution: `frontend/src/lib/sessions.ts` (`sessionDisplayName`).
 
+## Archiving workouts
+
+`workouts.archived` defaults to `false` (migration
+`1796359301140_template_archive`). Owners can archive or restore their private
+workouts; Postgres rejects archived public workouts. The web and iPhone exclude
+archived workouts from the default Workouts list and don't offer Start for them.
+**Show archived** reveals them and their detail provides **Restore workout**. On
+iPhone, press and hold a row for Start session (active only), Edit workout and
+Archive/Restore (private only). A tap still opens the details, and public rows
+only offer Start session in their menu.
+Archiving is a library state, not a row permission or a delete: the template,
+its exercises and labels, all session links and strength reports remain intact.
+
 ## The two ways to start a session
 
 Sessions can be started in two shapes. The same `insertWorkoutSession` mutation handles both — it's just whether `workout_id` is set.

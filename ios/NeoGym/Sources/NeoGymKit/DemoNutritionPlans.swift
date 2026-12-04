@@ -32,6 +32,12 @@ public extension DemoNutritionRepository {
         try await store.change { try $0.savePlan(id: id, values: values) }
     }
 
+    func setPlanArchived(id: String, archived: Bool) async throws {
+        try await store.change { state in
+            try state.update(.plans, id, ["archived": .bool(archived)])
+        }
+    }
+
     func deletePlan(id: String) async throws {
         try await store.change { state in
             _ = try state.row(.plans, id)

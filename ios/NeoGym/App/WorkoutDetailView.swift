@@ -8,6 +8,7 @@ struct WorkoutDetailView: View {
     let currentUserId: String?
     var onSessionStarted: (String) -> Void
     var onDeleted: () -> Void
+    var onArchiveChanged: () -> Void
 
 
     init(
@@ -16,7 +17,8 @@ struct WorkoutDetailView: View {
         exercisesRepository: any ExercisesRepositoryProtocol,
         currentUserId: String?,
         onSessionStarted: @escaping (String) -> Void,
-        onDeleted: @escaping () -> Void
+        onDeleted: @escaping () -> Void,
+        onArchiveChanged: @escaping () -> Void
     ) {
         _viewModel = StateObject(
             wrappedValue: WorkoutDetailViewModel(workoutId: workoutId, repository: workoutsRepository)
@@ -26,6 +28,7 @@ struct WorkoutDetailView: View {
         self.currentUserId = currentUserId
         self.onSessionStarted = onSessionStarted
         self.onDeleted = onDeleted
+        self.onArchiveChanged = onArchiveChanged
     }
 
     var body: some View {
@@ -51,7 +54,7 @@ struct WorkoutDetailView: View {
     @ToolbarContentBuilder
     private var editToolbar: some ToolbarContent {
         ToolbarItem(placement: .topBarTrailing) {
-            if viewModel.workout?.canEdit(currentUserId: currentUserId) == true {
+            if let workout = viewModel.workout, workout.canEdit(currentUserId: currentUserId) {
                 NavigationLink {
                     WorkoutEditView(
                         workoutId: viewModel.workoutId,
@@ -67,6 +70,23 @@ struct WorkoutDetailView: View {
                 .accessibilityLabel("Edit workout")
             }
         }
+        ToolbarItem(placement: .topBarTrailing) {
+            if let workout = viewModel.workout, workout.canEdit(currentUserId: currentUserId) {
+                Menu {
+                    Button(workout.isArchived ? "Restore workout" : "Archive workout", systemImage: "archivebox") {
+                        Task {
+                            if await viewModel.setArchived(!workout.isArchived, currentUserId: currentUserId) {
+                                onArchiveChanged()
+                            }
+                        }
+                    }
+                } label: {
+                    Image(systemName: "ellipsis")
+                }
+                .accessibilityLabel("Workout options")
+                .disabled(viewModel.archiveState.isLoading || viewModel.startState.isLoading)
+            }
+        }
     }
 
     private var startSessionButton: some View {
@@ -74,7 +94,7 @@ struct WorkoutDetailView: View {
             Label(viewModel.startState.isLoading ? "Starting…" : "Start session", systemImage: "play.fill")
         }
         .buttonStyle(NeoGymPrimaryButtonStyle())
-        .disabled(viewModel.startState.isLoading)
+        .disabled(viewModel.startState.isLoading || viewModel.archiveState.isLoading)
     }
 
     @ViewBuilder
@@ -93,9 +113,10 @@ struct WorkoutDetailView: View {
         default:
             if let workout = viewModel.workout {
                 header(workout)
-                startSessionButton
-                    .padding(.top, NeoGymTheme.spacingMD)
-                if let error = viewModel.startState.errorMessage {
+                if !workout.isArchived {
+                    startSessionButton.padding(.top, NeoGymTheme.spacingMD)
+                }
+                if let error = viewModel.archiveState.errorMessage ?? viewModel.startState.errorMessage {
                     FeedbackBanner(message: error)
                         .padding(.top, NeoGymTheme.spacingXS)
                 }
@@ -120,8 +141,11 @@ struct WorkoutDetailView: View {
                 .font(.title2.bold())
                 .foregroundStyle(NeoGymTheme.text)
                 .accessibilityAddTraits(.isHeader)
-            if workout.isPublic || !workout.workoutLabels.isEmpty {
+            if workout.isArchived || workout.isPublic || !workout.workoutLabels.isEmpty {
                 FlowRow(spacing: 6) {
+                    if workout.isArchived {
+                        WorkoutTag(text: "Archived", isLabel: false)
+                    }
                     if workout.isPublic {
                         WorkoutTag(text: "Public", isLabel: false)
                     }

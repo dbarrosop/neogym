@@ -16,7 +16,7 @@ auth.users
               └─ workout_session_cardio_entries   (jsonb metrics, per entry) ← parent_kind = 'cardio'
 
 auth.users
-  └─ workouts                               (reusable template: ordered exercises)
+  └─ workouts                               (reusable template; private can be archived)
         └─ workout_exercises                (the template's exercise list)
 
 auth.users
@@ -103,7 +103,7 @@ Labels are a many-to-many tag system for workouts. Same shape as journal labels 
 
 ```mermaid
 erDiagram
-    WORKOUTS         { uuid id PK }
+    WORKOUTS         { uuid id PK boolean archived "private only" }
     LABELS {
         uuid id PK
         text name
@@ -238,7 +238,7 @@ erDiagram
 
     MEALS { uuid id PK uuid user_id text name text description }
     MEAL_INGREDIENTS { uuid id PK uuid meal_id FK uuid food_id FK numeric grams int position }
-    NUTRITION_PLANS { uuid id PK uuid user_id text name text description }
+    NUTRITION_PLANS { uuid id PK uuid user_id text name text description boolean archived }
     NUTRITION_PLAN_MEALS { uuid id PK uuid nutrition_plan_id FK uuid meal_id FK time slot_time text label int position }
     NUTRITION_PLAN_FOODS { uuid id PK uuid nutrition_plan_id FK uuid food_id FK numeric grams time slot_time text label int position }
     NUTRITION_DAYS { uuid id PK uuid user_id date log_date uuid nutrition_plan_id "nullable template link" }

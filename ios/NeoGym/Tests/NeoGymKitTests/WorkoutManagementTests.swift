@@ -3,6 +3,26 @@ import XCTest
 @testable import NeoGymKit
 
 final class WorkoutsRepositoryTests: XCTestCase {
+    func testArchiveUpdatesOnlyTheArchiveFlagAndRejectsMissingRow() async throws {
+        let fake = FakeGraphQLService(replies: [
+            .json(.object(["updateWorkout": .object(["id": .string("template-1")])])),
+            .json(.object(["updateWorkout": .null]))
+        ])
+        let repository = WorkoutsRepository(graphQL: fake)
+        try await repository.setWorkoutArchived(id: "template-1", archived: true)
+        do {
+            try await repository.setWorkoutArchived(id: "template-1", archived: false)
+            XCTFail("A missing update row must not report success")
+        } catch let error as GraphQLDomainError {
+            XCTAssertEqual(error, .missingData(operationName: "SetWorkoutArchived"))
+        }
+        let requests = await fake.requestsSnapshot()
+        XCTAssertEqual(requests.map(\.operationName), ["SetWorkoutArchived", "SetWorkoutArchived"])
+        XCTAssertEqual(requests.first?.variables, ["id": .string("template-1"), "archived": .bool(true)])
+        XCTAssertEqual(requests.last?.variables, ["id": .string("template-1"), "archived": .bool(false)])
+        XCTAssertTrue(requests.first?.query.contains("_set: { archived: $archived }") == true)
+    }
+
     func testDecodesWorkoutsIndexPayload() async throws {
         let fake = FakeGraphQLService(replies: [.json(.object([
             "workouts": .array([workoutListFixture]),
@@ -459,6 +479,7 @@ private actor StubWorkoutsRepository: WorkoutsRepositoryProtocol {
     func createWorkout(_ values: WorkoutFormValues) async throws -> String { "created" }
     func saveWorkout(id: String, initialValues: WorkoutFormValues, values: WorkoutFormValues) async throws {}
     func deleteWorkout(id: String) async throws {}
+    func setWorkoutArchived(id: String, archived: Bool) async throws {}
     func startSession(from workout: WorkoutDetailModel, startedAt: Date) async throws -> String {
         sessionStarts.append((workout, startedAt))
         return "session"

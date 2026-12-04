@@ -1622,6 +1622,10 @@ enum nutritionPlans_select_column {
   column name
   """
   updatedAt
+  """
+  column name
+  """
+  archived
 }
 """
 update columns of table "nutrition_plans"
@@ -1635,6 +1639,10 @@ enum nutritionPlans_update_column {
   column name
   """
   description
+  """
+  column name
+  """
+  archived
 }
 """
 column ordering options
@@ -2147,6 +2155,10 @@ enum workouts_select_column {
   column name
   """
   updatedAt
+  """
+  column name
+  """
+  archived
 }
 """
 update columns of table "workouts"
@@ -2160,6 +2172,10 @@ enum workouts_update_column {
   column name
   """
   description
+  """
+  column name
+  """
+  archived
 }
 """
 columns and relationships of "body_measurements"
@@ -8148,6 +8164,7 @@ type nutritionPlans {
   description: String
   createdAt: timestamptz!
   updatedAt: timestamptz!
+  archived: Boolean!
   """
   An array relationship
   """
@@ -8348,6 +8365,7 @@ type nutritionPlans_max_fields {
   description: String
   createdAt: timestamptz
   updatedAt: timestamptz
+  archived: Boolean
 }
 """
 aggregate min on columns
@@ -8359,6 +8377,7 @@ type nutritionPlans_min_fields {
   description: String
   createdAt: timestamptz
   updatedAt: timestamptz
+  archived: Boolean
 }
 """
 response of any mutation on the table "nutrition_plans"
@@ -14812,6 +14831,7 @@ type workouts {
   isPublic: Boolean!
   createdAt: timestamptz!
   updatedAt: timestamptz!
+  archived: Boolean!
   """
   A computed field, executes function "workout_strength_history"
   """
@@ -15047,6 +15067,7 @@ type workouts_max_fields {
   isPublic: Boolean
   createdAt: timestamptz
   updatedAt: timestamptz
+  archived: Boolean
 }
 """
 aggregate min on columns
@@ -15059,6 +15080,7 @@ type workouts_min_fields {
   isPublic: Boolean
   createdAt: timestamptz
   updatedAt: timestamptz
+  archived: Boolean
 }
 """
 response of any mutation on the table "workouts"
@@ -19123,6 +19145,7 @@ input nutritionPlans_bool_exp {
   description: String_comparison_exp
   createdAt: timestamptz_comparison_exp
   updatedAt: timestamptz_comparison_exp
+  archived: Boolean_comparison_exp
   nutritionDays: nutritionDays_bool_exp
   nutritionDays_aggregate: nutritionDays_aggregate_bool_exp
   nutritionPlanFoods: nutritionPlanFoods_bool_exp
@@ -19168,6 +19191,7 @@ input nutritionPlans_order_by {
   description: order_by
   createdAt: order_by
   updatedAt: order_by
+  archived: order_by
   nutritionDays_aggregate: nutritionDays_aggregate_order_by
   nutritionPlanFoods_aggregate: nutritionPlanFoods_aggregate_order_by
   nutritionPlanMeals_aggregate: nutritionPlanMeals_aggregate_order_by
@@ -19184,6 +19208,7 @@ input type for updating data in table "nutrition_plans"
 input nutritionPlans_set_input {
   name: String
   description: String
+  archived: Boolean
 }
 """
 Streaming cursor of the table "nutritionPlans"
@@ -19208,6 +19233,7 @@ input nutritionPlans_stream_cursor_value_input {
   description: String
   createdAt: timestamptz
   updatedAt: timestamptz
+  archived: Boolean
 }
 input nutritionPlans_updates {
   """
@@ -20772,6 +20798,7 @@ input workouts_bool_exp {
   isPublic: Boolean_comparison_exp
   createdAt: timestamptz_comparison_exp
   updatedAt: timestamptz_comparison_exp
+  archived: Boolean_comparison_exp
   workoutExercises: workoutExercises_bool_exp
   workoutExercises_aggregate: workoutExercises_aggregate_bool_exp
   workoutLabels: workoutLabels_bool_exp
@@ -20818,6 +20845,7 @@ input workouts_order_by {
   isPublic: order_by
   createdAt: order_by
   updatedAt: order_by
+  archived: order_by
   workoutExercises_aggregate: workoutExercises_aggregate_order_by
   workoutLabels_aggregate: workoutLabels_aggregate_order_by
   workoutSessions_aggregate: workoutSessions_aggregate_order_by
@@ -20834,6 +20862,7 @@ input type for updating data in table "workouts"
 input workouts_set_input {
   name: String
   description: String
+  archived: Boolean
 }
 """
 Streaming cursor of the table "workouts"
@@ -20859,6 +20888,7 @@ input workouts_stream_cursor_value_input {
   isPublic: Boolean
   createdAt: timestamptz
   updatedAt: timestamptz
+  archived: Boolean
 }
 input workouts_updates {
   """

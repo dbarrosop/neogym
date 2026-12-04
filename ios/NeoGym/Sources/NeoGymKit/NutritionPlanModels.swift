@@ -174,6 +174,8 @@ public struct NutritionPlan: Decodable, Identifiable, Sendable, Equatable {
     public let description: String?
     public let createdAt: String?
     public let updatedAt: String?
+    var archived: Bool?
+    public var isArchived: Bool { archived == true }
     public let nutritionPlanMeals: [NutritionPlanMealSlot]
     public let nutritionPlanFoods: [NutritionPlanFoodSlot]
 
@@ -184,6 +186,7 @@ public struct NutritionPlan: Decodable, Identifiable, Sendable, Equatable {
         description: String? = nil,
         createdAt: String? = nil,
         updatedAt: String? = nil,
+        archived: Bool = false,
         nutritionPlanMeals: [NutritionPlanMealSlot] = [],
         nutritionPlanFoods: [NutritionPlanFoodSlot] = []
     ) {
@@ -193,6 +196,7 @@ public struct NutritionPlan: Decodable, Identifiable, Sendable, Equatable {
         self.description = description
         self.createdAt = createdAt
         self.updatedAt = updatedAt
+        self.archived = archived
         self.nutritionPlanMeals = nutritionPlanMeals
         self.nutritionPlanFoods = nutritionPlanFoods
     }

@@ -1,6 +1,6 @@
 # NeoGym iPhone — illustrated demo guide
 
-**247 actual simulator screenshots · all 15 section roots · 46 verified walkthroughs.**
+**255 actual simulator screenshots · all 15 section roots · 48 verified walkthroughs.**
 
 This is a tour of the current iPhone app, driven through its normal SwiftUI screens
 with the isolated, interactive demo dataset. It is useful both for agents checking
@@ -15,7 +15,7 @@ an account. It is **not** evidence that Apple has approved demo-only review acce
   with fictional inputs in isolated simulator apps, **not system-hosted surfaces
   or verified interactive workflows**. See its [scope and reproduction guide](widgets-watch/README.md).
   These fixtures are not included in the iPhone screenshot or walkthrough counts.
-- **[All workflows on one HTML page](gallery.html)** — 97 visual workflow rows,
+- **[All workflows on one HTML page](gallery.html)** — 99 visual workflow rows,
   grouped into Getting started, Today, Train, Nutrition, Progress and Me. Each row
   shows its screenshots left to right, reusing list/detail/editor views where
   useful. Create, edit and delete have separate rows. Use section links, workflow
@@ -35,9 +35,9 @@ an account. It is **not** evidence that Apple has approved demo-only review acce
   catalog/tooling verification. Later group refreshes can span app/tooling
   revisions, so provenance is tracked per image.
 
-The 97 visual rows are curated from the 46 recorded walkthroughs, not 97 new
+The 99 visual rows are curated from the 48 recorded walkthroughs, not 99 new
 independent capture runs. Shared images retain their original provenance and are
-marked **Reused view**. Every one of the 247 original captures appears on the page.
+marked **Reused view**. Every one of the 255 original captures appears on the page.
 
 The images were captured on **iPhone 17, iOS 27.0, English, portrait**. Dark is
 used unless the walkthrough shows a Light or System preference. The capture
@@ -83,6 +83,16 @@ Every section root has its own full-resolution capture:
 | Progress | Energy | [Recorded energy and estimate](screenshots/34-energy.png) |
 | Me | Journal | [Entries and labels](screenshots/40-journal.png) |
 | Me | Account | [Sample profile and disconnected integrations](screenshots/41-account.png) |
+
+Tap a workout or plan to open its details. **Press and hold** a library row for
+quick actions: **Start session**, **Edit workout**, and **Archive workout** in
+Workouts; **Use for today**, **Edit plan**, and **Archive plan** in Plans. Public
+workouts only offer Start session. To bring back an archived item, enable
+**Show archived**, then press and hold the row and choose **Restore**. Archived
+templates can't start sessions or be applied to today until restored; existing
+sessions and day logs stay linked. The detail screens still offer these actions.
+See the [workout walkthrough](workflows.md#workout-archive) and
+[plan walkthrough](workflows.md#plan-archive).
 
 ## Today
 

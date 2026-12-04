@@ -31,12 +31,12 @@ configuration:
     update: updateProgressPhotos
     update_by_pk: updateProgressPhoto
 object_relationships:
-  - name: label
-    using:
-      foreign_key_constraint_on: label_value
   - name: file
     using:
       foreign_key_constraint_on: file_id
+  - name: label
+    using:
+      foreign_key_constraint_on: label_value
   - name: user
     using:
       foreign_key_constraint_on: user_id

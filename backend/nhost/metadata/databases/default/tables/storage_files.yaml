@@ -148,19 +148,19 @@ select_permissions:
               _eq: exercise_images
           - bucket_id:
               _eq: progress_photos
-            uploaded_by_user_id:
-              _eq: X-Hasura-User-Id
             progressPhoto:
               user_id:
                 _eq: X-Hasura-User-Id
+            uploaded_by_user_id:
+              _eq: X-Hasura-User-Id
 delete_permissions:
   - role: user
     permission:
       filter:
         bucket_id:
           _eq: progress_photos
-        uploaded_by_user_id:
-          _eq: X-Hasura-User-Id
         progressPhoto:
           user_id:
             _eq: X-Hasura-User-Id
+        uploaded_by_user_id:
+          _eq: X-Hasura-User-Id

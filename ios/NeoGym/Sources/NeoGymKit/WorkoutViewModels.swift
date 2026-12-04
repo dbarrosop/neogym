@@ -6,8 +6,11 @@ public final class WorkoutsListViewModel: ObservableObject {
     @Published public private(set) var state: Loadable<WorkoutIndexPayload> = .idle
     @Published public var visibility: WorkoutVisibilityFilter?
     @Published public var selectedLabelIds: Set<String> = []
+    @Published public var showArchived = false
+    @Published public private(set) var archiveState: Loadable<Bool> = .idle
 
     private let repository: any WorkoutsRepositoryProtocol
+    private var loadRevision = 0
 
     public init(repository: any WorkoutsRepositoryProtocol) {
         self.repository = repository
@@ -15,6 +18,7 @@ public final class WorkoutsListViewModel: ObservableObject {
 
     public var workouts: [WorkoutListItem] { state.value?.workouts ?? [] }
     public var labels: [WorkoutLabel] { state.value?.labels ?? [] }
+    public var hasArchived: Bool { workouts.contains(where: \.isArchived) }
 
     public var isFiltered: Bool {
         visibility != nil || !selectedLabelIds.isEmpty
@@ -22,6 +26,7 @@ public final class WorkoutsListViewModel: ObservableObject {
 
     public var filteredWorkouts: [WorkoutListItem] {
         workouts.filter { workout in
+            if workout.isArchived, !showArchived { return false }
             if visibility == .mine, workout.isPublic { return false }
             if visibility == .public, !workout.isPublic { return false }
             if !selectedLabelIds.isEmpty {
@@ -33,16 +38,45 @@ public final class WorkoutsListViewModel: ObservableObject {
     }
 
     public func load() async {
+        guard !archiveState.isLoading else { return }
+        loadRevision += 1
+        let revision = loadRevision
         state = .loading(previous: state.value)
         do {
             for try await payload in repository.workoutListUpdates() {
+                guard revision == loadRevision else { return }
                 state = .loaded(payload)
             }
-        } catch where GraphQLDomainError.isCancellation(error) {
-            state = state.cancellationFallback
         } catch {
-            state = .failed(message: GraphQLDomainError.map(error).localizedDescription, previous: state.value)
+            guard revision == loadRevision else { return }
+            state = GraphQLDomainError.isCancellation(error)
+                ? state.cancellationFallback
+                : .failed(message: GraphQLDomainError.map(error).localizedDescription, previous: state.value)
         }
+    }
+
+    public func setArchived(_ archived: Bool, workoutId: String) async {
+        guard workouts.contains(where: { $0.id == workoutId && !$0.isPublic }),
+              !archiveState.isLoading else { return }
+        archiveState = .loading()
+        do {
+            try await repository.setWorkoutArchived(id: workoutId, archived: archived)
+            // An older list stream must not overwrite the confirmed write.
+            loadRevision += 1
+            let updated = workouts.map { workout in
+                var workout = workout
+                if workout.id == workoutId { workout.archived = archived }
+                return workout
+            }
+            state = .loaded(WorkoutIndexPayload(workouts: updated, labels: labels))
+            archiveState = .loaded(archived)
+        } catch {
+            archiveState = .failed(message: GraphQLDomainError.map(error).localizedDescription)
+        }
+    }
+
+    public func clearArchiveFeedback() {
+        if !archiveState.isLoading { archiveState = .idle }
     }
 
     public func toggleVisibility(_ next: WorkoutVisibilityFilter) {
@@ -67,6 +101,7 @@ public final class WorkoutsListViewModel: ObservableObject {
 public final class WorkoutDetailViewModel: ObservableObject {
     @Published public private(set) var state: Loadable<WorkoutDetailModel> = .idle
     @Published public private(set) var startState: Loadable<String> = .idle
+    @Published public private(set) var archiveState: Loadable<Bool> = .idle
     /// Volume by session and last top sets; decorative, so failures leave it as is.
     @Published public private(set) var insights: WorkoutDetailInsights?
 
@@ -88,6 +123,7 @@ public final class WorkoutDetailViewModel: ObservableObject {
 
     /// List-start callers need only the template, not decorative detail history.
     public func load(includeInsights: Bool = true) async {
+        guard !archiveState.isLoading else { return }
         state = .loading(previous: state.value)
         do {
             var receivedValue = false
@@ -118,8 +154,31 @@ public final class WorkoutDetailViewModel: ObservableObject {
         }
     }
 
+    public func setArchived(_ archived: Bool, currentUserId: String?) async -> Bool {
+        guard workout?.canEdit(currentUserId: currentUserId) == true,
+              !archiveState.isLoading, !startState.isLoading else { return false }
+        archiveState = .loading(previous: nil)
+        do {
+            try await repository.setWorkoutArchived(id: workoutId, archived: archived)
+            if var workout {
+                workout.archived = archived
+                state = .loaded(workout)
+            }
+            startState = .idle
+            archiveState = .loaded(archived)
+            return true
+        } catch {
+            archiveState = .failed(message: GraphQLDomainError.map(error).localizedDescription, previous: nil)
+            return false
+        }
+    }
+
     public func startSession() async -> String? {
-        guard let workout else { return nil }
+        guard let workout, !archiveState.isLoading, !startState.isLoading else { return nil }
+        guard !workout.isArchived else {
+            startState = .failed(message: "Restore this workout before starting a session.", previous: nil)
+            return nil
+        }
         startState = .loading(previous: startState.value)
         do {
             let id = try await repository.startSession(from: workout, startedAt: now())

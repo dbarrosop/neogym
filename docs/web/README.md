@@ -8,8 +8,8 @@ with fictional private data. It is static documentation, separate from the deplo
 app: open `gallery.html` directly in a browser, keeping `screenshots/` beside it.
 Viewing needs no backend, dev server, Playwright or internet connection.
 
-The catalog contains **133 original viewport screenshots**, **58 recorded
-walkthroughs** and **62 visual rows**. Rows such as the desktop Today summary,
+The catalog contains **141 original viewport screenshots**, **62 recorded
+walkthroughs** and **66 visual rows**. Rows such as the desktop Today summary,
 Body charts and Journal create/edit/delete reuse context frames instead of
 duplicating screenshots. Each row reads left to right; search filters by words,
 and Screen size changes the display size without changing the original PNGs.
@@ -45,6 +45,13 @@ Every implemented web section root appears in both layouts:
 | Nutrition | Log, Plans, Foods, Meals |
 | Progress | Overview, Muscles, Strength, Body, Energy |
 | Me | Journal, Account |
+
+To put a private workout or nutrition plan away, open it and choose **Archive
+workout** or **Archive plan**. Enable **Show archived** in the corresponding
+library, then open the item and choose **Restore** to bring it back. Existing
+sessions and day logs stay linked. See the recorded walkthroughs for
+workouts ([desktop](workflows.md#desktop-workout-archive) · [mobile](workflows.md#mobile-workout-archive))
+and plans ([desktop](workflows.md#desktop-plan-archive) · [mobile](workflows.md#mobile-plan-archive)).
 
 The following representative workflows add intermediate states and assertions:
 

@@ -65,6 +65,7 @@ const meal = {
 const plan: DailyIntakeLogQuery["nutritionPlans"][number] = {
   id: "plan",
   name: "Daily plan",
+  archived: true,
   nutritionPlanMeals: [{ id: "plan-meal", position: 0, slotTime: "13:00:00", meal }],
   nutritionPlanFoods: ["08:00:00", "13:00:00", "14:00:00", null].map((slotTime, index) => ({
     id: `plan-food-${index}`,
@@ -102,7 +103,11 @@ const day: DailyIntakeLogQuery["nutritionDays"][number] = {
 const daily: DailyIntakeLogQuery = {
   nutritionDays: [day],
   dailyEnergyEntries: [],
-  nutritionPlans: [plan],
+  nutritionPlans: [
+    plan,
+    { ...plan, id: "other-archive", name: "Other archive" },
+    { ...plan, id: "active", name: "Active plan", archived: false },
+  ],
   meals: [meal],
   foods: [food],
 };
@@ -279,6 +284,17 @@ try {
     ),
   );
   await waitFor(() => !!container.querySelector('[aria-label="Timeline"] > section'));
+  const picker = container.querySelector<HTMLSelectElement>("#day-plan");
+  assert(picker);
+  assert.deepEqual(
+    Array.from(picker.options).map((option) => option.value),
+    ["", "plan", "active"],
+  );
+  assert.equal(picker.value, "plan", "The linked archived plan stays selected");
+  assert(
+    picker.options[1]?.disabled,
+    "The linked archive is displayed but not offered as a new choice",
+  );
   // Unrelated intake sharing HH:MM (even with different seconds) must not hide the plan.
   assertPlanVisible();
   // Each slot has its P · C · F line; each food row its own P | C | F and kcal cells.

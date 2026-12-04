@@ -4,11 +4,13 @@ import XCTest
 /// Navigation lives in the SwiftUI app, not the host package. Guard its wiring
 /// without moving app navigation into NeoGymKit or requiring a live backend.
 final class TodayNavigationWiringTests: XCTestCase {
-    private func shellSource(_ name: String) throws -> String {
+    private func appSource(_ path: String) throws -> String {
         let packageRoot = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        return try String(contentsOf: packageRoot.appendingPathComponent("App/Shell/\(name).swift"), encoding: .utf8)
+        return try String(contentsOf: packageRoot.appendingPathComponent("App/\(path).swift"), encoding: .utf8)
     }
+
+    private func shellSource(_ name: String) throws -> String { try appSource("Shell/\(name)") }
 
     func testTodayShortcutsClearTheDestinationBeforeSelectingItsTab() throws {
         let shell = try shellSource("AppShellView")
@@ -53,6 +55,18 @@ final class TodayNavigationWiringTests: XCTestCase {
             nutrition.range(of: keyedDay, options: .regularExpression),
             "Date selection must replace the day model, not retarget a loaded model's write target"
         )
+    }
+
+    func testPlanArchiveRefreshesLibraryWithoutReplayingTheOpenDetailCache() throws {
+        let detail = try appSource("Nutrition/PlanDetailView")
+        let shell = try shellSource("NutritionNavigationView")
+        let archiveAction = #"await viewModel\.setArchived\(!plan\.isArchived\) \{\s*applyMessage = nil\s*onArchiveChanged\(\)\s*\}"#
+        let detailRoute = #"NutritionPlanDetailView\([^)]+reloadToken: reloadToken,\s*onMutated: invalidateLists,\s*onArchiveChanged: invalidatePlansAfterArchive\s*\)"#
+        let archiveHandler = #"func invalidatePlansAfterArchive\(\) \{\s*(?://[^\n]*\s*)?planListRevision \+= 1\s*notifyNutritionChanged\(\)\s*\}"#
+        XCTAssertNotNil(detail.range(of: archiveAction, options: .regularExpression))
+        XCTAssertNotNil(shell.range(of: detailRoute, options: .regularExpression))
+        XCTAssertNotNil(shell.range(of: archiveHandler, options: .regularExpression))
+        XCTAssertTrue(shell.contains("reloadToken: reloadToken + planListRevision,"))
     }
 
     func testNutritionLogRefreshesTodayOnForegroundAndSignificantTimeChanges() throws {

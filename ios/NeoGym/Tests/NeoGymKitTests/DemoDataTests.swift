@@ -53,6 +53,97 @@ final class DemoDataTests: XCTestCase {
         XCTAssertFalse(journal.entries.isEmpty)
     }
 
+    @MainActor
+    func testArchiveHidesTemplatesUntilShownAndRestoresWithoutBreakingLinks() async throws {
+        let store = try DemoStore(now: now, calendar: calendar)
+        let repositories = AppRepositories.demo(store: store)
+        let workoutId = DemoSeed.workoutId
+        let planId = DemoSeed.planId
+        let workout = WorkoutDetailViewModel(workoutId: workoutId, repository: repositories.workouts)
+        let plan = NutritionPlanDetailViewModel(planId: planId, repository: repositories.nutrition)
+        await workout.load(includeInsights: false)
+        await plan.load()
+        let sessionId = await workout.startSession()
+        let archivedWorkout = await workout.setArchived(true, currentUserId: DemoStore.userId)
+        let archivedPlan = await plan.setArchived(true)
+        XCTAssertTrue(archivedWorkout)
+        XCTAssertTrue(archivedPlan)
+        XCTAssertEqual(workout.workout?.isArchived, true)
+        XCTAssertEqual(plan.plan?.isArchived, true)
+        let blockedStart = await workout.startSession()
+        XCTAssertNil(blockedStart)
+
+        let workouts = WorkoutsListViewModel(repository: repositories.workouts)
+        let plans = NutritionPlansListViewModel(repository: repositories.nutrition)
+        await workouts.load()
+        await plans.load()
+        XCTAssertFalse(workouts.filteredWorkouts.contains { $0.id == workoutId })
+        XCTAssertFalse(plans.filteredPlans.contains { $0.id == planId })
+        workouts.showArchived = true
+        plans.showArchived = true
+        XCTAssertTrue(workouts.filteredWorkouts.contains { $0.id == workoutId && $0.isArchived })
+        XCTAssertTrue(plans.filteredPlans.contains { $0.id == planId && $0.isArchived })
+
+        let session = try await repositories.sessions.sessionDetail(id: XCTUnwrap(sessionId))
+        XCTAssertEqual(session?.workout?.id, workoutId)
+        let day = DailyIntakeViewModel(date: today, repository: repositories.nutrition)
+        await day.load()
+        XCTAssertEqual(day.selectedPlan?.id, planId)
+        XCTAssertEqual(day.selectedPlan?.isArchived, true)
+        XCTAssertGreaterThan(day.selectedPlan?.sortedEntries.count ?? 0, 0)
+        let elsewhere = DailyIntakeViewModel(date: IntakeGrouping.addLocalDateDays(today, days: 1), repository: repositories.nutrition)
+        await elsewhere.load()
+        let selectedArchive = await elsewhere.updatePlan(nutritionPlanId: planId)
+        XCTAssertFalse(selectedArchive)
+        XCTAssertNil(elsewhere.day)
+
+        let restoredWorkout = await workout.setArchived(false, currentUserId: DemoStore.userId)
+        let restoredPlan = await plan.setArchived(false)
+        XCTAssertTrue(restoredWorkout)
+        XCTAssertTrue(restoredPlan)
+        workouts.showArchived = false
+        plans.showArchived = false
+        await workouts.load()
+        await plans.load()
+        XCTAssertTrue(workouts.filteredWorkouts.contains { $0.id == workoutId && !$0.isArchived })
+        XCTAssertTrue(plans.filteredPlans.contains { $0.id == planId && !$0.isArchived })
+    }
+
+    @MainActor
+    func testLibraryArchiveUpdatesVisibleRowsWithoutReloadAndBlocksStalePlanShortcut() async throws {
+        let store = try DemoStore(now: now, calendar: calendar)
+        let repositories = AppRepositories.demo(store: store)
+        let workouts = WorkoutsListViewModel(repository: repositories.workouts)
+        let plans = NutritionPlansListViewModel(repository: repositories.nutrition)
+        await workouts.load()
+        await plans.load()
+        let publicWorkout = try XCTUnwrap(workouts.workouts.first(where: \.isPublic))
+        let plan = try XCTUnwrap(plans.plans.first)
+
+        await workouts.setArchived(true, workoutId: publicWorkout.id)
+        XCTAssertEqual(workouts.archiveState, .idle)
+        XCTAssertTrue(workouts.filteredWorkouts.contains(publicWorkout))
+
+        await workouts.setArchived(true, workoutId: DemoSeed.workoutId)
+        let planArchived = await plans.setArchived(true, planId: plan.id)
+        XCTAssertEqual(workouts.archiveState, .loaded(true))
+        XCTAssertTrue(planArchived)
+        XCTAssertFalse(workouts.filteredWorkouts.contains { $0.id == DemoSeed.workoutId })
+        XCTAssertTrue(plans.filteredPlans.isEmpty)
+
+        let staleApply = await DailyIntakeViewModel.usePlanForToday(plan, repository: repositories.nutrition)
+        XCTAssertEqual(staleApply.errorMessage, "Restore this plan before selecting it for a day.")
+
+        await workouts.setArchived(false, workoutId: DemoSeed.workoutId)
+        let planRestored = await plans.setArchived(false, planId: plan.id)
+        XCTAssertEqual(workouts.archiveState, .loaded(false))
+        XCTAssertTrue(planRestored)
+        XCTAssertTrue(workouts.filteredWorkouts.contains { $0.id == DemoSeed.workoutId && !$0.isArchived })
+        var expectedPlan = plan
+        expectedPlan.archived = false
+        XCTAssertEqual(plans.filteredPlans, [expectedPlan])
+    }
+
     func testWorkoutsIndexOrdersPrivateWorkoutsByNameBeforePublicWorkouts() async throws {
         let store = try DemoStore(now: now, calendar: calendar)
         let repository = DemoWorkoutsRepository(store: store)

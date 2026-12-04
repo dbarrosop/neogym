@@ -342,6 +342,14 @@ class WorkflowGalleryTests(unittest.TestCase):
         ]:
             self.assertLess(rows[row].index(before), rows[row].index(after))
 
+    def test_archive_rows_show_where_to_find_and_restore_templates(self):
+        manifest = json.loads((TOOLS["DEFAULT_OUTPUT"] / "capture-manifest.json").read_text())
+        rows = {row["id"]: [item["id"] for item in row["images"]]
+                for section in TOOLS["GALLERY"]["build_sections"](manifest) for row in section["rows"]}
+        for kind, prefix, root in [("workout", "12", "12-workouts"), ("plan", "21", "21-plans")]:
+            self.assertEqual(rows[kind + "-archive"], [root] + [
+                f"{prefix}-{kind}-archive-{frame}" for frame in ("actions", "shown", "detail", "restore")])
+
     def test_published_catalog_covers_all_captures_without_fallback_rows(self):
         manifest = json.loads((TOOLS["DEFAULT_OUTPUT"] / "capture-manifest.json").read_text())
         sections = TOOLS["GALLERY"]["build_sections"](manifest)

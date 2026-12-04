@@ -40,13 +40,13 @@ This checklist maps each in-scope signed-in web route/action to the native iOS p
 
 | Web route/action | Native destination/action | Phase | Status | Notes |
 | --- | --- | --- | --- | --- |
-| `/train/workouts` list | Workouts list | 4 | ☑ complete | Includes public/private handling, label badges, and label/visibility filters. |
-| `/train/workouts/$workoutId` detail | Workout detail | 4 | ☑ complete | Ordered exercise rows, labels, description, and owner-only edit affordance. |
+| `/train/workouts` list | Workouts list | 4 | ☑ complete | Includes label/visibility filters and Show archived. Long-press for Start session (active only), Edit and Archive/Restore (private only). |
+| `/train/workouts/$workoutId` detail | Workout detail | 4 | ☑ complete | Ordered exercise rows, labels, description, and owner-only Edit and Archive/Restore actions. |
 | `/train/workouts/new` | Create workout form | 4 | ☑ complete | Spent form dismisses on submit/cancel. |
 | `/train/workouts/$workoutId/edit` | Edit workout form | 4 | ☑ complete | Includes delete confirmation and spent-screen dismissal. |
 | Add/remove/reorder workout exercises | Workout form exercise picker/order controls | 4 | ☑ complete | Native picker prevents duplicate picks and rows can move up/down. |
 | Workout labels | Label input/create/attach/detach | 4 | ☑ complete | Mutation variables omit ownership fields and reuse/new-label behavior mirrors web. |
-| Start session from workout | Workout detail start action | 4 | ☑ complete | Copies ordered workout exercises into nested session exercises. |
+| Start session from workout | Workout detail and row-menu start action | 4 | ☑ complete | Copies ordered workout exercises into nested session exercises. |
 
 ## Sessions
 
@@ -92,9 +92,9 @@ This checklist maps each in-scope signed-in web route/action to the native iOS p
 | `/nutrition/meals/new` | Create meal form | 9 | ☑ complete | Food picker, ingredient grams, ordering, and live macro summary. |
 | `/nutrition/meals/$mealId` detail | Meal detail | 9 | ☑ complete | Ingredients and totals from live food values. |
 | `/nutrition/meals/$mealId/edit` | Edit/delete meal | 9 | ☑ complete | Ingredient updates omit immutable `foodId`; food changes use delete+insert. |
-| `/nutrition/plans` list | Plans list | 10 | ☑ complete | Plan search/list with macro totals inside Nutrition sub-navigation. |
+| `/nutrition/plans` list | Plans list | 10 | ☑ complete | Plan search/list with macro totals and Show archived; long-press for Use for today (active only), Edit and Archive/Restore. |
 | `/nutrition/plans/new` | Create plan form | 10 | ☑ complete | Meal picker, ordered slots, labels, slot times, and live macro summary. |
-| `/nutrition/plans/$planId` detail | Plan detail | 10 | ☑ complete | Timed meal slots and macro summaries from live meal values. |
+| `/nutrition/plans/$planId` detail | Plan detail | 10 | ☑ complete | Timed slots, live macro summaries, and Archive/Restore. Use for today is available only for active plans. |
 | `/nutrition/plans/$planId/edit` | Edit/delete plan | 10 | ☑ complete | Slot `mealId` changes use delete+insert; meal-in-plan restrict errors stay friendly. |
 | Nutrition day navigator | Log week strip and date picker | UI 3 | ☑ complete | Monday–Sunday strip with logged kcal per day, swipe/adjustable to move, graphical date picker with Today. Replaces the Days list. |
 | `/nutrition/log/$date` | Log timeline and day summary | UI 3 | ☑ complete | Logged slots solid; every selected-plan slot dashed with one Log action. A planned slot stays beside same-time logged food; its Log is then quieter and asks first, as on the web. Summary with kcal against the plan, P/C/F bars, energy out and balance. |

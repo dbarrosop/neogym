@@ -4,13 +4,16 @@ import Fuse from "fuse.js";
 import { ClipboardList, Plus, Search, X } from "lucide-react";
 import { useMemo } from "react";
 import { z } from "zod";
+import { FilterChip } from "@/components/patterns/filter-chip";
 import { EmptyState, ErrorState, SkeletonState } from "@/components/patterns/query-states";
+import { Tag } from "@/components/patterns/tag";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { graphql } from "@/gql";
 import { gqlRequest } from "@/lib/graphql";
 import { formatKcalNumber } from "@/lib/metric-format";
+import { useAuth } from "@/lib/nhost/auth-provider";
 import {
   formatWholeGrams,
   groupPlanEntriesByTimeSlot,
@@ -24,6 +27,7 @@ const PlansIndexQuery = graphql(`
       id
       name
       description
+      archived
       nutritionPlanMeals(order_by: [{ slotTime: asc }, { position: asc }, { id: asc }]) {
         id
         slotTime
@@ -73,6 +77,7 @@ const PlansIndexQuery = graphql(`
 
 const plansSearchSchema = z.object({
   q: z.string().optional(),
+  showArchived: z.boolean().optional(),
 });
 
 export const Route = createFileRoute("/_authed/nutrition/plans/")({
@@ -83,6 +88,7 @@ export const Route = createFileRoute("/_authed/nutrition/plans/")({
 type Plan = {
   id: string;
   name: string;
+  archived: boolean;
   description?: string | null;
   nutritionPlanMeals: Array<{
     id: string;
@@ -134,12 +140,19 @@ function PlansIndexRoute() {
   const navigate = Route.useNavigate();
   const search = searchParams.q ?? "";
 
+  const { user } = useAuth();
   const { data, isLoading, error, refetch, isFetching } = useQuery({
-    queryKey: ["nutrition", "plans", "index"],
+    queryKey: ["nutrition", "plans", "index", user?.id],
+    enabled: !!user,
     queryFn: () => gqlRequest(PlansIndexQuery),
   });
 
-  const plans = useMemo<Plan[]>(() => data?.nutritionPlans ?? [], [data]);
+  const showArchived = !!searchParams.showArchived;
+  const hasArchived = data?.nutritionPlans.some((plan) => plan.archived);
+  const plans = useMemo<Plan[]>(() => {
+    const rows = data?.nutritionPlans ?? [];
+    return showArchived ? rows : rows.filter((plan) => !plan.archived);
+  }, [data, showArchived]);
   const fuse = useMemo(
     () =>
       new Fuse(plans, {
@@ -190,13 +203,17 @@ function PlansIndexRoute() {
       return (
         <EmptyState
           icon={ClipboardList}
-          title="No plans yet"
-          description="A plan is a one-day template of timed meals and foods. Pick one on a day’s log to plan against it."
+          title={hasArchived ? "No active plans" : "No plans yet"}
+          description={
+            hasArchived
+              ? "Turn on Show archived to see and restore them."
+              : "A plan is a one-day template of timed meals and foods. Pick one on a day’s log to plan against it."
+          }
           actions={
             <Button asChild>
               <Link to="/nutrition/plans/new">
                 <Plus />
-                Create your first plan
+                {hasArchived ? "New plan" : "Create your first plan"}
               </Link>
             </Button>
           }
@@ -261,6 +278,21 @@ function PlansIndexRoute() {
         ) : null}
       </div>
 
+      {(hasArchived || showArchived) && (
+        <div>
+          <FilterChip
+            selected={showArchived}
+            onClick={() =>
+              navigate({
+                search: (prev) => ({ ...prev, showArchived: prev.showArchived ? undefined : true }),
+                replace: true,
+              })
+            }
+          >
+            Show archived
+          </FilterChip>
+        </div>
+      )}
       {renderContent()}
     </div>
   );
@@ -289,6 +321,11 @@ function PlanCard({ plan }: { plan: Plan }) {
             {countLabel(entries.length, "entry", "entries")}
           </span>
         </span>
+        {plan.archived && (
+          <span>
+            <Tag>Archived</Tag>
+          </span>
+        )}
         {plan.description ? (
           <span className="line-clamp-2 text-[13px] leading-[1.45] text-muted-foreground">
             {plan.description}

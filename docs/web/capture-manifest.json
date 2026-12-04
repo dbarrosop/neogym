@@ -251,10 +251,10 @@
       "title": "Workouts: desktop section root",
       "file": "screenshots/desktop-root-workouts-root.png",
       "workflow": "desktop-root-workouts",
-      "capturedAt": "2026-12-02T15:14:02.939Z",
+      "capturedAt": "2026-12-04T07:20:33.312Z",
       "width": 1440,
       "height": 1000,
-      "sha256": "ccc2fb06276b06da5a4a076e2e499d964c5422c5a02123dd6832924c0b062426",
+      "sha256": "02cb802c9f64f79970b84a82cb17d3455328893d26d2e219efc67214b59e10a6",
       "captureProfile": {
         "version": 2,
         "fixtureVersion": 4,
@@ -285,7 +285,7 @@
         }
       },
       "source": {
-        "revision": "be537de120a2f36424af8ad704c240e1f7caf225",
+        "revision": "d0764bb9b50a416e7a2f735b6f59dee98c559cd1",
         "dirty": true
       }
     },
@@ -1154,10 +1154,10 @@
       "title": "Workout detail: saved template ready for exercises",
       "file": "screenshots/desktop-workout-create-saved.png",
       "workflow": "desktop-workout-create",
-      "capturedAt": "2026-12-02T15:14:28.153Z",
+      "capturedAt": "2026-12-04T07:20:39.332Z",
       "width": 1440,
       "height": 1000,
-      "sha256": "14d4248580d9d3a6e711b41bf5c5462e40d003af94a4a0ef12c9971342e330c0",
+      "sha256": "57dfc692d71d3a196c381a88f9095dcd163177d219dba63370a5c24eba6fed79",
       "captureProfile": {
         "version": 2,
         "fixtureVersion": 4,
@@ -1188,7 +1188,7 @@
         }
       },
       "source": {
-        "revision": "be537de120a2f36424af8ad704c240e1f7caf225",
+        "revision": "d0764bb9b50a416e7a2f735b6f59dee98c559cd1",
         "dirty": true
       }
     },
@@ -1240,10 +1240,10 @@
       "title": "Plan detail: saved food-only template",
       "file": "screenshots/desktop-plan-create-food-saved.png",
       "workflow": "desktop-plan-create",
-      "capturedAt": "2026-12-02T15:14:34.897Z",
+      "capturedAt": "2026-12-04T07:21:01.525Z",
       "width": 1440,
       "height": 1000,
-      "sha256": "ed982ddb9603c25da08352e1c38ef77dde0d92a5a7a1482b68e7c32cdd718342",
+      "sha256": "bf185d7e2cdc715590c19210a9d52deb4cfd2b22365a123b0c5402a31b94b550",
       "captureProfile": {
         "version": 2,
         "fixtureVersion": 4,
@@ -1274,7 +1274,7 @@
         }
       },
       "source": {
-        "revision": "be537de120a2f36424af8ad704c240e1f7caf225",
+        "revision": "d0764bb9b50a416e7a2f735b6f59dee98c559cd1",
         "dirty": true
       }
     },
@@ -1326,10 +1326,10 @@
       "title": "Plan detail: saved meal-only template",
       "file": "screenshots/desktop-plan-create-meal-saved.png",
       "workflow": "desktop-plan-create",
-      "capturedAt": "2026-12-02T18:17:02.311Z",
+      "capturedAt": "2026-12-04T07:21:07.978Z",
       "width": 1440,
       "height": 1000,
-      "sha256": "a31c1183fe2d11da4e9256d5742b7974b241a3f319f2d7740bb43ccf11ff4b5d",
+      "sha256": "f7ec8db42bf134bd6a81e17243aa59a02b3d5791bb155847464dcbc731a6d166",
       "captureProfile": {
         "version": 2,
         "fixtureVersion": 4,
@@ -1360,7 +1360,7 @@
         }
       },
       "source": {
-        "revision": "de33f93d8d2a3aec753ca92c9076b90cabf29135",
+        "revision": "d0764bb9b50a416e7a2f735b6f59dee98c559cd1",
         "dirty": true
       }
     },
@@ -1627,10 +1627,10 @@
       "title": "Plan detail: saved lunch shows the meal, food and slot macros",
       "file": "screenshots/desktop-plan-edit-saved.png",
       "workflow": "desktop-plan-edit",
-      "capturedAt": "2026-12-02T15:14:59.843Z",
+      "capturedAt": "2026-12-04T07:20:55.052Z",
       "width": 1440,
       "height": 1000,
-      "sha256": "0c320e24a7369b21c3e94c1579196870810c35de24d4ce24643570a06e43c238",
+      "sha256": "cfa1b62073f7688b116473af96126651e1449de5a7456fb1ca51641e86839b1b",
       "captureProfile": {
         "version": 2,
         "fixtureVersion": 4,
@@ -1661,7 +1661,7 @@
         }
       },
       "source": {
-        "revision": "be537de120a2f36424af8ad704c240e1f7caf225",
+        "revision": "d0764bb9b50a416e7a2f735b6f59dee98c559cd1",
         "dirty": true
       }
     },
@@ -4078,10 +4078,10 @@
       "title": "Workout detail: saved template ready for exercises",
       "file": "screenshots/mobile-workout-create-saved.png",
       "workflow": "mobile-workout-create",
-      "capturedAt": "2026-12-02T15:18:39.296Z",
+      "capturedAt": "2026-12-04T07:21:16.216Z",
       "width": 390,
       "height": 844,
-      "sha256": "b3c0f59a0c6ca93562e15908fe87563b4cdb498f952c55b23e09cd5eee721e5c",
+      "sha256": "73ce3eb1bfcdbf8b6f9c26d3a91962f6f3364eb627ebc61ebe58560e5c82f8f7",
       "captureProfile": {
         "version": 2,
         "fixtureVersion": 4,
@@ -4112,7 +4112,7 @@
         }
       },
       "source": {
-        "revision": "be537de120a2f36424af8ad704c240e1f7caf225",
+        "revision": "d0764bb9b50a416e7a2f735b6f59dee98c559cd1",
         "dirty": true
       }
     },
@@ -4379,10 +4379,10 @@
       "title": "Plan detail: saved lunch shows the meal, food and slot macros",
       "file": "screenshots/mobile-plan-edit-saved.png",
       "workflow": "mobile-plan-edit",
-      "capturedAt": "2026-12-02T15:18:59.322Z",
+      "capturedAt": "2026-12-04T07:21:31.384Z",
       "width": 390,
       "height": 844,
-      "sha256": "83483f7a9922a083b14cf81004e18010b176e67f70745beebcd8a002e2a07542",
+      "sha256": "e2afbfa4230bf9e87c972d7f8d74497f2236b0b1efb90abba3dc1782bbb82edc",
       "captureProfile": {
         "version": 2,
         "fixtureVersion": 4,
@@ -4413,7 +4413,7 @@
         }
       },
       "source": {
-        "revision": "be537de120a2f36424af8ad704c240e1f7caf225",
+        "revision": "d0764bb9b50a416e7a2f735b6f59dee98c559cd1",
         "dirty": true
       }
     },
@@ -4594,10 +4594,10 @@
       "title": "Plan detail: saved food-only template",
       "file": "screenshots/mobile-plan-create-food-saved.png",
       "workflow": "mobile-plan-create",
-      "capturedAt": "2026-12-02T15:19:12.337Z",
+      "capturedAt": "2026-12-04T07:21:37.793Z",
       "width": 390,
       "height": 844,
-      "sha256": "def5c63eaf553f35c04f495417c4b5caf4d441dd452201c179df961019845c08",
+      "sha256": "34061cd361d8b24d3cdabb36e14a219a9742a2b545ad8a53cf7a8e108e199055",
       "captureProfile": {
         "version": 2,
         "fixtureVersion": 4,
@@ -4628,7 +4628,7 @@
         }
       },
       "source": {
-        "revision": "be537de120a2f36424af8ad704c240e1f7caf225",
+        "revision": "d0764bb9b50a416e7a2f735b6f59dee98c559cd1",
         "dirty": true
       }
     },
@@ -4680,10 +4680,10 @@
       "title": "Plan detail: saved meal-only template",
       "file": "screenshots/mobile-plan-create-meal-saved.png",
       "workflow": "mobile-plan-create",
-      "capturedAt": "2026-12-02T18:17:16.725Z",
+      "capturedAt": "2026-12-04T07:21:44.273Z",
       "width": 390,
       "height": 844,
-      "sha256": "1e34a2adeb7f8417fb8fed5bc635ff804acd4654f9056a3d1ef9955443b17468",
+      "sha256": "8fcccc00b2421ca9bcb56fbdfb7886b74ac8ff790532fda930631d342c41c6c5",
       "captureProfile": {
         "version": 2,
         "fixtureVersion": 4,
@@ -4714,7 +4714,7 @@
         }
       },
       "source": {
-        "revision": "de33f93d8d2a3aec753ca92c9076b90cabf29135",
+        "revision": "d0764bb9b50a416e7a2f735b6f59dee98c559cd1",
         "dirty": true
       }
     },
@@ -5749,6 +5749,350 @@
         "revision": "be537de120a2f36424af8ad704c240e1f7caf225",
         "dirty": true
       }
+    },
+    {
+      "id": "desktop-workout-archive-detail",
+      "title": "Full body A: archived template with Restore",
+      "file": "screenshots/desktop-workout-archive-detail.png",
+      "workflow": "desktop-workout-archive",
+      "capturedAt": "2026-12-04T07:20:35.162Z",
+      "width": 1440,
+      "height": 1000,
+      "sha256": "7afdbac87699d2ece67f7328a2f7588e43c62a758243cd527521411bfbd2c0bf",
+      "captureProfile": {
+        "version": 2,
+        "fixtureVersion": 4,
+        "fixtureDate": "2025-01-15",
+        "fixedBrowserTime": "2025-01-15T09:41:00.000Z",
+        "clock": "Fixed browser Date; real Auth, database, timers, and capture provenance clocks",
+        "browser": "141.0.7390.37",
+        "rasterArgs": [
+          "--disable-gpu",
+          "--disable-partial-raster"
+        ],
+        "origin": "http://localhost:5173",
+        "playwright": "1.56.1",
+        "platform": "darwin",
+        "font": "@fontsource-variable/inter@5.3.0",
+        "locale": "en-US",
+        "timeZone": "UTC",
+        "deviceScaleFactor": 1,
+        "viewports": {
+          "desktop": {
+            "width": 1440,
+            "height": 1000
+          },
+          "mobile": {
+            "width": 390,
+            "height": 844
+          }
+        }
+      },
+      "source": {
+        "revision": "d0764bb9b50a416e7a2f735b6f59dee98c559cd1",
+        "dirty": true
+      }
+    },
+    {
+      "id": "desktop-workout-archive-shown",
+      "title": "Full body A: visible in the library with Show archived enabled",
+      "file": "screenshots/desktop-workout-archive-shown.png",
+      "workflow": "desktop-workout-archive",
+      "capturedAt": "2026-12-04T07:20:36.471Z",
+      "width": 1440,
+      "height": 1000,
+      "sha256": "9b29222da73b3d7fc01125b7cbf2d7320a570a929b70daa0e140c0183c45a4f7",
+      "captureProfile": {
+        "version": 2,
+        "fixtureVersion": 4,
+        "fixtureDate": "2025-01-15",
+        "fixedBrowserTime": "2025-01-15T09:41:00.000Z",
+        "clock": "Fixed browser Date; real Auth, database, timers, and capture provenance clocks",
+        "browser": "141.0.7390.37",
+        "rasterArgs": [
+          "--disable-gpu",
+          "--disable-partial-raster"
+        ],
+        "origin": "http://localhost:5173",
+        "playwright": "1.56.1",
+        "platform": "darwin",
+        "font": "@fontsource-variable/inter@5.3.0",
+        "locale": "en-US",
+        "timeZone": "UTC",
+        "deviceScaleFactor": 1,
+        "viewports": {
+          "desktop": {
+            "width": 1440,
+            "height": 1000
+          },
+          "mobile": {
+            "width": 390,
+            "height": 844
+          }
+        }
+      },
+      "source": {
+        "revision": "d0764bb9b50a416e7a2f735b6f59dee98c559cd1",
+        "dirty": true
+      }
+    },
+    {
+      "id": "desktop-plan-archive-detail",
+      "title": "Training day: archived template with Restore",
+      "file": "screenshots/desktop-plan-archive-detail.png",
+      "workflow": "desktop-plan-archive",
+      "capturedAt": "2026-12-04T07:20:40.829Z",
+      "width": 1440,
+      "height": 1000,
+      "sha256": "8ba3a4974bf67838e81405b93dd4e0f72a24a50fd6ac373e36494527140e3416",
+      "captureProfile": {
+        "version": 2,
+        "fixtureVersion": 4,
+        "fixtureDate": "2025-01-15",
+        "fixedBrowserTime": "2025-01-15T09:41:00.000Z",
+        "clock": "Fixed browser Date; real Auth, database, timers, and capture provenance clocks",
+        "browser": "141.0.7390.37",
+        "rasterArgs": [
+          "--disable-gpu",
+          "--disable-partial-raster"
+        ],
+        "origin": "http://localhost:5173",
+        "playwright": "1.56.1",
+        "platform": "darwin",
+        "font": "@fontsource-variable/inter@5.3.0",
+        "locale": "en-US",
+        "timeZone": "UTC",
+        "deviceScaleFactor": 1,
+        "viewports": {
+          "desktop": {
+            "width": 1440,
+            "height": 1000
+          },
+          "mobile": {
+            "width": 390,
+            "height": 844
+          }
+        }
+      },
+      "source": {
+        "revision": "d0764bb9b50a416e7a2f735b6f59dee98c559cd1",
+        "dirty": true
+      }
+    },
+    {
+      "id": "desktop-plan-archive-shown",
+      "title": "Training day: visible in the library with Show archived enabled",
+      "file": "screenshots/desktop-plan-archive-shown.png",
+      "workflow": "desktop-plan-archive",
+      "capturedAt": "2026-12-04T07:20:42.264Z",
+      "width": 1440,
+      "height": 1000,
+      "sha256": "8119ca4c68c945e609bf1671bcee83468d6ea760ba6df841442c110233a84d30",
+      "captureProfile": {
+        "version": 2,
+        "fixtureVersion": 4,
+        "fixtureDate": "2025-01-15",
+        "fixedBrowserTime": "2025-01-15T09:41:00.000Z",
+        "clock": "Fixed browser Date; real Auth, database, timers, and capture provenance clocks",
+        "browser": "141.0.7390.37",
+        "rasterArgs": [
+          "--disable-gpu",
+          "--disable-partial-raster"
+        ],
+        "origin": "http://localhost:5173",
+        "playwright": "1.56.1",
+        "platform": "darwin",
+        "font": "@fontsource-variable/inter@5.3.0",
+        "locale": "en-US",
+        "timeZone": "UTC",
+        "deviceScaleFactor": 1,
+        "viewports": {
+          "desktop": {
+            "width": 1440,
+            "height": 1000
+          },
+          "mobile": {
+            "width": 390,
+            "height": 844
+          }
+        }
+      },
+      "source": {
+        "revision": "d0764bb9b50a416e7a2f735b6f59dee98c559cd1",
+        "dirty": true
+      }
+    },
+    {
+      "id": "mobile-workout-archive-detail",
+      "title": "Full body A: archived template with Restore",
+      "file": "screenshots/mobile-workout-archive-detail.png",
+      "workflow": "mobile-workout-archive",
+      "capturedAt": "2026-12-04T07:21:12.479Z",
+      "width": 390,
+      "height": 844,
+      "sha256": "3f091558398a2d23c3aaab01c18e7c7bebc688b45d33500e257d65bd4522bf63",
+      "captureProfile": {
+        "version": 2,
+        "fixtureVersion": 4,
+        "fixtureDate": "2025-01-15",
+        "fixedBrowserTime": "2025-01-15T09:41:00.000Z",
+        "clock": "Fixed browser Date; real Auth, database, timers, and capture provenance clocks",
+        "browser": "141.0.7390.37",
+        "rasterArgs": [
+          "--disable-gpu",
+          "--disable-partial-raster"
+        ],
+        "origin": "http://localhost:5173",
+        "playwright": "1.56.1",
+        "platform": "darwin",
+        "font": "@fontsource-variable/inter@5.3.0",
+        "locale": "en-US",
+        "timeZone": "UTC",
+        "deviceScaleFactor": 1,
+        "viewports": {
+          "desktop": {
+            "width": 1440,
+            "height": 1000
+          },
+          "mobile": {
+            "width": 390,
+            "height": 844
+          }
+        }
+      },
+      "source": {
+        "revision": "d0764bb9b50a416e7a2f735b6f59dee98c559cd1",
+        "dirty": true
+      }
+    },
+    {
+      "id": "mobile-workout-archive-shown",
+      "title": "Full body A: visible in the library with Show archived enabled",
+      "file": "screenshots/mobile-workout-archive-shown.png",
+      "workflow": "mobile-workout-archive",
+      "capturedAt": "2026-12-04T07:21:13.611Z",
+      "width": 390,
+      "height": 844,
+      "sha256": "8bb6c4ee5733778a10a84cb6cdb1d3fec6fc5eeaf68d492975a7847b95458e9c",
+      "captureProfile": {
+        "version": 2,
+        "fixtureVersion": 4,
+        "fixtureDate": "2025-01-15",
+        "fixedBrowserTime": "2025-01-15T09:41:00.000Z",
+        "clock": "Fixed browser Date; real Auth, database, timers, and capture provenance clocks",
+        "browser": "141.0.7390.37",
+        "rasterArgs": [
+          "--disable-gpu",
+          "--disable-partial-raster"
+        ],
+        "origin": "http://localhost:5173",
+        "playwright": "1.56.1",
+        "platform": "darwin",
+        "font": "@fontsource-variable/inter@5.3.0",
+        "locale": "en-US",
+        "timeZone": "UTC",
+        "deviceScaleFactor": 1,
+        "viewports": {
+          "desktop": {
+            "width": 1440,
+            "height": 1000
+          },
+          "mobile": {
+            "width": 390,
+            "height": 844
+          }
+        }
+      },
+      "source": {
+        "revision": "d0764bb9b50a416e7a2f735b6f59dee98c559cd1",
+        "dirty": true
+      }
+    },
+    {
+      "id": "mobile-plan-archive-detail",
+      "title": "Training day: archived template with Restore",
+      "file": "screenshots/mobile-plan-archive-detail.png",
+      "workflow": "mobile-plan-archive",
+      "capturedAt": "2026-12-04T07:21:17.655Z",
+      "width": 390,
+      "height": 844,
+      "sha256": "c06ed3efc33438801b3754e30d9163bdb27084f0790a1e3eaf72102956a6e84a",
+      "captureProfile": {
+        "version": 2,
+        "fixtureVersion": 4,
+        "fixtureDate": "2025-01-15",
+        "fixedBrowserTime": "2025-01-15T09:41:00.000Z",
+        "clock": "Fixed browser Date; real Auth, database, timers, and capture provenance clocks",
+        "browser": "141.0.7390.37",
+        "rasterArgs": [
+          "--disable-gpu",
+          "--disable-partial-raster"
+        ],
+        "origin": "http://localhost:5173",
+        "playwright": "1.56.1",
+        "platform": "darwin",
+        "font": "@fontsource-variable/inter@5.3.0",
+        "locale": "en-US",
+        "timeZone": "UTC",
+        "deviceScaleFactor": 1,
+        "viewports": {
+          "desktop": {
+            "width": 1440,
+            "height": 1000
+          },
+          "mobile": {
+            "width": 390,
+            "height": 844
+          }
+        }
+      },
+      "source": {
+        "revision": "d0764bb9b50a416e7a2f735b6f59dee98c559cd1",
+        "dirty": true
+      }
+    },
+    {
+      "id": "mobile-plan-archive-shown",
+      "title": "Training day: visible in the library with Show archived enabled",
+      "file": "screenshots/mobile-plan-archive-shown.png",
+      "workflow": "mobile-plan-archive",
+      "capturedAt": "2026-12-04T07:21:18.780Z",
+      "width": 390,
+      "height": 844,
+      "sha256": "1c330fad08fbe0dc491c40e29f325419cdbe17f4e6a38db079689bb946eb1c84",
+      "captureProfile": {
+        "version": 2,
+        "fixtureVersion": 4,
+        "fixtureDate": "2025-01-15",
+        "fixedBrowserTime": "2025-01-15T09:41:00.000Z",
+        "clock": "Fixed browser Date; real Auth, database, timers, and capture provenance clocks",
+        "browser": "141.0.7390.37",
+        "rasterArgs": [
+          "--disable-gpu",
+          "--disable-partial-raster"
+        ],
+        "origin": "http://localhost:5173",
+        "playwright": "1.56.1",
+        "platform": "darwin",
+        "font": "@fontsource-variable/inter@5.3.0",
+        "locale": "en-US",
+        "timeZone": "UTC",
+        "deviceScaleFactor": 1,
+        "viewports": {
+          "desktop": {
+            "width": 1440,
+            "height": 1000
+          },
+          "mobile": {
+            "width": 390,
+            "height": 844
+          }
+        }
+      },
+      "source": {
+        "revision": "d0764bb9b50a416e7a2f735b6f59dee98c559cd1",
+        "dirty": true
+      }
     }
   ],
   "workflows": [
@@ -5814,10 +6158,10 @@
         "The real route and its data requests settled without browser or GraphQL errors"
       ],
       "source": {
-        "revision": "be537de120a2f36424af8ad704c240e1f7caf225",
+        "revision": "d0764bb9b50a416e7a2f735b6f59dee98c559cd1",
         "dirty": true
       },
-      "verifiedAt": "2026-12-02T15:14:02.942Z"
+      "verifiedAt": "2026-12-04T07:20:33.316Z"
     },
     {
       "id": "desktop-root-exercises",
@@ -6079,10 +6423,10 @@
         "The saved template has no labels or exercises; Start session stays disabled until it has exercises"
       ],
       "source": {
-        "revision": "be537de120a2f36424af8ad704c240e1f7caf225",
+        "revision": "d0764bb9b50a416e7a2f735b6f59dee98c559cd1",
         "dirty": true
       },
-      "verifiedAt": "2026-12-02T15:14:28.156Z"
+      "verifiedAt": "2026-12-04T07:20:39.336Z"
     },
     {
       "id": "desktop-plan-create",
@@ -6099,10 +6443,10 @@
         "The meal-only plan opened its detail and a fresh read confirmed its single entry"
       ],
       "source": {
-        "revision": "de33f93d8d2a3aec753ca92c9076b90cabf29135",
+        "revision": "d0764bb9b50a416e7a2f735b6f59dee98c559cd1",
         "dirty": true
       },
-      "verifiedAt": "2026-12-02T18:17:02.315Z"
+      "verifiedAt": "2026-12-04T07:21:07.983Z"
     },
     {
       "id": "desktop-plan-log",
@@ -6135,10 +6479,10 @@
         "Backend confirms the shared lunch time and positions, with Banana still at 120 g"
       ],
       "source": {
-        "revision": "be537de120a2f36424af8ad704c240e1f7caf225",
+        "revision": "d0764bb9b50a416e7a2f735b6f59dee98c559cd1",
         "dirty": true
       },
-      "verifiedAt": "2026-12-02T15:14:59.856Z"
+      "verifiedAt": "2026-12-04T07:20:55.060Z"
     },
     {
       "id": "desktop-meal-edit",
@@ -6597,10 +6941,10 @@
         "The saved template has no labels or exercises; Start session stays disabled until it has exercises"
       ],
       "source": {
-        "revision": "be537de120a2f36424af8ad704c240e1f7caf225",
+        "revision": "d0764bb9b50a416e7a2f735b6f59dee98c559cd1",
         "dirty": true
       },
-      "verifiedAt": "2026-12-02T15:18:39.299Z"
+      "verifiedAt": "2026-12-04T07:21:16.220Z"
     },
     {
       "id": "mobile-plan-log",
@@ -6633,10 +6977,10 @@
         "Backend confirms the shared lunch time and positions, with Banana still at 120 g"
       ],
       "source": {
-        "revision": "be537de120a2f36424af8ad704c240e1f7caf225",
+        "revision": "d0764bb9b50a416e7a2f735b6f59dee98c559cd1",
         "dirty": true
       },
-      "verifiedAt": "2026-12-02T15:18:59.341Z"
+      "verifiedAt": "2026-12-04T07:21:31.394Z"
     },
     {
       "id": "mobile-meal-edit",
@@ -6673,10 +7017,10 @@
         "The meal-only plan opened its detail and a fresh read confirmed its single entry"
       ],
       "source": {
-        "revision": "de33f93d8d2a3aec753ca92c9076b90cabf29135",
+        "revision": "d0764bb9b50a416e7a2f735b6f59dee98c559cd1",
         "dirty": true
       },
-      "verifiedAt": "2026-12-02T18:17:16.729Z"
+      "verifiedAt": "2026-12-04T07:21:44.277Z"
     },
     {
       "id": "mobile-progress-calories",
@@ -6786,14 +7130,106 @@
         "dirty": true
       },
       "verifiedAt": "2026-12-02T15:19:36.289Z"
+    },
+    {
+      "id": "desktop-workout-archive",
+      "title": "Archive and restore a private workout · desktop",
+      "status": "passed",
+      "steps": [
+        "Open /train/workouts/:fixture-id",
+        "Archive Full body A without deleting it",
+        "Open /train/workouts",
+        "Turn on Show archived to reveal the template",
+        "Open the archived template and restore it",
+        "Open /train/workouts"
+      ],
+      "checks": [
+        "The workout was archived, and its existing session stayed linked",
+        "The default list hid the template; Show archived revealed it with an Archived badge",
+        "After Restore, the template reappeared in the default list and the link was unchanged"
+      ],
+      "source": {
+        "revision": "d0764bb9b50a416e7a2f735b6f59dee98c559cd1",
+        "dirty": true
+      },
+      "verifiedAt": "2026-12-04T07:20:37.595Z"
+    },
+    {
+      "id": "desktop-plan-archive",
+      "title": "Archive and restore a nutrition plan · desktop",
+      "status": "passed",
+      "steps": [
+        "Open /nutrition/plans/:fixture-id",
+        "Archive Training day without deleting it",
+        "Open /nutrition/plans",
+        "Turn on Show archived to reveal the template",
+        "Open the archived template and restore it",
+        "Open /nutrition/plans"
+      ],
+      "checks": [
+        "The plan was archived, and its selected day stayed linked",
+        "The default list hid the template; Show archived revealed it with an Archived badge",
+        "After Restore, the template reappeared in the default list and the link was unchanged"
+      ],
+      "source": {
+        "revision": "d0764bb9b50a416e7a2f735b6f59dee98c559cd1",
+        "dirty": true
+      },
+      "verifiedAt": "2026-12-04T07:20:43.410Z"
+    },
+    {
+      "id": "mobile-workout-archive",
+      "title": "Archive and restore a private workout · mobile",
+      "status": "passed",
+      "steps": [
+        "Open /train/workouts/:fixture-id",
+        "Archive Full body A without deleting it",
+        "Open /train/workouts",
+        "Turn on Show archived to reveal the template",
+        "Open the archived template and restore it",
+        "Open /train/workouts"
+      ],
+      "checks": [
+        "The workout was archived, and its existing session stayed linked",
+        "The default list hid the template; Show archived revealed it with an Archived badge",
+        "After Restore, the template reappeared in the default list and the link was unchanged"
+      ],
+      "source": {
+        "revision": "d0764bb9b50a416e7a2f735b6f59dee98c559cd1",
+        "dirty": true
+      },
+      "verifiedAt": "2026-12-04T07:21:14.785Z"
+    },
+    {
+      "id": "mobile-plan-archive",
+      "title": "Archive and restore a nutrition plan · mobile",
+      "status": "passed",
+      "steps": [
+        "Open /nutrition/plans/:fixture-id",
+        "Archive Training day without deleting it",
+        "Open /nutrition/plans",
+        "Turn on Show archived to reveal the template",
+        "Open the archived template and restore it",
+        "Open /nutrition/plans"
+      ],
+      "checks": [
+        "The plan was archived, and its selected day stayed linked",
+        "The default list hid the template; Show archived revealed it with an Archived badge",
+        "After Restore, the template reappeared in the default list and the link was unchanged"
+      ],
+      "source": {
+        "revision": "d0764bb9b50a416e7a2f735b6f59dee98c559cd1",
+        "dirty": true
+      },
+      "verifiedAt": "2026-12-04T07:21:19.918Z"
     }
   ],
   "knownIssues": [],
   "lastRun": {
     "status": "passed",
-    "group": "plan-create",
+    "group": "templates",
     "profile": "all",
-    "startedAt": "2026-12-02T18:16:41.266Z",
-    "finishedAt": "2026-12-02T18:17:16.735Z"
+    "startedAt": "2026-12-04T07:20:29.418Z",
+    "finishedAt": "2026-12-04T07:21:44.289Z"
   }
 }

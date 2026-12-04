@@ -91,6 +91,7 @@ const workout: NonNullable<WorkoutDetailQuery["workout"]> = {
   name: "Test workout",
   description: null,
   isPublic: true,
+  archived: false,
   userId: null,
   workoutLabels: [],
   workoutExercises: [...histories.keys()].map((id, position) => ({

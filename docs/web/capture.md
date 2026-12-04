@@ -110,6 +110,10 @@ nix develop .. --command bun run gallery:capture \
 nix develop .. --command bun run gallery:capture \
   --output ../.nhost-code/tmp/web-gallery-baseline --group progress-photos
 
+# Refresh archive/restore and the affected workout/plan creation and edit views
+nix develop .. --command bun run gallery:capture \
+  --output ../.nhost-code/tmp/web-gallery-baseline --group templates
+
 # Example: inspect just the mobile roots in a fresh diagnostic catalog
 nix develop .. --command bun run gallery:capture \
   --output ../.nhost-code/tmp/web-gallery-mobile-check --profile mobile --group roots

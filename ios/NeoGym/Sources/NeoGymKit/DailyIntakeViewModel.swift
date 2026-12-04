@@ -113,7 +113,30 @@ public final class DailyIntakeViewModel: ObservableObject {
         }
     }
 
+    /// The plan detail and library menu share the same fresh, local-today write.
+    public static func usePlanForToday(
+        _ plan: NutritionPlan,
+        repository: any NutritionFoodMealRepositoryProtocol
+    ) async -> Loadable<String> {
+        guard !plan.isArchived else {
+            return .failed(message: "Restore this plan before selecting it for a day.")
+        }
+        let today = DailyIntakeViewModel(date: IntakeGrouping.formatLocalDate(), repository: repository)
+        await today.load()
+        guard case .loaded = today.state else {
+            return .failed(message: today.state.errorMessage ?? "Couldn't load today's log.")
+        }
+        guard await today.updatePlan(nutritionPlanId: plan.id) else {
+            return .failed(message: today.mutationState.errorMessage ?? "Couldn't update today's plan.")
+        }
+        return .loaded("Today now follows \(plan.name).")
+    }
+
     public func updatePlan(nutritionPlanId: String?) async -> Bool {
+        if let nutritionPlanId, payload?.nutritionPlans.contains(where: { $0.id == nutritionPlanId && $0.isArchived }) == true {
+            mutationState = .failed(message: "Restore this plan before selecting it for a day.", previous: nil)
+            return false
+        }
         mutationState = .loading(previous: mutationState.value)
         do {
             let dayId: String

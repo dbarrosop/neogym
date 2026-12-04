@@ -5,20 +5,25 @@ import Foundation
 public final class NutritionPlansListViewModel: ObservableObject {
     @Published public private(set) var state: Loadable<[NutritionPlan]> = .idle
     @Published public var searchText = ""
+    @Published public var showArchived = false
+    @Published public private(set) var archiveState: Loadable<Bool> = .idle
 
     private let repository: any NutritionFoodMealRepositoryProtocol
+    private var loadRevision = 0
 
     public init(repository: any NutritionFoodMealRepositoryProtocol) {
         self.repository = repository
     }
 
     public var plans: [NutritionPlan] { state.value ?? [] }
+    public var hasArchived: Bool { plans.contains(where: \.isArchived) }
     public var isFiltered: Bool { !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
     public var filteredPlans: [NutritionPlan] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        guard !query.isEmpty else { return plans }
-        return plans.filter { plan in
+        let visible = showArchived ? plans : plans.filter { !$0.isArchived }
+        guard !query.isEmpty else { return visible }
+        return visible.filter { plan in
             plan.name.lowercased().contains(query)
                 || (plan.description?.lowercased().contains(query) ?? false)
                 || plan.nutritionPlanMeals.contains { slot in
@@ -45,25 +50,57 @@ public final class NutritionPlansListViewModel: ObservableObject {
     public func clearSearch() { searchText = "" }
 
     public func load() async {
+        guard !archiveState.isLoading else { return }
+        loadRevision += 1
+        let revision = loadRevision
         state = .loading(previous: state.value)
         do {
             for try await plans in repository.nutritionPlanListUpdates() {
+                guard revision == loadRevision else { return }
                 state = .loaded(plans)
             }
-        } catch where GraphQLDomainError.isCancellation(error) {
-            state = state.cancellationFallback
         } catch {
-            state = .failed(message: GraphQLDomainError.map(error).localizedDescription, previous: state.value)
+            guard revision == loadRevision else { return }
+            state = GraphQLDomainError.isCancellation(error)
+                ? state.cancellationFallback
+                : .failed(message: GraphQLDomainError.map(error).localizedDescription, previous: state.value)
         }
     }
+
+    public func setArchived(_ archived: Bool, planId: String) async -> Bool {
+        guard plans.contains(where: { $0.id == planId }), !archiveState.isLoading else { return false }
+        archiveState = .loading()
+        do {
+            try await repository.setPlanArchived(id: planId, archived: archived)
+            // An older list stream must not overwrite the confirmed write.
+            loadRevision += 1
+            state = .loaded(plans.map { plan in
+                var plan = plan
+                if plan.id == planId { plan.archived = archived }
+                return plan
+            })
+            archiveState = .loaded(archived)
+            return true
+        } catch {
+            archiveState = .failed(message: GraphQLDomainError.map(error).localizedDescription)
+            return false
+        }
+    }
+
+    public func clearArchiveFeedback() {
+        if !archiveState.isLoading { archiveState = .idle }
+    }
+
 }
 
 @MainActor
 public final class NutritionPlanDetailViewModel: ObservableObject {
     @Published public private(set) var state: Loadable<NutritionPlan> = .idle
+    @Published public private(set) var archiveState: Loadable<Bool> = .idle
 
     public let planId: String
     private let repository: any NutritionFoodMealRepositoryProtocol
+    private var loadRevision = 0
 
     public init(planId: String, repository: any NutritionFoodMealRepositoryProtocol) {
         self.planId = planId
@@ -72,23 +109,47 @@ public final class NutritionPlanDetailViewModel: ObservableObject {
 
     public var plan: NutritionPlan? { state.value }
 
+    public func setArchived(_ archived: Bool) async -> Bool {
+        guard plan != nil, !archiveState.isLoading else { return false }
+        archiveState = .loading(previous: nil)
+        do {
+            try await repository.setPlanArchived(id: planId, archived: archived)
+            // A detail load already in flight must not overwrite this write.
+            loadRevision += 1
+            if var plan {
+                plan.archived = archived
+                state = .loaded(plan)
+            }
+            archiveState = .loaded(archived)
+            return true
+        } catch {
+            archiveState = .failed(message: GraphQLDomainError.map(error).localizedDescription, previous: nil)
+            return false
+        }
+    }
+
     public func load() async {
+        guard !archiveState.isLoading else { return }
+        loadRevision += 1
+        let revision = loadRevision
         state = .loading(previous: state.value)
         do {
             var receivedValue = false
             var latestPlan: NutritionPlan?
             for try await plan in repository.nutritionPlanUpdates(id: planId) {
+                guard revision == loadRevision else { return }
                 receivedValue = true
                 latestPlan = plan
                 if let plan { state = .loaded(plan) }
             }
-            if receivedValue, latestPlan == nil {
+            if revision == loadRevision, receivedValue, latestPlan == nil {
                 state = .failed(message: "Plan not found.", previous: nil)
             }
-        } catch where GraphQLDomainError.isCancellation(error) {
-            state = state.cancellationFallback
         } catch {
-            state = .failed(message: GraphQLDomainError.map(error).localizedDescription, previous: state.value)
+            guard revision == loadRevision else { return }
+            state = GraphQLDomainError.isCancellation(error)
+                ? state.cancellationFallback
+                : .failed(message: GraphQLDomainError.map(error).localizedDescription, previous: state.value)
         }
     }
 }

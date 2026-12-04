@@ -1601,6 +1601,10 @@ enum nutritionPlans_select_column {
   """
   column name
   """
+  archived
+  """
+  column name
+  """
   createdAt
   """
   column name
@@ -1627,6 +1631,10 @@ enum nutritionPlans_select_column {
 update columns of table "nutrition_plans"
 """
 enum nutritionPlans_update_column {
+  """
+  column name
+  """
+  archived
   """
   column name
   """
@@ -2122,6 +2130,10 @@ enum workouts_select_column {
   """
   column name
   """
+  archived
+  """
+  column name
+  """
   createdAt
   """
   column name
@@ -2152,6 +2164,10 @@ enum workouts_select_column {
 update columns of table "workouts"
 """
 enum workouts_update_column {
+  """
+  column name
+  """
+  archived
   """
   column name
   """
@@ -8096,6 +8112,7 @@ type nutritionPlanMeals_variance_fields {
 columns and relationships of "nutrition_plans"
 """
 type nutritionPlans {
+  archived: Boolean!
   createdAt: timestamptz!
   description: String
   id: uuid!
@@ -14751,6 +14768,7 @@ type workoutStrengthHistoryRows {
 columns and relationships of "workouts"
 """
 type workouts {
+  archived: Boolean!
   createdAt: timestamptz!
   description: String
   id: uuid!
@@ -18955,6 +18973,7 @@ input nutritionPlans_bool_exp {
   _and: [nutritionPlans_bool_exp!]
   _not: nutritionPlans_bool_exp
   _or: [nutritionPlans_bool_exp!]
+  archived: Boolean_comparison_exp
   createdAt: timestamptz_comparison_exp
   description: String_comparison_exp
   id: uuid_comparison_exp
@@ -19000,6 +19019,7 @@ input nutritionPlans_on_conflict {
 Ordering options when selecting data from "nutrition_plans".
 """
 input nutritionPlans_order_by {
+  archived: order_by
   createdAt: order_by
   description: order_by
   id: order_by
@@ -19020,6 +19040,7 @@ input nutritionPlans_pk_columns_input {
 input type for updating data in table "nutrition_plans"
 """
 input nutritionPlans_set_input {
+  archived: Boolean
   description: String
   name: String
 }
@@ -19040,6 +19061,7 @@ input nutritionPlans_stream_cursor_input {
 Initial value of the column from where the streaming should start
 """
 input nutritionPlans_stream_cursor_value_input {
+  archived: Boolean
   createdAt: timestamptz
   description: String
   id: uuid
@@ -20571,6 +20593,7 @@ input workouts_bool_exp {
   _and: [workouts_bool_exp!]
   _not: workouts_bool_exp
   _or: [workouts_bool_exp!]
+  archived: Boolean_comparison_exp
   createdAt: timestamptz_comparison_exp
   description: String_comparison_exp
   id: uuid_comparison_exp
@@ -20617,6 +20640,7 @@ input workouts_on_conflict {
 Ordering options when selecting data from "workouts".
 """
 input workouts_order_by {
+  archived: order_by
   createdAt: order_by
   description: order_by
   id: order_by
@@ -20638,6 +20662,7 @@ input workouts_pk_columns_input {
 input type for updating data in table "workouts"
 """
 input workouts_set_input {
+  archived: Boolean
   description: String
   name: String
 }
@@ -20658,6 +20683,7 @@ input workouts_stream_cursor_input {
 Initial value of the column from where the streaming should start
 """
 input workouts_stream_cursor_value_input {
+  archived: Boolean
   createdAt: timestamptz
   description: String
   id: uuid
