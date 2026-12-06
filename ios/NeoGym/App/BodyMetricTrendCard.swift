@@ -108,10 +108,10 @@ struct BodyMetricTrendCard: View {
                     weeklySeries(.weight, weight, axis: .left),
                     weeklySeries(.bodyFat, fat, axis: hasWeight ? .right : .left)
                 ],
-                maxRenderedPoints: .max, allowsSeriesToggling: false,
+                maxRenderedPoints: .max, allowsSeriesToggling: false, centerZero: true,
                 emptyMessage: "No comparable weeks in this period.",
                 accessibilityLabel: "\(view) weekly change",
-                localDatePlot: LocalDatePlot(days: range, height: 168, centerZero: true, zeroAxis: .left)
+                localDatePlot: LocalDatePlot(days: range, height: 168)
             )
             if hasWeight != hasFat {
                 Text("No comparable weeks for \(hasWeight ? "body fat" : "weight") in this period.")

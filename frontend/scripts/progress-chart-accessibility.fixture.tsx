@@ -248,7 +248,8 @@ function weeklyVolumeSummary() {
   const value = weeklyVolumeLabel(volumes.get(lastWeek) ?? 0);
   return `Weekly strength volume, week of ${week}: latest ${value} in the week of ${week}. ${partial}`;
 }
-const bothAxes = "on the right; both lines start at the same height.";
+const bothAxes = (date: string) =>
+  `on the right. The series align on ${chartDate(date)}. The scales are separate.`;
 
 try {
   await checkChart(Muscles, [
@@ -256,7 +257,7 @@ try {
   ]);
   await checkChart(Strength, [
     weeklyVolumeSummary(),
-    `Bench Press volume and estimated one-rep max, ${chartDate(start)} to ${chartDate(today)}. Volume: lowest 500 kg, highest 500 kg, average 500 kg, latest 500 kg on ${chartDate(today)}. Est. 1RM: lowest 92.5 kg, highest 100 kg, average ${metricFormat.estimatedOneRepMax(96.25)}, latest 100 kg on ${chartDate(middle)}. Volume on the left axis, Est. 1RM ${bothAxes}`,
+    `Bench Press volume and estimated one-rep max, ${chartDate(start)} to ${chartDate(today)}. Volume: lowest 500 kg, highest 500 kg, average 500 kg, latest 500 kg on ${chartDate(today)}. Est. 1RM: lowest 92.5 kg, highest 100 kg, average ${metricFormat.estimatedOneRepMax(96.25)}, latest 100 kg on ${chartDate(middle)}. Volume on the left axis, Est. 1RM ${bothAxes(start)}`,
     `Row volume, ${chartDate(start)} to ${chartDate(today)}: lowest 0 kg, highest 100 kg, average 50 kg, latest 100 kg on ${chartDate(today)}.`,
   ]);
   // Body: one paired plot, not two independent first-value alignments.
@@ -289,7 +290,7 @@ try {
   await checkChart(Energy, [
     `Active and resting energy per day, ${chartDate(start)} to ${chartDate(middle)}. Active: latest 350 kcal on ${chartDate(start)}. Resting: lowest 1,750 kcal, highest 1,800 kcal, average 1,775 kcal, latest 1,750 kcal on ${chartDate(middle)}. Today so far: 0 kcal.`,
     `Calories consumed per day and 7-day average, ${chartDate(start)} to ${chartDate(middle)}. Daily: lowest ${kcal(2000)}, highest ${kcal(2500)}, average ${kcal(2250)}, latest ${kcal(2500)} on ${chartDate(middle)}. 7-day avg: lowest ${kcal(2000)}, highest ${kcal(2250)}, latest ${kcal(2250)} on ${chartDate(middle)}. Today so far: ${kcal(800)}.`,
-    `Net calories, daily and 7-day average, ${chartDate(start)} to ${chartDate(middle)}. Daily: lowest ${signed(-150)}, highest ${signed(750)}, average ${signed(300)}, latest ${signed(750)} on ${chartDate(middle)}. 7-day avg: lowest ${signed(-150)}, highest ${signed(300)}, latest ${signed(300)} on ${chartDate(middle)}.`,
+    `Net calories, daily and 7-day average, ${chartDate(start)} to ${chartDate(middle)}. Daily: lowest ${signed(-150)}, highest ${signed(750)}, average ${signed(300)}, latest ${signed(750)} on ${chartDate(middle)}. 7-day avg: lowest ${signed(-150)}, highest ${signed(300)}, latest ${signed(300)} on ${chartDate(middle)}. Dashed zero line.`,
   ]);
   // "Average out" covers the full days in the chart's window, never today.
   const averageOut = () =>
@@ -356,9 +357,9 @@ try {
   const net = metricFormat.netKcal;
   await checkChart(Overview, [
     weeklyVolumeSummary(),
-    `Weight and body fat 7-day averages, ${chartDate(prior)} to ${chartDate(today)}. Weight · 7-day avg: lowest ${metricFormat.weightAverage(80)}, highest ${metricFormat.weightAverage(Math.max(...weights))}, latest ${metricFormat.weightAverage(weights[2] ?? 0)} on ${chartDate(today)}. Body fat · 7-day avg: lowest ${metricFormat.bodyFat(bodyFat[1] ?? 0)}, highest 18.2 %, latest ${metricFormat.bodyFat(bodyFat[1] ?? 0)} on ${chartDate(today)}. Weight · 7-day avg on the left axis, Body fat · 7-day avg ${bothAxes} No readings ${formatDateRange(addLocalDateDays(prior, 1), addLocalDateDays(start, -1))}; the lines join across the gap.`,
-    `Net calories, daily and 7-day average, ${chartDate(start)} to ${chartDate(middle)}. Daily: lowest ${net(-150)}, highest ${net(250)}, average ${net(50)}, latest ${net(250)} on ${chartDate(middle)}. 7-day avg: lowest ${net(-150)}, highest ${net(50)}, latest ${net(50)} on ${chartDate(middle)}.`,
-    `Weekly weight change and logged Net 7-day average, ${chartDate(start)} to ${chartDate(middle)}. Weight change: lowest ${metricFormat.weightChange((weights[1] ?? 0) - 80)}, highest ${metricFormat.weightChange(2.4)}, average ${metricFormat.weightChange((2.4 + (weights[1] ?? 0) - 80) / 2)}, latest ${metricFormat.weightChange((weights[1] ?? 0) - 80)} on ${chartDate(middle)}. Logged Net · 7-day avg: lowest ${net(-150)}, highest ${net(50)}, latest ${net(50)} on ${chartDate(middle)}. Weight change on the left axis (kg): latest seven days versus the preceding seven. Gaps in weight change mean no comparison; isolated points can use a single reading in a week. Logged Net on the right axis (kcal), with a dashed zero line.`,
+    `Weight and body fat 7-day averages, ${chartDate(prior)} to ${chartDate(today)}. Weight · 7-day avg: lowest ${metricFormat.weightAverage(80)}, highest ${metricFormat.weightAverage(Math.max(...weights))}, latest ${metricFormat.weightAverage(weights[2] ?? 0)} on ${chartDate(today)}. Body fat · 7-day avg: lowest ${metricFormat.bodyFat(bodyFat[1] ?? 0)}, highest 18.2 %, latest ${metricFormat.bodyFat(bodyFat[1] ?? 0)} on ${chartDate(today)}. Weight · 7-day avg on the left axis, Body fat · 7-day avg ${bothAxes(middle)} No readings ${formatDateRange(addLocalDateDays(prior, 1), addLocalDateDays(start, -1))}; the lines join across the gap.`,
+    `Net calories, daily and 7-day average, ${chartDate(start)} to ${chartDate(middle)}. Daily: lowest ${net(-150)}, highest ${net(250)}, average ${net(50)}, latest ${net(250)} on ${chartDate(middle)}. 7-day avg: lowest ${net(-150)}, highest ${net(50)}, latest ${net(50)} on ${chartDate(middle)}. Dashed zero line.`,
+    `Weekly weight change and logged Net 7-day average, ${chartDate(start)} to ${chartDate(middle)}. Weight change: lowest ${metricFormat.weightChange((weights[1] ?? 0) - 80)}, highest ${metricFormat.weightChange(2.4)}, average ${metricFormat.weightChange((2.4 + (weights[1] ?? 0) - 80) / 2)}, latest ${metricFormat.weightChange((weights[1] ?? 0) - 80)} on ${chartDate(middle)}. Logged Net · 7-day avg: lowest ${net(-150)}, highest ${net(50)}, latest ${net(50)} on ${chartDate(middle)}. Weight change on the left axis (kg): latest seven days versus the preceding seven. Gaps in weight change mean no comparison; isolated points can use a single reading in a week. Logged Net on the right axis (kcal). Shared dashed zero line.`,
   ]);
   assert(container.textContent?.includes(coverage));
   assert(container.textContent?.includes("Consumed 2,250 · burned 2,200 per day"));

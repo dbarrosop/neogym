@@ -56,7 +56,7 @@ mock.module("@/components/charts/trend-chart", () => ({
         aria-label={props.title}
         data-from={props.domain?.start}
         data-through={props.domain?.end}
-        data-zero={props.zeroLine}
+        data-zero={model.zeroAxis}
         data-aligned={String(model.startAligned)}
         data-axes={JSON.stringify(model.axes)}
         data-series={JSON.stringify(props.series)}
@@ -164,7 +164,7 @@ try {
   assert.match(card.textContent ?? "", /Weight unavailable/);
   let axes = JSON.parse(chart.getAttribute("data-axes") ?? "null");
   assert.equal(axes.left, null);
-  assert(axes.right.domain[0] <= 0);
+  assert.equal(axes.right.ticks[1], 0);
 
   bodyFails = false;
   await settle(() => button("Retry", section("Body")).click());
@@ -176,7 +176,11 @@ try {
   axes = JSON.parse(chart.getAttribute("data-axes") ?? "null");
   assert(axes.left.labels.at(-1).endsWith(" kg"));
   assert(axes.right.labels.at(-1).endsWith(" kcal"));
-  assert.equal(axes.left.domain[0], 0, "The weight change axis includes zero");
+  assert.equal(chart.getAttribute("data-zero"), "left");
+  for (const axis of [axes.left, axes.right]) {
+    assert.equal(axis.ticks[1], 0, "Both one-sided series center on zero");
+    assert.equal(axis.domain[0], -axis.domain[1]);
+  }
   const [weight, net] = JSON.parse(chart.getAttribute("data-series") ?? "null");
   assert.equal(weight.name, "Weight change");
   assert.equal(net.rollingAverage, true);
@@ -188,6 +192,7 @@ try {
   ]);
   const energyPlot = section("Energy").querySelector('[role="img"]');
   assert.equal(energyPlot?.getAttribute("data-from"), "2026-02-11");
+  assert.equal(energyPlot?.getAttribute("data-zero"), "left");
   assert.deepEqual(JSON.parse(energyPlot?.getAttribute("data-series") ?? "null")[1].points, [
     { date: "2026-03-11", value: 777 },
   ]);

@@ -251,10 +251,10 @@ try {
       "average −433 kcal, latest −600 kcal on 11 Nov.",
   );
 
-  // 3. Exercise volume and Est. 1RM on start-aligned left and right axes.
+  // 3. Exercise volume and Est. 1RM align at the first shared reading on separate axes.
   const sessions = ["2026-10-08", "2026-10-15", "2026-10-22", "2026-10-29", "2026-11-05", day(12)];
   const volume = [3_500, 3_000, 2_800, 3_100, 4_000, 2_660];
-  const estimate = [166.7, 169, 173.3, 175.5, 180, 172.7];
+  const estimate = [169, 173.3, 175.5, 180, 172.7];
   await render({
     title: "Romanian Deadlift volume and estimated one-rep max",
     period: "session",
@@ -274,7 +274,7 @@ try {
         name: "Est. 1RM",
         color: "chart-2",
         axis: "right",
-        points: sessions.map((date, index) => ({ date, value: estimate[index] ?? 0 })),
+        points: sessions.slice(1).map((date, index) => ({ date, value: estimate[index] ?? 0 })),
         format: metricFormat.estimatedOneRepMax,
       },
     ],
@@ -284,14 +284,21 @@ try {
     curves.map((curve) => curve.getAttribute("stroke")),
     ["var(--color-chart-1)", "var(--color-chart-2)"],
   );
-  const [volumeStart, estimateStart] = curves.map((curve) => vertices(curve)[0]);
-  assert(volumeStart && estimateStart);
-  assert(Math.abs((volumeStart[1] ?? 0) - (estimateStart[1] ?? 0)) < 0.01, "Both start level");
+  const volumeStart = curves[0] && vertices(curves[0])[0];
+  const volumeShared = curves[0] && vertices(curves[0])[1];
+  const estimateStart = curves[1] && vertices(curves[1])[0];
+  assert(volumeStart && volumeShared && estimateStart);
+  assert.equal(volumeShared[0], estimateStart[0]);
+  assert(
+    Math.abs((volumeShared[1] ?? 0) - (estimateStart[1] ?? 0)) < 0.01,
+    "Both lines align at the first shared date",
+  );
+  assert.notEqual(volumeStart[1], estimateStart[1], "Earlier volume keeps its true position");
   assert.equal(all(".recharts-yAxis-tick-labels").length, 2, "Left and right labels");
   const labels = one('svg[role="application"]').getAttribute("aria-label") ?? "";
   assert(
     labels.endsWith(
-      "Volume on the left axis, Est. 1RM on the right; both lines start at the same height.",
+      "Volume on the left axis, Est. 1RM on the right. The series align on 15 Oct. The scales are separate.",
     ),
     labels,
   );
@@ -343,7 +350,7 @@ try {
   // In a segmented line, rows with only the other series must not restart the curve.
   await render({
     title: "Weekly weight change and Net with different observation dates",
-    alignAxes: false,
+    centerZero: true,
     locale,
     series: [
       {
@@ -376,6 +383,19 @@ try {
     context?.classList.contains("text-muted-foreground"),
     "Summary and change context stay neutral",
   );
+  const baseline = one(".trend-chart-zero-line line");
+  assert.equal(baseline.getAttribute("stroke-dasharray"), "3 3");
+  const zeroY = baseline.getAttribute("y1");
+  const zeros = all(".recharts-yAxis-tick-labels text").filter((tick) => tick.textContent === "0");
+  assert.equal(zeros.length, 2);
+  assert(zeros.every((tick) => tick.getAttribute("y") === zeroY));
+  assert(
+    all(".recharts-cartesian-grid-horizontal line").every(
+      (line) => line.getAttribute("y1") !== zeroY,
+    ),
+  );
+  assert(inspection().textContent?.includes("Weight change · left axis"));
+  assert(inspection().textContent?.includes("Net · right axis"));
   const weightCurve = one('.recharts-line-curve[stroke="var(--color-chart-1)"]');
   const weightPath = weightCurve.getAttribute("d") ?? "";
   assert.deepEqual(weightPath.match(/[ML]/g), ["M", "L", "L", "M"], weightPath);

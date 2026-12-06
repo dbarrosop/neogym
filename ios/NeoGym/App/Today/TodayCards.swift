@@ -424,8 +424,8 @@ struct TodayBodyCard: View {
 }
 
 /// Weight (chart 1) and body fat (chart 2) as raw daily readings with a dot
-/// each, on their own axes scaled so both start at the same height (they
-/// overlap where they move in step), joined across missing days, with the
+/// each, aligned on the first shared date when there is one, joined across
+/// missing days, with the
 /// first and last dates below and recent-week context in the readout.
 private struct TodayBodyChart: View {
     let weight: BodyMetricTrend

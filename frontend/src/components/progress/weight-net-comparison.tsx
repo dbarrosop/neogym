@@ -32,7 +32,7 @@ export function OverviewWeightNetCard({
     weight.length > 0
       ? "Weight change on the left axis (kg): latest seven days versus the preceding seven. Gaps in weight change mean no comparison; isolated points can use a single reading in a week."
       : "",
-    net.length > 0 ? "Logged Net on the right axis (kcal), with a dashed zero line." : "",
+    net.length > 0 ? "Logged Net on the right axis (kcal)." : "",
   ].filter(Boolean);
   return (
     <OverviewCard title="Weight change & logged Net" className="col-span-full">
@@ -42,14 +42,10 @@ export function OverviewWeightNetCard({
           height={200}
           domain={domain}
           xTicks="first-last"
-          alignAxes={false}
+          centerZero
           minGapDays={0}
           summaryNote={axisNotes.join(" ")}
-          axes={{
-            left: { includeZero: true, unit: "kg" },
-            right: { includeZero: true, unit: "kcal" },
-          }}
-          {...(net.length > 0 ? { zeroLine: "right" as const } : {})}
+          axes={{ left: { unit: "kg" }, right: { unit: "kcal" } }}
           series={[
             {
               id: "weight",

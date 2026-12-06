@@ -123,8 +123,8 @@ export function BodyWeeklyChart({
   const left = METRICS[hasWeight ? "weight" : "bodyFat"];
   const view = paired ? "Weight and body fat" : left.title;
   const axesNote = paired
-    ? "Weight in kilograms on the left, body fat in percentage points on the right. The dashed zero line is shared."
-    : `Dashed zero line. ${left.title} in ${hasWeight ? "kilograms" : "percentage points"}.`;
+    ? "Weight in kilograms on the left, body fat in percentage points on the right."
+    : `${left.title} in ${hasWeight ? "kilograms" : "percentage points"}.`;
   return (
     <div className="flex min-w-0 flex-col gap-2.5">
       <TrendChart
@@ -133,11 +133,8 @@ export function BodyWeeklyChart({
         xTicks="first-last"
         minGapDays={0}
         summaryNote={`Shown ${formatDateRange(domain.start, domain.end, { year: true })}. ${axesNote} Gaps mean no comparison; isolated points can use a single reading in a week.`}
-        axes={{
-          left: { unit: left.changeUnit, centerZero: true },
-          right: { unit: METRICS.bodyFat.changeUnit, centerZero: true },
-        }}
-        zeroLine="left"
+        axes={{ left: { unit: left.changeUnit }, right: { unit: METRICS.bodyFat.changeUnit } }}
+        centerZero
         series={[
           ...(hasWeight ? [weeklySeries("weight", weight, "left")] : []),
           ...(hasFat ? [weeklySeries("bodyFat", bodyFat, hasWeight ? "right" : "left")] : []),

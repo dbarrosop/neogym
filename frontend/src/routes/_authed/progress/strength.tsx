@@ -159,7 +159,7 @@ function WeeklyVolumeCard({
         title="Weekly strength volume"
         period="week"
         height={220}
-        axes={{ left: { unit: "kg" } }}
+        axes={{ left: { includeZero: true, unit: "kg" } }}
         series={[
           {
             id: "volume",

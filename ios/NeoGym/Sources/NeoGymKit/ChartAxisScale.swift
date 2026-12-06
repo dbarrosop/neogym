@@ -46,7 +46,7 @@ public struct ChartAxisScale: Equatable, Sendable {
         }
         if low == high {
             let padding = Swift.max(abs(low) * 0.05, 1)
-            if !(includesZero && low == 0) { low -= padding }
+            low = low >= 0 ? Swift.max(0, low - padding) : low - padding
             high += padding
         }
         var step = niceStep(atLeast: (high - low) / 2, format: format)
@@ -76,15 +76,15 @@ public struct ChartAxisScale: Equatable, Sendable {
         aligned(first, second, anchors: nil)
     }
 
-    /// Fit all values on each axis, but align the averages on their earliest shared observation.
+    /// Fit all values on each axis, but align the two series on their earliest shared observation.
     /// Observations are ordered by date. No overlap means no alignment.
     public static func sharedDateAligned<Day: Hashable>(
         _ first: [Double], _ second: [Double],
-        firstAverage: [(day: Day, value: Double)], secondAverage: [(day: Day, value: Double)],
-        minimumStep: Double
+        firstReadings: [(day: Day, value: Double)], secondReadings: [(day: Day, value: Double)],
+        minimumStep: Double = 0
     ) -> (left: ChartAxisScale, right: ChartAxisScale, day: Day)? {
-        let secondByDay = Dictionary(secondAverage.map { ($0.day, $0.value) }, uniquingKeysWith: { first, _ in first })
-        for point in firstAverage {
+        let secondByDay = Dictionary(secondReadings.filter { $0.value.isFinite }.map { ($0.day, $0.value) }, uniquingKeysWith: { first, _ in first })
+        for point in firstReadings where point.value.isFinite {
             if let match = secondByDay[point.day],
                let (left, right) = aligned(first, second, anchors: (point.value, match), minimumStep: minimumStep) {
                 return (left, right, point.day)
@@ -178,8 +178,9 @@ public struct ChartAxisScale: Equatable, Sendable {
         }
         let magnitude = Swift.max(abs(min), abs(max))
         let snapped = abs(value) < step * 1e-6 ? 0 : value
+        if snapped == 0 { return "0" }
         let digits: String
-        if magnitude >= 10_000 {
+        if magnitude >= 10_000, step >= 100 {
             digits = (abs(snapped) / 1000).formatted(
                 .number.precision(.fractionLength(0 ... 1)).grouping(.never).locale(locale)
             ) + "k"

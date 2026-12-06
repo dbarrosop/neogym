@@ -589,7 +589,7 @@ function StrengthProgress({
   );
 }
 
-/** One chart, volume (Chart 1, left) and Est. 1RM (Chart 2, right) starting level. */
+/** One chart, volume (Chart 1, left) and Est. 1RM (Chart 2, right) aligned at the first shared session. */
 function StrengthProgressChart({
   points,
   exerciseName,

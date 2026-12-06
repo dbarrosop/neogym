@@ -33,8 +33,7 @@ struct TimeSeriesChartSeries: Identifiable {
     let color: Color
     let style: TimeSeriesChartSeriesStyle
     let axis: TimeSeriesChartAxis
-    /// Keeps zero on the value axis: counts and energy start at 0, and
-    /// signed series (net calories) show where they cross it.
+    /// Starts an unsigned magnitude axis at zero (e.g. counts or energy). Bars do this automatically.
     let includesZero: Bool
     let points: [TimeSeriesChartDataPoint]
     /// Displayed on the top tick. Empty for unitless metrics and clock-formatted durations.
@@ -100,6 +99,7 @@ struct TimeSeriesChartPanel: Identifiable {
     var emptyMessage = "No data in this range."
     var accessibilityLabel = "Time series chart"
     var accessibilityValue: String?
+    var centerZero = false
 }
 
 /// An explicit local calendar window, independent of the dates of the observations.
@@ -107,8 +107,6 @@ struct LocalDatePlot {
     let days: ClosedRange<Date>
     let height: CGFloat
     var alignAveragesOnSharedDay = false
-    var centerZero = false
-    var zeroAxis: TimeSeriesChartAxis?
 }
 
 /// One value axis: which side, and its rounded `ChartAxisScale`. Labels are

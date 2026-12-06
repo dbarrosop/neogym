@@ -48,7 +48,8 @@ export function OverviewEnergyCard({
             height={120}
             xTicks="first-last"
             domain={{ start: range.start, end: yesterday }}
-            axes={{ left: { includeZero: true, unit: "kcal" } }}
+            axes={{ left: { unit: "kcal" } }}
+            centerZero
             series={[
               {
                 id: "daily",

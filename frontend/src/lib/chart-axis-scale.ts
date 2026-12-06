@@ -81,7 +81,7 @@ function niceStepFor(value: number, format: AxisValueFormat): number {
 }
 
 export interface RoundedAxisOptions {
-  /** Keep zero on the axis: counts, energy and net values. */
+  /** Start at zero for unsigned magnitudes (counts, energy). */
   includeZero?: boolean;
   format?: AxisValueFormat;
 }
@@ -107,9 +107,7 @@ export function roundedAxisScale(
   }
   if (low === high) {
     const padding = Math.max(Math.abs(low) * 0.05, 1);
-    if (!(includeZero && low === 0)) {
-      low -= padding;
-    }
+    low = low >= 0 ? Math.max(0, low - padding) : low - padding;
     high += padding;
   }
   let step = niceStepFor((high - low) / 2, format);
@@ -230,6 +228,9 @@ export function axisLabel(
   }
   const magnitude = Math.max(Math.abs(scale.min), Math.abs(max));
   const snapped = Math.abs(value) < scale.step * 1e-6 ? 0 : value;
+  if (snapped === 0) {
+    return "0";
+  }
   let digits: string;
   if (magnitude >= 10_000 && scale.step >= 100) {
     digits = `${labelFormat(locale, 1, false).format(Math.abs(snapped) / 1000)}k`;

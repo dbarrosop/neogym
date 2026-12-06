@@ -203,6 +203,15 @@ try {
     const colors = new Set(seriesColors(chartRoot(title)));
     assert.deepEqual([...colors], [color], `${title} is drawn in ${color} only`);
   }
+  const netChart = chartRoot("Net calories");
+  const netTicks = all(".recharts-yAxis-tick-labels text", netChart);
+  assert.equal(netTicks[1]?.textContent, "0");
+  assert.equal(
+    netTicks[1]?.getAttribute("y"),
+    netChart.querySelector(".trend-chart-zero-line line")?.getAttribute("y1"),
+  );
+  const consumedTicks = all(".recharts-yAxis-tick-labels text", chartRoot("Calories consumed"));
+  assert.equal(consumedTicks[0]?.textContent, "0");
   const energyLines = all(".recharts-line-curve", chartRoot("Active and resting energy")).map(
     (line) => line.getAttribute("stroke"),
   );
@@ -271,7 +280,7 @@ try {
   await settle(() =>
     chart.dispatchEvent(new window.KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true })),
   );
-  assert.match(readout?.textContent ?? "", /Body fat—No reading for this date/);
+  assert.match(readout?.textContent ?? "", /Body fat · right axis—No reading for this date/);
   await settle(() =>
     root.render(
       <ResponsiveContainer width={390} height={180}>

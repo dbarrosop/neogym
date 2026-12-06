@@ -35,8 +35,6 @@ import { cn } from "@/lib/utils";
 export interface TrendChartProps extends TrendChartModelOptions {
   /** Chart height in px, excluding the readout (default 180). */
   height?: number;
-  /** Draw a dashed reference at zero on this axis. The axis must include zero. */
-  zeroLine?: TrendAxisModel["side"];
   /** Fill of the open partial dot: the surface the chart sits on (default the card). */
   surface?: string;
   className?: string;
@@ -66,6 +64,7 @@ function TrendInspection({
   row: TrendChartRow;
 }) {
   const lines = model.lines.filter((line) => line.count > 0 || line.partialX !== null);
+  const paired = model.axes.left !== null && model.axes.right !== null;
   const detailLines = model.rows.reduce(
     (max, point) => Math.max(max, point.entries.filter((entry) => entry.detail).length),
     0,
@@ -103,7 +102,10 @@ function TrendInspection({
             <p className="flex items-start justify-between gap-2 font-medium tabular-nums">
               <span className="inline-flex min-w-0 items-center gap-1.5 text-muted-foreground">
                 <ChartSwatch color={line.series.color} style={line.style} />
-                <span>{line.series.name}</span>
+                <span>
+                  {line.series.name}
+                  {paired ? ` · ${line.axis} axis` : ""}
+                </span>
               </span>
               {reading ? (
                 <span className="text-right text-foreground">
@@ -394,7 +396,6 @@ function InspectionTarget({
  */
 export function TrendChart({
   height = 180,
-  zeroLine,
   surface = "var(--color-card)",
   className,
   ...options
@@ -454,7 +455,9 @@ export function TrendChart({
               <CartesianGrid
                 vertical={false}
                 yAxisId={gridAxis.side}
-                horizontalValues={gridAxis.ticks}
+                horizontalValues={
+                  model.zeroAxis ? gridAxis.ticks.filter((tick) => tick !== 0) : gridAxis.ticks
+                }
                 stroke="var(--color-chart-grid)"
               />
             ) : null}
@@ -477,10 +480,11 @@ export function TrendChart({
             />
             {renderYAxis(model.axes.left)}
             {renderYAxis(model.axes.right)}
-            {zeroLine ? (
+            {model.zeroAxis ? (
               <ReferenceLine
                 y={0}
-                yAxisId={zeroLine}
+                yAxisId={model.zeroAxis}
+                className="trend-chart-zero-line"
                 stroke="var(--color-tertiary-foreground)"
                 strokeDasharray="3 3"
               />

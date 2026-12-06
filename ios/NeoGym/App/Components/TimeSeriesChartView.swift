@@ -13,8 +13,8 @@ struct TimeSeriesChartView: View {
     /// Summary cards label only the first and last dates.
     var showsMiddleDate = true
     var showsSessionTime = false
-    /// Leave unrelated units on independent scales (e.g. weight and signed energy).
-    var alignAxes = true
+    /// Use a symmetric scale on each visible axis and show one shared reference line.
+    var centerZero = false
     var emptyMessage = "No data in this range."
     var accessibilityLabel = "Time series chart"
     var accessibilityValue: String?
@@ -105,11 +105,11 @@ struct TimeSeriesChartView: View {
             VStack(spacing: 4) {
                 plotArea(
                     size: CGSize(width: plotWidth, height: plotHeight),
-                    zeroScale: localDatePlot?.zeroAxis == .right ? rightAxis?.scale : leftAxis?.scale
+                    zeroScale: centerZero ? (leftAxis ?? rightAxis)?.scale : nil
                 )
                 .frame(width: plotWidth, height: plotHeight)
                 if showsInlineDates {
-                    xAxisLabels.frame(width: plotWidth, height: 24)
+                    xAxisLabels(width: plotWidth)
                 }
             }
             if let rightAxis {
@@ -132,12 +132,12 @@ struct TimeSeriesChartView: View {
         usesExpandedDateLabels ? max(Self.plotInset, scaledPlotInset) : Self.plotInset
     }
 
-    /// No chart border: one separator-colour grid line per axis label
-    /// (bottom, middle, top).
-    private func chartGrid(size: CGSize) -> some View {
+    /// The dashed zero line replaces, rather than overlays, the middle grid line.
+    private func chartGrid(size: CGSize, hasZeroLine: Bool) -> some View {
         Path { path in
             let inset = verticalPlotInset
-            for position in [inset, size.height / 2, size.height - inset] {
+            let positions = hasZeroLine ? [inset, size.height - inset] : [inset, size.height / 2, size.height - inset]
+            for position in positions {
                 path.move(to: CGPoint(x: 0, y: position))
                 path.addLine(to: CGPoint(x: size.width, y: position))
             }
@@ -146,7 +146,7 @@ struct TimeSeriesChartView: View {
     }
 
     private func zeroLine(scale: ChartAxisScale, size: CGSize) -> some View {
-        let zeroY = verticalPlotInset + CGFloat(1 + scale.min / (scale.max - scale.min)) * (size.height - 2 * verticalPlotInset)
+        let zeroY = yPosition(value: 0, scale: scale, height: size.height)
         return Path { path in
             path.move(to: CGPoint(x: 0, y: zeroY))
             path.addLine(to: CGPoint(x: size.width, y: zeroY))
@@ -161,8 +161,8 @@ struct TimeSeriesChartView: View {
             select(nearestDate(to: position, among: dates, horizontal: horizontal), latest: dates.last)
         }
         return ZStack(alignment: .topLeading) {
-            chartGrid(size: size)
-            if localDatePlot?.zeroAxis != nil, let zeroScale {
+            chartGrid(size: size, hasZeroLine: zeroScale != nil)
+            if let zeroScale {
                 zeroLine(scale: zeroScale, size: size)
             }
             ForEach(effectiveVisibleSeries) { singleSeries in
@@ -302,9 +302,9 @@ struct TimeSeriesChartView: View {
             }
         }
         let calendar = AppClock.calendar
-        let dateDomain = localDatePlot?.days
         func coordinate(_ date: Date) -> Double {
-            guard dateDomain != nil else { return date.timeIntervalSinceReferenceDate }
+            // Calendar trends space local dates equally, including across daylight-saving changes.
+            if showsSessionTime { return date.timeIntervalSinceReferenceDate }
             return Double(DateOnly.dayOrdinal(date, calendar: calendar) ?? 0)
         }
         let start = dateCaptionRange.map { coordinate($0.lowerBound) } ?? 0
@@ -379,21 +379,52 @@ private extension TimeSeriesChartView {
     }
 
     @ViewBuilder
-    private var xAxisLabels: some View {
+    private func xAxisLabels(width: CGFloat) -> some View {
         if let days = dateCaptionRange {
-            dateLabels(days, showMiddle: localDatePlot == nil && showsMiddleDate)
+            dateLabels(days)
+                .frame(width: width, height: 24)
+                .overlay {
+                    if let middle = middleDate(in: days) {
+                        let x = horizontalScale(width: width)(middle)
+                        let available = min(x, width - x) - width / 4
+                        if available > 0 {
+                            ViewThatFits(in: .horizontal) {
+                                Text(dateLabel(middle)).fixedSize()
+                                Color.clear
+                            }
+                            .frame(width: 2 * available)
+                            .position(x: x, y: 12)
+                        }
+                    }
+                }
         }
     }
 
-    private func dateLabels(_ days: ClosedRange<Date>, showMiddle: Bool = false, fixedLabels: Bool = false) -> some View {
+    private func middleDate(in days: ClosedRange<Date>) -> Date? {
+        guard showsMiddleDate, localDatePlot == nil, inspectionDates.count > 2,
+              !effectiveVisibleSeries.contains(where: { $0.style == .bar }) else { return nil }
+        let calendar = AppClock.calendar
+        let middle: Date?
+        if showsSessionTime {
+            middle = days.lowerBound.addingTimeInterval(days.upperBound.timeIntervalSince(days.lowerBound) / 2)
+        } else {
+            let start = calendar.startOfDay(for: days.lowerBound)
+            let end = calendar.startOfDay(for: days.upperBound)
+            let span = calendar.dateComponents([.day], from: start, to: end).day ?? 0
+            let weekly = effectiveVisibleSeries.allSatisfy { $0.periodUnit == .week }
+            let offset = weekly ? Int((Double(span) / 14).rounded()) * 7 : span / 2
+            middle = calendar.date(byAdding: .day, value: offset, to: start)
+        }
+        guard let middle, !calendar.isDate(middle, inSameDayAs: days.lowerBound),
+              !calendar.isDate(middle, inSameDayAs: days.upperBound) else { return nil }
+        return middle
+    }
+
+    private func dateLabels(_ days: ClosedRange<Date>, fixedLabels: Bool = false) -> some View {
         HStack {
             if days.lowerBound == days.upperBound { Spacer() }
             Text(dateLabel(days.lowerBound)).fixedSize(horizontal: fixedLabels, vertical: fixedLabels)
             Spacer(minLength: 4)
-            if showMiddle, inspectionDates.count > 2 {
-                Text(dateLabel(inspectionDates[inspectionDates.count / 2])).lineLimit(1)
-                Spacer(minLength: 4)
-            }
             if days.lowerBound != days.upperBound {
                 Text(dateLabel(days.upperBound)).fixedSize(horizontal: fixedLabels, vertical: fixedLabels)
             }
@@ -418,45 +449,53 @@ private extension TimeSeriesChartView {
         }
     }
 
-    /// Two measures on left and right axes start at the same height
-    /// (`ChartAxisScale.startAligned`); a single axis gets rounded labels.
+    /// Signed charts share zero; level trends align on a shared reading when possible.
     private func axisDescriptor(for axis: TimeSeriesChartAxis) -> ChartAxisDescriptor? {
         let axisSeries = effectiveVisibleSeries.filter { $0.axis == axis }
         guard !axisSeries.isEmpty else { return nil }
         let values = axisSeries.flatMap { $0.points.map(\.value) }
-        if localDatePlot?.centerZero == true {
+        if centerZero {
             return ChartAxisScale.zeroCentered(values: values).map { ChartAxisDescriptor(axis: axis, scale: $0) }
         }
-        let other: TimeSeriesChartAxis = axis == .left ? .right : .left
-        if localDatePlot?.alignAveragesOnSharedDay == true {
-            if let aligned = alignedAverages {
-                return ChartAxisDescriptor(axis: axis, scale: axis == .left ? aligned.left : aligned.right)
-            }
-        } else if alignAxes, effectiveVisibleSeries.contains(where: { $0.axis == other }),
-                  let (left, right) = ChartAxisScale.startAligned(dateOrderedValues(on: .left), dateOrderedValues(on: .right)) {
-            return ChartAxisDescriptor(axis: axis, scale: axis == .left ? left : right)
+        if let aligned = alignedReadings {
+            return ChartAxisDescriptor(axis: axis, scale: axis == .left ? aligned.left : aligned.right)
         }
         let isDuration = axisSeries.allSatisfy { $0.axisFormat == .durationSeconds }
         guard let scale = ChartAxisScale.rounded(
             values: values,
-            includesZero: axisSeries.contains(where: \.includesZero),
+            includesZero: axisSeries.contains { $0.includesZero || $0.style == .bar },
             format: isDuration ? .durationSeconds : .number
         ) else { return nil }
         return ChartAxisDescriptor(axis: axis, scale: scale)
     }
 
-    var alignedAverages: (left: ChartAxisScale, right: ChartAxisScale, day: Date)? {
-        func averages(_ axis: TimeSeriesChartAxis) -> [(day: Date, value: Double)] {
-            effectiveVisibleSeries.first { $0.axis == axis && $0.isRollingAverage }?.points.map { ($0.date, $0.value) } ?? []
+    private var alignedReadings: (left: ChartAxisScale, right: ChartAxisScale, day: Date)? {
+        let visible = effectiveVisibleSeries
+        guard hasTwoAxes, !centerZero,
+              visible.allSatisfy({ !$0.includesZero && $0.style != .bar && $0.axisFormat == .number }) else { return nil }
+        let averagesOnly = localDatePlot?.alignAveragesOnSharedDay == true
+        func readings(_ axis: TimeSeriesChartAxis) -> [(day: Date, value: Double)] {
+            let eligible = visible.first { series in
+                series.axis == axis && (!averagesOnly || series.isRollingAverage) && series.points.contains { !$0.isPartial }
+            }
+            return eligible?.points.filter { !$0.isPartial }.map {
+                // Session plots key by timestamp, not by the date caption shared by same-day sessions.
+                let day = showsSessionTime ? $0.date : AppClock.calendar.startOfDay(for: $0.date)
+                return (day, $0.value)
+            } ?? []
         }
         return ChartAxisScale.sharedDateAligned(
             dateOrderedValues(on: .left), dateOrderedValues(on: .right),
-            firstAverage: averages(.left), secondAverage: averages(.right), minimumStep: 0.1
+            firstReadings: readings(.left), secondReadings: readings(.right), minimumStep: averagesOnly ? 0.1 : 0
         )
     }
 
     func dateLabel(_ date: Date) -> String {
         DateOnly.formatShort(DateOnly.formatLocalISO(date))
+    }
+
+    private var hasTwoAxes: Bool {
+        effectiveVisibleSeries.contains { $0.axis == .left } && effectiveVisibleSeries.contains { $0.axis == .right }
     }
 
     func axisUnit(_ axis: TimeSeriesChartAxis) -> String {
@@ -465,24 +504,29 @@ private extension TimeSeriesChartView {
 
     var inspectionAccessibilityValue: String {
         guard let inspectionSummary else { return accessibilityValue ?? defaultAccessibilityValue }
-        guard let plot = localDatePlot else { return inspectionSummary }
-        let axes = [(.left, "Left"), (.right, "Right")].compactMap { (axis: TimeSeriesChartAxis, side: String) in
-            let unit = axisUnit(axis)
-            guard !unit.isEmpty else { return nil as String? }
-            return "\(side) axis: \(unit == "pp" ? "percentage points" : unit == "%" ? "percent" : unit)."
+        guard localDatePlot != nil || centerZero || hasTwoAxes else { return inspectionSummary }
+        let axes = [TimeSeriesChartAxis.left, .right].compactMap { axis -> String? in
+            let visible = effectiveVisibleSeries.filter { $0.axis == axis }
+            guard let first = visible.first else { return nil }
+            let unit = first.axisUnit == "pp" ? "percentage points" : first.axisUnit == "%" ? "percent" : first.axisUnit
+            let names = visible.map(\.name).joined(separator: "; ")
+            return "\(axis.rawValue.capitalized) axis: \(names)\(unit.isEmpty ? "" : " in \(unit)")."
         }
-        let note: String
-        if plot.zeroAxis == .left {
-            let baseline = plot.centerZero && !axisUnit(.right).isEmpty ? "Shared dashed zero line." : "Dashed zero line."
-            note = "\(baseline) Gaps mean no comparison; isolated points can use a single reading in a week."
-        } else if plot.zeroAxis == .right, effectiveVisibleSeries.contains(where: { $0.axis == .right }) {
-            note = "Dashed zero line for logged Net."
-        } else if plot.alignAveragesOnSharedDay && !axisUnit(.right).isEmpty {
-            note = alignedAverages.map { "The averages align on \(dateLabel($0.day))." } ?? "No shared observation date."
-        } else {
-            note = ""
+        var notes: [String] = []
+        if centerZero {
+            notes.append(hasTwoAxes ? "Shared dashed zero line." : "Dashed zero line.")
+        } else if hasTwoAxes {
+            if let aligned = alignedReadings {
+                let subject = localDatePlot?.alignAveragesOnSharedDay == true ? "averages" : "series"
+                notes.append("The \(subject) align on \(dateLabel(aligned.day)).")
+            } else {
+                notes.append("The scales are separate; no shared alignment point.")
+            }
         }
-        return (["\(inspectionSummary)."] + axes + [note]).filter { !$0.isEmpty }.joined(separator: " ")
+        if effectiveVisibleSeries.contains(where: { $0.points.contains { $0.segment != nil || $0.detail != nil } }) {
+            notes.append("Gaps mean no comparison; isolated points can use a single reading in a week.")
+        }
+        return (["\(inspectionSummary)."] + axes + notes).joined(separator: " ")
     }
 
     struct InspectionReading: Identifiable {
@@ -588,7 +632,8 @@ private extension TimeSeriesChartView {
     ) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
             LegendSwatch(color: series.color, style: series.style)
-            Text(series.name).foregroundStyle(NeoGymTheme.textSecondary)
+            Text(hasTwoAxes ? "\(series.name) · \(series.axis.rawValue) axis" : series.name)
+                .foregroundStyle(NeoGymTheme.textSecondary)
             Spacer(minLength: 4)
             Text(reading?.value ?? "—")
                 .monospacedDigit()

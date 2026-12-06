@@ -133,6 +133,7 @@ struct TimeSeriesTrendChartView: View {
                         maxPointMarkers: maxPointMarkers,
                         plotHeight: plotHeight,
                         showsSessionTime: showsSessionTime,
+                        centerZero: panel.centerZero,
                         emptyMessage: panel.emptyMessage,
                         accessibilityLabel: panel.accessibilityLabel,
                         accessibilityValue: panel.accessibilityValue

@@ -185,7 +185,7 @@ struct ProgressOverviewView: View {
                 .accessibilityElement(children: .combine)
                 TimeSeriesChartView(
                     series: [TimeSeriesChartSeries(
-                        id: "overview-weekly-volume", name: "Volume", color: NeoGymTheme.chart1,
+                        id: "overview-weekly-volume", name: "Volume", color: NeoGymTheme.chart1, includesZero: true,
                         points: overview.fullWeeks.map { week in
                             TimeSeriesChartDataPoint(id: week.weekStart.ISO8601Format(), date: week.weekStart, value: week.volume)
                         } + [overview.thisWeek].compactMap { $0 }.map { week in
@@ -291,6 +291,7 @@ struct ProgressOverviewView: View {
                         plotHeight: 112,
                         allowsSeriesToggling: false,
                         showsMiddleDate: false,
+                        centerZero: true,
                         accessibilityLabel: "Net calories, daily and 7-day average"
                     )
                 } else {
