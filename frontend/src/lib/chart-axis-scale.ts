@@ -135,11 +135,11 @@ function spread(values: readonly number[], start: number) {
 }
 
 /**
- * Scales for two measures sharing a chart on left and right axes (exercise
- * volume and Est. 1RM, weight and body fat): each fits its own data, and both
- * first values sit at the same height so their movement can be compared.
- * Values are in date order; the labels come out less round than
- * `roundedAxisScale` (4,770 · 3,660 · 2,560). Null unless both have a value.
+ * Fit two measures on separate scales and put `anchors` at the same height.
+ * For chart comparisons, the caller supplies the values from the same complete
+ * date or session. When anchors are omitted, use the first finite value in
+ * each input; return null if either is missing. Labels may be less round than
+ * `roundedAxisScale` (4,770 · 3,660 · 2,560).
  */
 export function startAlignedAxisScales(
   first: readonly number[],

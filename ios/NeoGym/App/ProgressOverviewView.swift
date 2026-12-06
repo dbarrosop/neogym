@@ -215,9 +215,8 @@ struct ProgressOverviewView: View {
     /// Body and Energy cover the same 30 days as their sections' charts.
     private static let windowDays = 30
 
-    /// One chart pairing the averages: weight on the left
-    /// axis, body fat on the right, both starting at the same height (a
-    /// summary keeps its first-value alignment, unlike Body detail).
+    /// Weight on the left and body fat on the right, aligning the averages
+    /// on the first date both have a value. Without a match, round each axis independently.
     private var bodyCard: some View {
         OverviewCard(title: "Body") { onSeeAll(.body) } content: {
             if bodyModel.state.value == nil {

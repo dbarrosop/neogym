@@ -18,8 +18,8 @@ function weeklyContext(metric: BodyMetricTrend, format: (value: number) => strin
 }
 
 /**
- * Overview › Body: one chart pairing weight and body fat averages
- * on start-aligned left and right axes for the last 30 days.
+ * Overview › Body: weight and body fat averages over 30 days on separate
+ * axes, aligned on the first shared date when there is one.
  */
 export function OverviewBodyCard({
   range,

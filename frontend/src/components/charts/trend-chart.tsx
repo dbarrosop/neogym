@@ -389,10 +389,11 @@ function InspectionTarget({
  * The shared trend chart (Patterns › Charts): one or two series coloured by
  * metric, daily readings under their 7-day average or plain lines, a dot on
  * every reading, missing days joined, the partial current period as a dashed
- * segment to an open dot, three value labels per axis (start-aligned when two
- * measures share the chart), first/middle/last dates, an inline readout, and a
- * spoken summary on the interactive SVG. A persistent readout starts at the
- * latest observation. Renders nothing without data: callers show their empty state.
+ * segment to an open dot, three value labels per axis, first/middle/last dates,
+ * an inline readout, and a spoken summary on the interactive SVG. Paired level
+ * axes align at the first shared complete observation, or round independently
+ * when none exists. Signed charts can share a dashed zero line. The readout
+ * starts at the latest observation. Without data, callers show their empty state.
  */
 export function TrendChart({
   height = 180,

@@ -67,11 +67,9 @@ public struct ChartAxisScale: Equatable, Sendable {
         return ChartAxisScale(min: -step, step: step)
     }
 
-    /// Scales for two measures sharing a chart on left and right axes
-    /// (exercise volume and Est. 1RM, weight and body fat): each fits its own
-    /// data, and both first values sit at the same height so their movement
-    /// can be compared. Values are in date order; the labels come out less
-    /// round than `rounded` (4.8k · 3.7k · 2.6k).
+    /// Align the first finite values on separate scales when the caller has
+    /// already paired the starting observations. This helper does not match
+    /// dates or sessions; app charts use `sharedDateAligned` instead.
     public static func startAligned(_ first: [Double], _ second: [Double]) -> (ChartAxisScale, ChartAxisScale)? {
         aligned(first, second, anchors: nil)
     }
@@ -152,7 +150,7 @@ public struct ChartAxisScale: Equatable, Sendable {
     }
 
     /// A rounded 2.5-family step needs one extra place (0.25, 0.025, …).
-    /// Check the tick lattice too, so off-grid start-aligned axes retain their notation.
+    /// Check the tick lattice too, so off-grid aligned axes retain their notation.
     private var roundedStepDecimals: Int {
         guard step > 0, step.isFinite else { return 0 }
         let exponent = floor(log10(step))

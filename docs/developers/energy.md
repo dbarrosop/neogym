@@ -148,16 +148,16 @@ last partial date as a full date or as today's intake.
 In Progress › Overview, **Weight change & logged Net** is a separate card below
 Body and Energy on web and iPhone. One chart plots the last 30 local dates
 through yesterday, with weekly weight change (kg, left) and seven-day
-average logged Net (kcal, right) on independent scales. Weight change uses
-Body's Weekly change calculation: the average over the latest seven days
-minus the average over the preceding seven. It requires readings in both
-windows; a single-reading window produces an isolated dot. Both Net charts in
-Overview use one owner-scoped calorie read covering today, the preceding 30
-dates, and six warm-up dates before those. This lets Net use its full seven-day
-window on the first comparison date. The separate Energy summary still uses
-its usual 30-date window including today; the wider Overview query does not
-share the Energy detail screen's exact cache key. The dashed zero line belongs
-to Net. Net requires positive logged food and an energy row for each
+average logged Net (kcal, right) on independent symmetric scales with one
+shared dashed zero line. Weight change uses Body's Weekly change calculation:
+the average over the latest seven days minus the average over the preceding
+seven. It requires readings in both windows; a single-reading window produces
+an isolated dot. Both Net charts in Overview use one owner-scoped calorie read
+covering today, the preceding 30 dates, and six warm-up dates before those.
+This lets Net use its full seven-day window on the first comparison date. The
+separate Energy summary still uses its usual 30-date window including today;
+the wider Overview query does not share the Energy detail screen's exact
+cache key. Net requires positive logged food and an energy row for each
 contributing date. Missing values are not filled, and a saved iPhone range
 still excludes its then-partial date. Neither series predicts or explains the
 other.

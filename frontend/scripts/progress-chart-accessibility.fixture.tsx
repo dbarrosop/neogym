@@ -22,6 +22,7 @@ Object.assign(globalThis, {
 const today = todayLocalISO();
 const middle = addLocalDateDays(today, -1);
 const start = addLocalDateDays(today, -2);
+const benchStart = addLocalDateDays(today, -6);
 const stamp = (day: string) => {
   const date = localDateToDate(day);
   assert(date);
@@ -117,7 +118,7 @@ client.setQueryData(["progress", "strength", today, 8, "test-user"], {
     ...[92.5, 100, null].map((estimatedOneRepMax, index) => ({
       exerciseId: "bench",
       sessionId: `bench-${index}`,
-      startedAt: new Date(stamp([start, middle, today][index] ?? today)).toISOString(),
+      startedAt: new Date(stamp([benchStart, middle, today][index] ?? today)).toISOString(),
       volume: 500,
       estimatedOneRepMax,
       exercise: { id: "bench", name: "Bench Press" },
@@ -219,6 +220,7 @@ async function checkChart(route: ChartRoute, labels: string[], keyboard = true) 
   for (const query of client.getQueryCache().getAll()) {
     assert.equal(query.state.error, null, "Seeded chart queries must not fail silently");
   }
+  return charts;
 }
 
 // Muscles, Strength and Overview: spoken summaries (lowest, highest, average,
@@ -228,7 +230,7 @@ const chartDate = (day: string) => formatChartDate(day);
 function weeklyVolumeSummary() {
   const volumes = new Map<string, number>();
   const sessions: [string, number][] = [
-    [start, 500],
+    [benchStart, 500],
     [middle, 500],
     [today, 500],
     [start, 0],
@@ -255,11 +257,27 @@ try {
   await checkChart(Muscles, [
     `Chest trailing seven-day weighted sets, ${chartDate(start)} to ${chartDate(today)}: lowest 8 sets, highest 12.5 sets, average ${metricFormat.sets(10.25)} sets, latest 12.5 sets on ${chartDate(today)}.`,
   ]);
-  await checkChart(Strength, [
+  const [, bench] = await checkChart(Strength, [
     weeklyVolumeSummary(),
-    `Bench Press volume and estimated one-rep max, ${chartDate(start)} to ${chartDate(today)}. Volume: lowest 500 kg, highest 500 kg, average 500 kg, latest 500 kg on ${chartDate(today)}. Est. 1RM: lowest 92.5 kg, highest 100 kg, average ${metricFormat.estimatedOneRepMax(96.25)}, latest 100 kg on ${chartDate(middle)}. Volume on the left axis, Est. 1RM ${bothAxes(start)}`,
+    `Bench Press volume and estimated one-rep max, ${chartDate(benchStart)} to ${chartDate(today)}. Volume: lowest 500 kg, highest 500 kg, average 500 kg, latest 500 kg on ${chartDate(today)}. Est. 1RM: lowest 92.5 kg, highest 100 kg, average ${metricFormat.estimatedOneRepMax(96.25)}, latest 100 kg on ${chartDate(middle)}. Volume on the left axis, Est. 1RM ${bothAxes(benchStart)}`,
     `Row volume, ${chartDate(start)} to ${chartDate(today)}: lowest 0 kg, highest 100 kg, average 50 kg, latest 100 kg on ${chartDate(today)}.`,
   ]);
+  assert(bench);
+  assert.deepEqual(
+    [...bench.querySelectorAll(".recharts-xAxis-tick-labels text")].map((tick) => tick.textContent),
+    [chartDate(benchStart), chartDate(addLocalDateDays(today, -3)), chartDate(today)],
+    "The middle tick names the elapsed-date midpoint, not the middle workout date",
+  );
+  const volumeDots = [
+    ...bench.querySelectorAll('circle.trend-chart-dot-line[fill="var(--color-chart-1)"]'),
+  ];
+  assert.equal(volumeDots.length, 3);
+  const [firstX, middleX, lastX] = volumeDots.map((dot) => Number(dot.getAttribute("cx")));
+  assert(firstX !== undefined && middleX !== undefined && lastX !== undefined && lastX > firstX);
+  assert(
+    Math.abs((middleX - firstX) / (lastX - firstX) - 5 / 6) < 0.001,
+    "The five-day gap takes five times the space of the one-day gap",
+  );
   // Body: one paired plot, not two independent first-value alignments.
   const { weight, weightAverage, bodyFat: fat, kcal } = metricFormat;
   const weightMean = (82.4 + 81.7 + 80.9) / 3;

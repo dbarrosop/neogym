@@ -893,7 +893,8 @@ section records how the iPhone app implements it.
   Overview's permanent **Weight change & logged Net** card reuses the loaded queries
   to plot weekly weight change (kg, left; the 7-day average minus the previous
   7-day average) and 7-day average logged Net (kcal, right) on one calendar ending
-  yesterday. Net has its own scale and zero line. An older saved range still excludes its then-partial Net date.
+  yesterday. The two symmetric scales share one dashed zero line. An older
+  saved range still excludes its then-partial Net date.
   The separate Body and Energy summaries retain their section links. At accessibility
   text sizes, plots place the dates below the full chart and grow the
   plot to make room for value ticks; interactive legend items stack vertically.

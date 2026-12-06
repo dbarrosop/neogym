@@ -46,8 +46,9 @@ function seriesFor(trend: ExerciseStrengthTrend): TrendChartProps["series"] {
 
 /**
  * Progress › Strength: an exercise logged in the last ten days. The header
- * opens the exercise; the chart pairs each session date's volume (Chart 1,
- * left) with its best estimated one-rep max (Chart 2, right), aligned on the first shared date.
+ * opens the exercise. The chart plots each local day's total volume (Chart 1,
+ * left) and best estimated one-rep max (Chart 2, right) by elapsed date,
+ * aligning the axes on their first shared date.
  */
 export function ExerciseStrengthCard({ trend }: { trend: ExerciseStrengthTrend }) {
   const series = seriesFor(trend);
@@ -71,7 +72,6 @@ export function ExerciseStrengthCard({ trend }: { trend: ExerciseStrengthTrend }
       <TrendChart
         title={title}
         period="session"
-        xScale="index"
         height={220}
         axes={{ left: { unit: "kg" }, right: { unit: "kg" } }}
         series={series}

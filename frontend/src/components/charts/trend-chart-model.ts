@@ -83,7 +83,7 @@ export interface TrendChartModelOptions {
   axes?: { left?: TrendChartAxisOptions; right?: TrendChartAxisOptions };
   /** Center all visible value axes at zero and show one shared reference line. */
   centerZero?: boolean;
-  /** Align the averages only on their earliest shared date, not their separate starts. */
+  /** Match only rolling averages for shared-date alignment and enforce their minimum axis step. */
   sharedAverageAlignment?: { minimumStep: number };
   /** Replaces the generated spoken summary. */
   ariaLabel?: string;
