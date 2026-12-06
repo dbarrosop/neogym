@@ -922,3 +922,91 @@ test("account deletion revokes bearer access and the second pg_cron job removes 
 		ROLLBACK;`);
 	expect(JSON.parse(state)).toEqual([0, 0, 1, 1]);
 });
+
+test("custom exercise images require a matching owner, exercise, and slot", async () => {
+	const create = `mutation Exercise($name: String!) {
+		insertExercise(object: {name: $name, primaryMuscleGroup: quadriceps, category: strength,
+			strength: {data: {doubleWeight: false}}}) { id }
+	}`;
+	const reserveImage = `mutation ReserveImage($object: exerciseImageUploads_insert_input!) {
+		insertExerciseImageUpload(object: $object) { id }
+	}`;
+	const linkImage = `mutation LinkImage($id: uuid!, $set: exercises_set_input!) {
+		updateExercise(pk_columns: {id: $id}, _set: $set) { id image1FileId image2FileId }
+	}`;
+	const bucket = "custom_exercise_images";
+	const filename = "exercise-image.jpg";
+	const publicExercise = "019e0675-a286-7b8a-9ed0-aff41340d088";
+	const exercises: string[] = [];
+	try {
+		for (const _ of [1, 2]) {
+			const result = await gql<{ insertExercise: { id: string } }>(
+				CONSTELLATION, create, { name: `Custom image test ${crypto.randomUUID()}` }, bearer(owner),
+			);
+			expect(result.errors).toBeUndefined();
+			assert(result.data?.insertExercise.id);
+			exercises.push(result.data.insertExercise.id);
+		}
+		const [exerciseId, wrongExercise] = exercises;
+		const reserveFor = (id: string, slot: number, account: Account) => gql<{
+			insertExerciseImageUpload: { id: string };
+		}>(CONSTELLATION, reserveImage, { object: { exerciseId: id, slot } }, bearer(account));
+		for (const invalid of [
+			await reserveFor(exerciseId, 1, other),
+			await reserveFor(publicExercise, 1, owner),
+			await reserveFor(exerciseId, 3, owner),
+		]) {
+			expect(invalid.errors).toBeDefined();
+		}
+		const orphanId = crypto.randomUUID();
+		expect((await upload(bucket, JPEG, bearer(owner), orphanId, filename)).response.ok).toBe(false);
+		const expired = await reserveFor(exerciseId, 1, owner);
+		assert(expired.data?.insertExerciseImageUpload.id);
+		const expiredId = expired.data.insertExerciseImageUpload.id;
+		sql(`UPDATE public.exercise_image_uploads SET created_at = now() - interval '2 hours' WHERE id = ${uuid(expiredId)}`);
+		expect((await upload(bucket, JPEG, bearer(owner), expiredId, filename)).response.ok).toBe(false);
+
+		const reservation = await reserveFor(exerciseId, 1, owner);
+		assert(reservation.data?.insertExerciseImageUpload.id);
+		const fileId = reservation.data.insertExerciseImageUpload.id;
+		const set = { image1FileId: fileId };
+		expect((await gql(CONSTELLATION, linkImage, { id: exerciseId, set }, bearer(owner))).errors).toBeDefined();
+		expect((await upload(bucket, JPEG, bearer(other), fileId, filename)).response.ok).toBe(false);
+		const ready = await upload(bucket, JPEG, bearer(owner), fileId, filename);
+		expect(ready.response.status).toBe(201);
+		expect((await ready.response.json()).processedFiles).toMatchObject([{ id: fileId, isUploaded: true }]);
+		expect((await upload(bucket, JPEG, bearer(owner), fileId, filename)).response.ok).toBe(false);
+
+		for (const variables of [
+			{ id: wrongExercise, set },
+			{ id: exerciseId, set: { image2FileId: fileId } },
+		]) {
+			expect((await gql(CONSTELLATION, linkImage, variables, bearer(owner))).errors).toBeDefined();
+		}
+		const linked = await gql(CONSTELLATION, linkImage, { id: exerciseId, set }, bearer(owner));
+		expect(linked.errors).toBeUndefined();
+		expect(linked.data).toEqual({ updateExercise: { id: exerciseId, image1FileId: fileId, image2FileId: null } });
+		for (const suffix of ["", "?w=4&f=webp"]) {
+			const path = `${STORAGE}/${fileId}${suffix}`;
+			const readable = await fetchLocal(path, { headers: bearer(owner) });
+			expect(readable.status).toBe(200);
+			expect(readable.headers.get("cache-control")).toBe("private, no-store");
+			expect((await fetchLocal(path, { headers: bearer(other) })).status).toBe(404);
+			expect((await fetchLocal(path)).status).toBe(404);
+		}
+		expect((await fetchLocal(`${STORAGE}/${fileId}/presignedurl`, { headers: bearer(owner) })).ok).toBe(false);
+
+		const dropped = await gql(CONSTELLATION, linkImage, { id: exerciseId, set: { image1FileId: null } }, bearer(owner));
+		expect(dropped.errors).toBeUndefined();
+		expect(dropped.data).toEqual({ updateExercise: { id: exerciseId, image1FileId: null, image2FileId: null } });
+		backdate("storage.files", fileId);
+		sql("SELECT public.cleanup_custom_exercise_images()");
+		expect((await fetchLocal(`${STORAGE}/${fileId}`, { headers: bearer(owner) })).status).toBe(404);
+		// The job queues object deletion asynchronously; leave the queue to Storage.
+		files.delete(fileId);
+	} finally {
+		for (const id of exercises) {
+			await adminGql("mutation($id: uuid!) { deleteExercise(id: $id) { id } }", { id });
+		}
+	}
+});

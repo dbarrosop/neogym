@@ -15,6 +15,7 @@ import {
 import catalog from "./catalog.json";
 import { recordedPath, upsert, type WorkflowRecord } from "./driver";
 import { CREATION_CHECKS } from "./editor-creation";
+import { EXERCISE_EDITOR_CHECKS } from "./exercise-editor";
 import { dateBefore, exerciseFixtures, foodFixtures, SEED_DOCUMENTS } from "./fixtures";
 import { CHECK_PHOTO_FILES, CHECK_PHOTOS } from "./progress-photos";
 import { ARCHIVE_CHECKS } from "./template-archive";
@@ -124,6 +125,7 @@ for (const [name, document] of [
   ...Object.entries(SEED_DOCUMENTS),
   ...Object.entries(CHECK_DOCUMENTS),
   ...Object.entries(CREATION_CHECKS),
+  ...Object.entries(EXERCISE_EDITOR_CHECKS),
   ...Object.entries(ARCHIVE_CHECKS).map(
     ([name, document]) => [`archive-${name}`, document] as const,
   ),

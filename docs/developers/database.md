@@ -57,13 +57,16 @@ The composite FK enforces *which* sets/entries can attach to *which* parent. A s
 
 There is no symmetric trigger on `workout_session_strength_sets` — strength sets have a fixed columnar shape (reps, weight), so there's nothing per-exercise to validate.
 
-## Catalog enums and join tables
+## Catalog enums, join tables, and image uploads
 
-These are the small reference tables the catalog rows point at.
+Catalog rows point at reference enums, muscle mappings and optional image files.
 
 ```mermaid
 erDiagram
-    EXERCISES          { uuid id PK }
+    EXERCISES {
+        uuid id PK
+        boolean archived "private only"
+    }
     EXERCISES_STRENGTH { uuid exercise_id PK }
 
     EXERCISE_CATEGORIES         { text value PK }
@@ -78,6 +81,14 @@ erDiagram
         text muscle_group PK
     }
 
+    EXERCISE_IMAGE_UPLOADS {
+        uuid id PK "server-issued"
+        uuid exercise_id FK
+        smallint slot "1 or 2"
+        timestamptz created_at
+        uuid file_id FK,UK "NULL until initialization; equals id when set"
+    }
+
     STORAGE_FILES["storage.files"]
 
     EXERCISE_CATEGORIES ||--o{ EXERCISES                         : "category"
@@ -88,7 +99,9 @@ erDiagram
     EXERCISE_MECHANICS  ||--o{ EXERCISES_STRENGTH                : "mechanic"
     EXERCISES           ||--o{ EXERCISE_SECONDARY_MUSCLE_GROUPS  : "association"
     MUSCLE_GROUPS       ||--o{ EXERCISE_SECONDARY_MUSCLE_GROUPS  : "association"
-    STORAGE_FILES       ||--o{ EXERCISES                         : "image_1_file_id / image_2_file_id"
+    STORAGE_FILES       |o--o{ EXERCISES                         : "image_1_file_id / image_2_file_id"
+    EXERCISES           ||--o{ EXERCISE_IMAGE_UPLOADS            : "exercise_id"
+    STORAGE_FILES       |o--o| EXERCISE_IMAGE_UPLOADS            : "file_id"
 ```
 
 All seven enum tables are seeded in the init migration; only the value column exists. Migration `1790000570000` adds `front_delts`, `side_delts`, and `rear_delts` to `muscle_groups`, preserving `shoulders` for unresolved and user-owned catalog exercises. It also adds a tracked but permanently empty `muscle_set_progress_rows` table as the return shape for the read-only `muscleSetProgress` Hasura function; this is not a materialized cache. They're FKed for referential integrity, not for any computed behavior. The `exercise_categories` enum is what the `kind` GENERATED column reads when deriving cardio-vs-strength. `exercise_forces` and `exercise_mechanics` are referenced from the **`exercises_strength` sidecar** rather than the base — cardio rows don't have either.
@@ -96,6 +109,12 @@ All seven enum tables are seeded in the init migration; only the value column ex
 Strength reporting likewise uses tracked, permanently empty return-shape tables: `workout_strength_history_rows` / `exercise_strength_history_rows` have `CHECK (false)` and are not stored summaries. Migration `1790000580000` creates them, the nested `strengthHistory` computed-field functions, and the untracked, non-materialized `strength_set_report_facts` view that centralizes per-set calculations. Migration `1790000590000` adds the tracked `workoutStrengthReport` / `exerciseStrengthReport` root functions for Hasura and Constellation, reusing those shapes and calculations. Migration `1793029694424` adds all-exercise `strengthProgress`, reusing the facts view and `exercise_strength_history_rows` (no new stored summary); that shape also has a manual `exercise` relationship for visible catalog names. See [`sessions.md`](sessions.md#shared-workout-and-exercise-strength-reports) for report semantics and [`permissions.md`](permissions.md#strength-report-functions-private-read-only-history) for their private read-only boundary.
 
 `exercise_secondary_muscle_groups` is a pure association table (no timestamps, no id — composite PK `(exercise_id, muscle_group)`).
+
+`exercise_image_uploads` reserves a `custom_exercise_images` file for a private
+exercise and slot. The exercise and file FKs both cascade reservation deletes;
+deleting a file also clears the corresponding nullable catalog image FK. Deleting
+an exercise revokes file access by removing the reservation, and cleanup later
+queues the orphaned file for Storage deletion. See [private exercise images](exercises.md#private-exercise-images).
 
 ## Workout labels
 

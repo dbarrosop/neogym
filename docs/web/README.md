@@ -8,8 +8,8 @@ with fictional private data. It is static documentation, separate from the deplo
 app: open `gallery.html` directly in a browser, keeping `screenshots/` beside it.
 Viewing needs no backend, dev server, Playwright or internet connection.
 
-The catalog contains **141 original viewport screenshots**, **62 recorded
-walkthroughs** and **66 visual rows**. Rows such as the desktop Today summary,
+The catalog contains **157 original viewport screenshots**, **64 recorded
+walkthroughs** and **68 visual rows**. Rows such as the desktop Today summary,
 Body charts and Journal create/edit/delete reuse context frames instead of
 duplicating screenshots. Each row reads left to right; search filters by words,
 and Screen size changes the display size without changing the original PNGs.
@@ -69,6 +69,12 @@ The following representative workflows add intermediate states and assertions:
 - **Exercise details:** inspect recent sets, open the exercise from its session
   Options menu, and read its strength chart. Mobile checks that instructions
   come before Progress.
+- **Exercise editor:** create a private strength exercise, then change its name
+  and secondary muscle. Upload and remove a generated illustration, archive
+  and restore the exercise, then confirm deletion. Fresh owner-role reads verify
+  the changes. Built-in details have no Edit action; a new cardio draft offers
+  three logging presets.
+  [Desktop](workflows.md#desktop-exercise-editor) · [Mobile](workflows.md#mobile-exercise-editor)
 - **Planned nutrition logging:** an occupied breakfast slot asks before appending
   its planned meal. Backend reads verify three new food snapshots and one meal
   group, and the planned slot remains available.

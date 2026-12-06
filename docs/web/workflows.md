@@ -1214,3 +1214,79 @@ These are retained results, not a new run of the browser workflows.
 
 - [Training day: archived template with Restore](screenshots/mobile-plan-archive-detail.png)
 - [Training day: visible in the library with Show archived enabled](screenshots/mobile-plan-archive-shown.png)
+
+<a id="desktop-exercise-editor"></a>
+
+## Create, edit, archive and delete a private exercise · desktop
+
+**Status:** passed
+
+1. Open a built-in exercise and check that it cannot be edited
+2. Open /train/exercises/:fixture-id
+3. Open /train/exercises
+4. Create a private strength exercise with a primary and secondary muscle
+5. Edit the name and replace one secondary muscle without changing logging type
+6. Upload a generated illustration, verify its private preview, then remove it
+7. Archive and restore the exercise without changing its ID
+8. Confirm deletion of the unused exercise
+9. Choose Cardio in a new draft and inspect the metrics presets, then cancel
+
+**Verified outcomes**
+
+- The built-in exercise has no Edit action
+- A fresh user-role read confirmed the private owner, strength sidecar and muscle targets
+- A fresh read of the same ID confirmed the rename and replaced secondary muscle
+- The user's uploaded illustration decoded in the editor and removal cleared its slot
+- Archiving and restoring changed availability without changing the exercise ID
+- Delete returned to the library and a fresh user-role read found no exercise
+- New cardio offers three presets; Cancel returned to the library without saving
+
+**Screenshots**
+
+- [Exercises: desktop section root](screenshots/desktop-root-exercises-root.png) (reused view)
+- [New exercise: private strength draft with muscle targets](screenshots/desktop-exercise-editor-draft.png)
+- [Exercise detail: saved private exercise with an Edit action](screenshots/desktop-exercise-editor-saved.png)
+- [Edit exercise: change a private exercise without switching logging type](screenshots/desktop-exercise-editor-edit.png)
+- [Exercise detail: updated name and secondary muscle](screenshots/desktop-exercise-editor-updated.png)
+- [Exercise images: private illustration attached to Image 1](screenshots/desktop-exercise-editor-images.png)
+- [Availability: an archived exercise can be restored](screenshots/desktop-exercise-editor-archive.png)
+- [Delete exercise: named confirmation before permanent removal](screenshots/desktop-exercise-editor-delete.png)
+- [New cardio exercise: Intervals logging preset selected](screenshots/desktop-exercise-editor-cardio.png)
+
+<a id="mobile-exercise-editor"></a>
+
+## Create, edit, archive and delete a private exercise · mobile
+
+**Status:** passed
+
+1. Open a built-in exercise and check that it cannot be edited
+2. Open /train/exercises/:fixture-id
+3. Open /train/exercises
+4. Create a private strength exercise with a primary and secondary muscle
+5. Edit the name and replace one secondary muscle without changing logging type
+6. Upload a generated illustration, verify its private preview, then remove it
+7. Archive and restore the exercise without changing its ID
+8. Confirm deletion of the unused exercise
+9. Choose Cardio in a new draft and inspect the metrics presets, then cancel
+
+**Verified outcomes**
+
+- The built-in exercise has no Edit action
+- A fresh user-role read confirmed the private owner, strength sidecar and muscle targets
+- A fresh read of the same ID confirmed the rename and replaced secondary muscle
+- The user's uploaded illustration decoded in the editor and removal cleared its slot
+- Archiving and restoring changed availability without changing the exercise ID
+- Delete returned to the library and a fresh user-role read found no exercise
+- New cardio offers three presets; Cancel returned to the library without saving
+
+**Screenshots**
+
+- [Exercises: mobile section root](screenshots/mobile-root-exercises-root.png) (reused view)
+- [New exercise: private strength draft with muscle targets](screenshots/mobile-exercise-editor-draft.png)
+- [Exercise detail: saved private exercise with an Edit action](screenshots/mobile-exercise-editor-saved.png)
+- [Edit exercise: change a private exercise without switching logging type](screenshots/mobile-exercise-editor-edit.png)
+- [Exercise detail: updated name and secondary muscle](screenshots/mobile-exercise-editor-updated.png)
+- [Exercise images: private illustration attached to Image 1](screenshots/mobile-exercise-editor-images.png)
+- [Availability: an archived exercise can be restored](screenshots/mobile-exercise-editor-archive.png)
+- [Delete exercise: named confirmation before permanent removal](screenshots/mobile-exercise-editor-delete.png)
+- [New cardio exercise: Intervals logging preset selected](screenshots/mobile-exercise-editor-cardio.png)

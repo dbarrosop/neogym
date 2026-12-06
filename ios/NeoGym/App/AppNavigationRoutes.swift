@@ -106,6 +106,8 @@ enum TrainRoute: Hashable {
     case workoutEdit(String)
     case workoutCreate
     case exerciseDetail(String)
+    case exerciseCreate
+    case exerciseEdit(String)
 
     var sessionId: String? {
         if case let .sessionDetail(id) = self { return id }

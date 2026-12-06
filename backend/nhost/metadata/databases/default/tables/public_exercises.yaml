@@ -3,6 +3,8 @@ table:
   schema: public
 configuration:
   column_config:
+    archived:
+      custom_name: archived
     category:
       custom_name: category
     created_at:
@@ -34,6 +36,7 @@ configuration:
     user_id:
       custom_name: userId
   custom_column_names:
+    archived: archived
     category: category
     created_at: createdAt
     equipment: equipment
@@ -159,6 +162,7 @@ select_permissions:
         - image_2_file_id
         - user_id
         - is_public
+        - archived
         - created_at
         - updated_at
       filter:
@@ -173,6 +177,7 @@ update_permissions:
     permission:
       columns:
         - name
+        - archived
         - primary_muscle_group
         - instructions
         - level

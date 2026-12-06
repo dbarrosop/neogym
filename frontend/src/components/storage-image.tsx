@@ -1,5 +1,7 @@
 import { ImageOff } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { fetchPrivateExerciseImage } from "@/lib/exercise-images";
+import { useAuth } from "@/lib/nhost/auth-provider";
 import { fileUrl } from "@/lib/storage";
 import { cn } from "@/lib/utils";
 
@@ -9,48 +11,112 @@ interface StorageImageProps {
   className?: string | undefined;
   /** Rendered instead of the default broken-image glyph when there is no file or it fails. */
   fallback?: ReactNode;
+  privateImage?: boolean;
+  onSettled?: (() => void) | undefined;
+  hidden?: boolean | undefined;
 }
 
-export function StorageImage({ fileId, alt, className, fallback }: StorageImageProps) {
+export function StorageImage({ fileId, ...props }: StorageImageProps) {
   if (!fileId) {
-    return fallback ?? <Fallback className={className} />;
+    return props.fallback ?? <Fallback className={props.className} />;
   }
-  return (
-    <StorageImageInner
-      key={fileId}
-      fileId={fileId}
-      alt={alt}
-      className={className}
-      fallback={fallback}
-    />
-  );
+  return <StorageImageInner key={fileId} fileId={fileId} {...props} />;
 }
+
+type StorageImageInnerProps = Omit<StorageImageProps, "fileId"> & { fileId: string };
 
 function StorageImageInner({
   fileId,
   alt,
   className,
   fallback,
-}: {
-  fileId: string;
-  alt: string;
-  className?: string | undefined;
-  fallback?: ReactNode;
-}) {
+  privateImage,
+  onSettled,
+  hidden,
+}: StorageImageInnerProps) {
   const [errored, setErrored] = useState(false);
-
-  if (errored) {
-    return fallback ?? <Fallback className={className} />;
+  if (privateImage || errored) {
+    return (
+      <PrivateStorageImage
+        fileId={fileId}
+        alt={alt}
+        className={className}
+        fallback={fallback}
+        onSettled={onSettled}
+        hidden={hidden}
+      />
+    );
   }
-
   return (
     <img
       src={fileUrl(fileId)}
       alt={alt}
+      aria-hidden={hidden}
       className={className}
       loading="lazy"
+      onLoad={onSettled}
       onError={() => setErrored(true)}
     />
+  );
+}
+
+function PrivateStorageImage(props: StorageImageInnerProps) {
+  const { user } = useAuth();
+  return user ? (
+    <PrivateStorageImageRequest key={`${user.id}:${props.fileId}`} {...props} />
+  ) : (
+    (props.fallback ?? <Fallback className={props.className} />)
+  );
+}
+
+function PrivateStorageImageRequest({
+  fileId,
+  alt,
+  className,
+  fallback,
+  onSettled,
+  hidden,
+}: StorageImageInnerProps) {
+  const [src, setSrc] = useState<string>();
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    const request = new AbortController();
+    let url: string | undefined;
+    void fetchPrivateExerciseImage(fileId, request.signal)
+      .then((body) => {
+        if (!request.signal.aborted) {
+          url = URL.createObjectURL(body);
+          setSrc(url);
+        }
+      })
+      .catch(() => {
+        if (!request.signal.aborted) {
+          setFailed(true);
+        }
+      });
+    return () => {
+      request.abort();
+      if (url) {
+        URL.revokeObjectURL(url);
+      }
+    };
+  }, [fileId]);
+  useEffect(() => {
+    if (failed) {
+      onSettled?.();
+    }
+  }, [failed, onSettled]);
+  return src && !failed ? (
+    <img
+      src={src}
+      alt={alt}
+      aria-hidden={hidden}
+      className={className}
+      onLoad={onSettled}
+      onError={() => setFailed(true)}
+    />
+  ) : (
+    (fallback ?? <Fallback className={className} />)
   );
 }
 
@@ -107,6 +173,7 @@ interface AlternatingStorageImageProps {
   alt: string;
   className?: string | undefined;
   intervalMs?: number;
+  privateImage?: boolean;
   /**
    * Pager dots over the bottom edge. With dots the viewer can also switch
    * images by tapping the image or a dot; switching manually stops the
@@ -127,6 +194,7 @@ export function AlternatingStorageImage({
   alt,
   className,
   intervalMs = 2000,
+  privateImage = false,
   pager = false,
   frame,
 }: AlternatingStorageImageProps) {
@@ -160,6 +228,7 @@ export function AlternatingStorageImage({
     return (
       <StorageImage
         fileId={ids[0]}
+        privateImage={privateImage}
         alt={alt}
         className={cn(frameClass, frameClass && "object-cover", className)}
       />
@@ -186,14 +255,13 @@ export function AlternatingStorageImage({
   return (
     <div className={cn("relative overflow-hidden", frameClass, className)}>
       {ids.map((id, i) => (
-        <img
+        <StorageImage
           key={id}
-          src={fileUrl(id)}
+          fileId={id}
+          privateImage={privateImage}
           alt={i === current ? alt : ""}
-          aria-hidden={i === current ? undefined : true}
-          loading="lazy"
-          onLoad={() => handleSettle(id)}
-          onError={() => handleSettle(id)}
+          hidden={i !== current}
+          onSettled={() => handleSettle(id)}
           className={cn(
             "absolute inset-0 h-full w-full object-cover transition-opacity duration-300 motion-reduce:transition-none",
             i === current ? "opacity-100" : "opacity-0",

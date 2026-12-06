@@ -33,6 +33,7 @@ mock.module("@tanstack/react-router", () => ({
     </a>
   ),
 }));
+mock.module("@/lib/nhost/auth-provider", () => ({ useAuth: () => ({ user: { id: "owner" } }) }));
 mock.module("@/components/shell/area-tabs", () => ({ AreaTabs: () => null }));
 
 const exercises: ExercisesIndexQuery["exercises"] = [
@@ -46,6 +47,7 @@ const exercises: ExercisesIndexQuery["exercises"] = [
   category: id === "cardio" ? ExerciseCategories_Enum.Cardio : ExerciseCategories_Enum.Strength,
   primaryMuscleGroup: MuscleGroups_Enum.Chest,
   isPublic: true,
+  archived: false,
   secondaryMuscleGroups: [],
 }));
 type HistoryRow = RecentlyLoggedExercisesQuery["workoutSessionExercises"][number] & {
@@ -132,7 +134,7 @@ async function waitFor(condition: () => boolean) {
     // biome-ignore lint/performance/noAwaitInLoops: Flush React/query notifications between polls.
     await settle();
     for (const key of ["index", "recent"]) {
-      assert.equal(client.getQueryState(["exercises", key])?.error ?? null, null);
+      assert.equal(client.getQueryState(["exercises", key, "owner"])?.error ?? null, null);
     }
     if (condition()) {
       return;

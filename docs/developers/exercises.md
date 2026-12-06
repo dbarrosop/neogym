@@ -25,6 +25,80 @@ This document covers the catalog shape, the strength/cardio `kind` discriminator
 - Hasura metadata: `backend/nhost/metadata/databases/default/tables/public_exercises.yaml`, `public_exercises_strength.yaml`, `public_exercises_cardio.yaml`.
 - Frontend schema/format library: `frontend/src/lib/cardio-schema.ts` (with `cardio-schema.test.ts`).
 
+## Custom exercise editor (web and iPhone)
+
+In **Train › Exercises**, **New exercise** opens a private draft. Open one of
+**your** exercises and choose **Edit** to change it; built-in exercises are
+read-only. Saving opens the exercise detail, and the exercise is available in
+workout and session pickers. The iPhone demo uses the same screens and saves
+changes only to its local demo store.
+
+Both editors require a name and a primary muscle, and support secondary
+muscles, category, equipment, level, and instructions (one step per line).
+Strength forms also expose force, mechanic, and per-side weight. For new cardio
+exercises, choose a **Distance**, **Stairs**, or **Intervals** logging preset;
+all require duration and offer different optional metrics. The presets shipped
+by the two clients are tested for parity. Editing existing cardio exercises
+keeps their schema as-is, and no existing exercise can switch between cardio
+and strength-style logging. Changes to muscle targets or per-side weight can
+change how previously logged sets are reported; they don't change the logged
+sets themselves.
+
+Create uses one user-role nested `insertExercise` for the base row, the matching
+sidecar, and any secondary targets. The backend sets the owner. Edit loads a
+fresh form baseline and sends the base, strength sidecar (when applicable), and
+secondary additions/removals together in one mutation. Permissions and schema
+invariants are the same as for other API clients.
+
+**Archive exercise** (under **Availability** in Edit) hides an exercise from
+new workout/session picker selections and disables starting a session directly
+from its detail. This never removes it from existing workouts or sessions;
+starting an existing template still carries over its exercises. Enable **Show
+archived** in Train › Exercises to find it, then use **Restore exercise** in
+Edit. Built-in exercises cannot be archived. Apply migration
+`1796564242000_exercise_archive` and reload its Hasura metadata before deploying
+clients that select `archived`.
+
+The owner's **Edit exercise** screen also offers **Delete exercise**. If the
+exercise appears in the owner's workout templates, the confirmation states how
+many workouts will lose that exercise. Only the displayed workout links are
+removed, with the exercise delete in the same mutation. A reference from any
+session (including a session exercise that has no entries yet) or a workout the
+owner cannot change blocks deletion. The database's existing `ON DELETE RESTRICT`
+foreign keys protect both cases, even if a new link appears after confirmation;
+a failed deletion leaves the workout links intact. No session or workout itself
+is deleted. The iPhone demo applies the same checks to its local store.
+
+### Private exercise images
+
+After creating a private exercise, open **Edit → Exercise images** to add,
+replace, or remove either of its two images. Those actions save immediately,
+independently of the form's Save button. The apps prepare JPEGs without source
+metadata. Only the owner can fetch the uploaded images; built-in catalog
+images remain public and unchanged. The offline iPhone demo has no photo picker
+or Storage writes.
+
+Each upload reserves a new server-issued ID with `insertExerciseImageUpload`
+for the owned exercise and slot 1 or 2. Clients upload one multipart JPEG as
+`exercise-image.jpg` to `custom_exercise_images` with that ID, then set the
+corresponding `image1FileId` or `image2FileId` after Storage confirms it is ready.
+The original remains linked until the new upload and link both succeed. The
+server binds the file to the unexpired, unused reservation and rejects linking
+a pending upload, a file from another private bucket, another exercise's file,
+or the wrong slot. A removal clears just that slot. Private reads use the
+managed owner session, no disk cache, and a bucket with `private, no-store` and
+presigning disabled. File metadata and bytes are not shared with other accounts.
+
+`neogym-custom-exercise-images` sweeps expired reservations and unattached files
+older than one hour (interrupted uploads, replacements, removals, exercise or
+account deletion). The exercise/owner relationship revokes read access on
+deletion without waiting for cleanup. Storage's ordinary queue handles object
+removal; a 404 does not establish physical deletion. Deploy the migrations and
+metadata first, then verify private reads and cache headers with real separate
+accounts on the hosted Storage endpoint before enabling uploads. Rollback of
+`1796564800000_custom_exercise_images` requires purging the dedicated bucket
+and verifying object cleanup first.
+
 ## Web catalog recency
 
 Train › Exercises derives its **Recently logged** group and per-row **last …** labels from session-exercises with at least one strength set or cardio entry. The server excludes empty/skipped session-exercises before sorting by session start time and limiting to the 80 most recent qualifying rows. Starting a templated session alone does not mark its exercises as logged; skipped exercises remain in the catalog without gaining a new recency label.
@@ -63,7 +137,7 @@ Hasura exposes the sidecar as an `object_relationship` on `exercises` named `str
 
 For logged strength-style sets with `reps > 0`, `exercises.primary_muscle_group` contributes one set and each distinct `exercise_secondary_muscle_groups.muscle_group` contributes half a set (unless it duplicates the primary group). Exercises whose current `category = 'stretching'` earn no direct or indirect Progress credit, including rolling totals; `strength`, `powerlifting`, `plyometrics`, `olympic_weightlifting`, and `strongman` remain eligible. Migration `1790000600000_progress_exclude_stretching` applies this report-only exclusion without changing strength-style logging or ordinary workout/exercise strength reports. The catalog includes `front_delts`, `side_delts`, and `rear_delts` for explicitly reviewed public exercise associations; ambiguous movements and user-owned exercises may still use `shoulders` (display as “Shoulders (unspecified)”). Migration `1790000570000_muscle_set_progress` updates existing public rows by stable ID, and `1778235894691_exercise-catalog.sql` has the same targets for fresh databases. Review the described movement and comparable public variants together when assigning a head (including secondary targets on presses and rows); keep genuinely ambiguous movements unspecified rather than guessing from a name at query time. Catalog corrections intentionally reclassify past logged sessions.
 
-Owners can author secondary targets for their own private exercises through `insertExerciseSecondaryMuscleGroup(s)` and `deleteExerciseSecondaryMuscleGroup(s)`, including multiple targets nested in exercise creation. Reads inherit the parent's owner-or-public scope; public targets are admin-managed, and another user's private targets are neither readable nor writable. Like other junction tables, mappings have no user update/reparent permission: replace them with delete + insert in one GraphQL mutation. Primary targets remain editable through the existing parent exercise update permission. These are API permissions, not a new exercise-editor UI. Target edits reclassify previously logged sessions on read; see [`permissions.md`](permissions.md#exercise_secondary_muscle_groups--pattern-c-junction-via-exercise).
+Owners can author secondary targets for their own private exercises through `insertExerciseSecondaryMuscleGroup(s)` and `deleteExerciseSecondaryMuscleGroup(s)`, including multiple targets nested in exercise creation. Reads inherit the parent's owner-or-public scope; public targets are admin-managed, and another user's private targets are neither readable nor writable. Like other junction tables, mappings have no user update/reparent permission: replace them with delete + insert in one GraphQL mutation. Primary targets remain editable through the existing parent exercise update permission. Both app editors use these existing permissions. Target edits reclassify previously logged sessions on read; see [`permissions.md`](permissions.md#exercise_secondary_muscle_groups--pattern-c-junction-via-exercise).
 
 The private dev-user fixtures `Landmine_Press` and `Front_Plate_Raise_to_Overhead_Press` retain primary `shoulders`, and `Wide_Grip_Seated_Cable_Rows` retains secondary `shoulders`, on both fresh and upgraded databases. They are intentionally absent from the migration's public-only mapping lists.
 

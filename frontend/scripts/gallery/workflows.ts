@@ -87,20 +87,23 @@ export async function captureSession(
   guide: GalleryDriver,
   backend: CaptureBackend,
   ids: FixtureIDs,
+  recordFrames = true,
 ) {
   const { page } = guide;
+  const shot = (id: string, title: string) =>
+    recordFrames ? guide.shot(id, title) : guide.settle();
   await guide.open(`/train/sessions/${ids.session}`);
   const bench = page.getByRole("region", { name: "Bench press", exact: true });
   const form = bench.getByRole("form", { name: "Log set 2", exact: true });
   await form.scrollIntoViewIfNeeded();
   await expect(form).toBeVisible();
-  await guide.shot("before", "Session: inline next-set controls and earlier history");
+  await shot("before", "Session: inline next-set controls and earlier history");
   guide.step("Log the prefilled second working set");
   await form.getByRole("button", { name: "Log set", exact: true }).click();
   await expect(bench.getByRole("button", { name: "Edit set 2", exact: true })).toBeVisible();
   const timer = page.getByRole("region", { name: "Rest timer", exact: true });
   await expect(timer).toBeVisible();
-  await guide.shot("logged", "Session: saved set and running rest timer");
+  await shot("logged", "Session: saved set and running rest timer");
   guide.step("Extend rest, advance the clock ten seconds, and switch to Today");
   const clock = timer.getByRole("timer");
   await expect(clock).toHaveText("1:30");
@@ -112,7 +115,7 @@ export async function captureSession(
   await expect(page.getByRole("heading", { name: "Today", exact: true })).toBeVisible();
   await expect(timer).toBeVisible();
   await expect(clock).toHaveText("1:50");
-  await guide.shot("today", "Today: the session's rest timer remains available");
+  await shot("today", "Today: the session's rest timer remains available");
   guide.step("Return using the timer link, then Skip the rest");
   await timer.getByRole("link").click();
   await expect(page).toHaveURL(new RegExp(`/train/sessions/${ids.session}$`));
@@ -131,7 +134,7 @@ export async function captureSession(
       ),
   );
   await edit.getByLabel("Reps", { exact: true }).fill("8");
-  await guide.shot("edit", "Session: edit the saved set in place after returning from Today");
+  await shot("edit", "Session: edit the saved set in place after returning from Today");
   await edit.getByRole("button", { name: "Save", exact: true }).click();
   await expect(edit).toHaveCount(0);
   const saved = await backend.query<{
@@ -153,19 +156,27 @@ export async function captureSession(
   );
 }
 
-export async function captureExerciseDetail(guide: GalleryDriver, ids: FixtureIDs) {
+export async function captureExerciseDetail(
+  guide: GalleryDriver,
+  ids: FixtureIDs,
+  recordSessionFrames = true,
+) {
   const { page } = guide;
   await guide.open(`/train/sessions/${ids.session}`);
   const bench = page.getByRole("region", { name: "Bench press", exact: true });
   await expect(bench.getByRole("heading", { name: "Recent", exact: true })).toBeVisible();
   const options = bench.getByRole("button", { name: "Options for Bench press", exact: true });
   await options.scrollIntoViewIfNeeded();
-  await guide.shot("recent", "Session: Bench press and earlier sets in the Recent panel");
+  if (recordSessionFrames) {
+    await guide.shot("recent", "Session: Bench press and earlier sets in the Recent panel");
+  }
   guide.step("Open the exercise options and choose Exercise details");
   await options.click();
   const menu = page.getByRole("menu");
   await expect(menu.getByRole("menuitem", { name: "Remove from session" })).toBeVisible();
-  await guide.shot("options", "Session: exercise details and removal sit behind Options");
+  if (recordSessionFrames) {
+    await guide.shot("options", "Session: exercise details and removal sit behind Options");
+  }
   await menu.getByRole("menuitem", { name: "Exercise details" }).click();
   await expect(page).toHaveURL(new RegExp(`/train/exercises/${ids.bench}$`));
   const instructions = page.getByRole("region", { name: "How to", exact: true });

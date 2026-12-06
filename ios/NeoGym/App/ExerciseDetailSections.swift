@@ -20,7 +20,8 @@ struct ExerciseSummaryCard: View {
                     urls: [
                         URL.nhostStorageFile(baseURL: storageBaseURL, fileId: exercise.image1FileId),
                         URL.nhostStorageFile(baseURL: storageBaseURL, fileId: exercise.image2FileId)
-                    ].compactMap { $0 }
+                    ].compactMap { $0 },
+                    privateImages: !exercise.isPublic
                 )
                 ExerciseAttributesView(exercise: exercise)
                 ExerciseInstructionsView(instructions: exercise.instructions)

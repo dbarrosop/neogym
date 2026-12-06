@@ -183,6 +183,7 @@ struct ProgressNavigationView: View {
                 exerciseId: exerciseId,
                 repository: exercisesRepository,
                 storageBaseURL: storageBaseURL,
+                reloadToken: trainingRevision,
                 onSessionStarted: onSessionStarted
             )
         case let .bodyMeasurementDetail(measurementId):

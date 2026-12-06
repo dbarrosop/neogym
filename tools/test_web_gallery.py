@@ -59,9 +59,9 @@ class WebGalleryTests(unittest.TestCase):
     def test_complete_catalog_and_separate_crud_rows(self):
         manifest, sections = TOOLS["validate_catalog"](self.output)
         rows = [row for section in sections for row in section["rows"]]
-        self.assertEqual(len(manifest["workflows"]), 62)
-        self.assertEqual(len(manifest["screenshots"]), 141)
-        self.assertEqual(len(rows), 66)
+        self.assertEqual(len(manifest["workflows"]), 64)
+        self.assertEqual(len(manifest["screenshots"]), 157)
+        self.assertEqual(len(rows), 68)
         self.assertIn("mobile-root-overview", [row["id"] for row in rows])
         self.assertEqual([row["id"] for row in rows if row["id"].startswith("mobile-journal-")],
                          ["mobile-journal-create", "mobile-journal-edit", "mobile-journal-delete"])
@@ -71,6 +71,13 @@ class WebGalleryTests(unittest.TestCase):
                 row = next(row for row in rows if row["id"] == source)
                 self.assertEqual([image["id"] for image in row["images"]],
                                  [source + "-detail", source + "-shown"])
+            source = profile + "-exercise-editor"
+            exercise_row = next(row for row in rows if row["id"] == source)
+            self.assertEqual([image["id"] for image in exercise_row["images"]],
+                             [profile + "-root-exercises-root"] + [
+                                 source + "-" + frame for frame in
+                                 ("draft", "saved", "edit", "updated", "images", "archive", "delete", "cardio")
+                             ])
             source = profile + "-progress-photos"
             photo_row = next(row for row in rows if row["id"] == source)
             self.assertEqual([image["id"] for image in photo_row["images"]], [

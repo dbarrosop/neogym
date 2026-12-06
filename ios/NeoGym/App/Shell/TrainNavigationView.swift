@@ -19,6 +19,7 @@ struct TrainNavigationView: View {
     let onTrainingMutated: () -> Void
 
     @State private var reloadToken = 0
+    @State private var exerciseReloadToken = 0
     @StateObject private var healthWorkoutSync = HealthWorkoutSyncModel()
 
     var body: some View {
@@ -77,7 +78,9 @@ struct TrainNavigationView: View {
         case .workouts:
             AreaPrimaryAction(title: "New workout") { path.append(.workoutCreate) }
         case .exercises:
-            ToolbarItem(placement: .topBarTrailing) { EmptyView() }
+            if currentUserId != nil {
+                AreaPrimaryAction(title: "New exercise") { path.append(.exerciseCreate) }
+            }
         }
     }
 
@@ -161,7 +164,38 @@ struct TrainNavigationView: View {
                 exerciseId: exerciseId,
                 repository: exercisesRepository,
                 storageBaseURL: storageBaseURL,
+                reloadToken: exerciseReloadToken,
+                onEdit: { path.append(.exerciseEdit(exerciseId)) },
                 onSessionStarted: openSession
+            )
+        case .exerciseCreate:
+            exerciseEditor(route: route, exerciseId: nil)
+        case let .exerciseEdit(exerciseId):
+            exerciseEditor(route: route, exerciseId: exerciseId)
+        }
+    }
+
+    @ViewBuilder
+    private func exerciseEditor(route: TrainRoute, exerciseId: String?) -> some View {
+        if let currentUserId {
+            ExerciseEditorView(
+                exerciseId: exerciseId,
+                userId: currentUserId,
+                repository: exercisesRepository,
+                onSaved: { id in
+                    path.finishRoute(route, replacingWith: exerciseId == nil ? .exerciseDetail(id) : nil)
+                    exerciseReloadToken += 1
+                    invalidateLists()
+                },
+                onDeleted: { id in
+                    path.removeAll { $0 == .exerciseEdit(id) || $0 == .exerciseDetail(id) }
+                    invalidateLists()
+                },
+                onExerciseChanged: {
+                    exerciseReloadToken += 1
+                    invalidateLists()
+                },
+                onCancel: { path.finishRoute(route) }
             )
         }
     }

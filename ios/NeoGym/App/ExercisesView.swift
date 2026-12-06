@@ -65,6 +65,11 @@ struct ExercisesListView: View {
                 HStack(spacing: NeoGymTheme.spacingXS) {
                     FilterChip(title: "Mine", isSelected: viewModel.visibility == .mine) { toggleVisibility(.mine) }
                     FilterChip(title: "Public", isSelected: viewModel.visibility == .public) { toggleVisibility(.public) }
+                    if viewModel.hasArchived || viewModel.showArchived {
+                        FilterChip(title: "Show archived", isSelected: viewModel.showArchived) {
+                            viewModel.showArchived.toggle()
+                        }
+                    }
                     ForEach(ExerciseFilterKey.allCases, id: \.self) { key in
                         filterMenu(key)
                     }
@@ -220,7 +225,7 @@ private struct ExerciseRowLink: View {
     var body: some View {
         NavigationLink(value: TrainRoute.exerciseDetail(exercise.id)) {
             HStack(spacing: NeoGymTheme.spacingSM) {
-                ExerciseThumbnail(fileId: exercise.image1FileId)
+                ExerciseThumbnail(fileId: exercise.image1FileId, privateImage: !exercise.isPublic)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(exercise.name)
                         .font(.body.weight(.semibold))
@@ -250,6 +255,7 @@ private struct ExerciseRowLink: View {
         if let equipment = exercise.equipment { parts.append(ExerciseFormatters.enumValue(equipment)) }
         if exercise.strength?.doubleWeight == true { parts.append("Per side") }
         parts.append(exercise.isPublic ? "Public" : "Mine")
+        if exercise.isArchived { parts.append("Archived") }
         return parts.joined(separator: " · ")
     }
 }

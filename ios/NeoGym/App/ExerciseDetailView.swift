@@ -4,6 +4,8 @@ import SwiftUI
 struct ExerciseDetailView: View {
     @StateObject private var viewModel: ExerciseDetailViewModel
     let storageBaseURL: URL
+    let reloadToken: Int
+    let onEdit: (() -> Void)?
     var onSessionStarted: (String) -> Void
 
     @State private var selectedTab = ExerciseDetailTab.progress
@@ -12,10 +14,14 @@ struct ExerciseDetailView: View {
         exerciseId: String,
         repository: any ExercisesRepositoryProtocol,
         storageBaseURL: URL,
+        reloadToken: Int = 0,
+        onEdit: (() -> Void)? = nil,
         onSessionStarted: @escaping (String) -> Void
     ) {
         _viewModel = StateObject(wrappedValue: ExerciseDetailViewModel(exerciseId: exerciseId, repository: repository))
         self.storageBaseURL = storageBaseURL
+        self.reloadToken = reloadToken
+        self.onEdit = onEdit
         self.onSessionStarted = onSessionStarted
     }
 
@@ -31,11 +37,15 @@ struct ExerciseDetailView: View {
         }
         .navigationTitle(viewModel.exercise?.name ?? "Exercise")
         .navigationBarTitleDisplayMode(.inline)
-        .task {
-            if case .idle = viewModel.state {
-                await viewModel.load()
+        .toolbar {
+            if let onEdit, viewModel.exercise?.isPublic == false {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Edit", action: onEdit)
+                        .accessibilityLabel("Edit exercise")
+                }
             }
         }
+        .task(id: reloadToken) { await viewModel.load() }
         .refreshable { await viewModel.load() }
     }
 
@@ -63,14 +73,20 @@ struct ExerciseDetailView: View {
                     storageBaseURL: storageBaseURL,
                     startError: viewModel.startState.errorMessage
                 )
-                Button(action: startSession) {
-                    Label(
-                        viewModel.startState.isLoading ? "Starting…" : "Start a session with it",
-                        systemImage: "play.fill"
-                    )
+                if exercise.isArchived {
+                    Text("Archived")
+                        .font(.subheadline)
+                        .foregroundStyle(NeoGymTheme.textSecondary)
+                } else {
+                    Button(action: startSession) {
+                        Label(
+                            viewModel.startState.isLoading ? "Starting…" : "Start a session with it",
+                            systemImage: "play.fill"
+                        )
+                    }
+                    .buttonStyle(NeoGymPrimaryButtonStyle())
+                    .disabled(viewModel.startState.isLoading)
                 }
-                .buttonStyle(NeoGymPrimaryButtonStyle())
-                .disabled(viewModel.startState.isLoading)
                 Picker("Detail", selection: $selectedTab) {
                     Text("Progress").tag(ExerciseDetailTab.progress)
                     Text("History").tag(ExerciseDetailTab.history)

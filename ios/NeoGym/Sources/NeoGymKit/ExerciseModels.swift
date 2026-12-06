@@ -48,6 +48,8 @@ public struct ExerciseListItem: Decodable, Identifiable, Sendable, Equatable, Ha
     public let equipment: String?
     public let level: String?
     public let isPublic: Bool
+    let archived: Bool?
+    public var isArchived: Bool { archived == true }
     public let secondaryMuscleGroups: [ExerciseSecondaryMuscle]
     /// The first image, shown as the row thumbnail.
     public let image1FileId: String?
@@ -61,6 +63,7 @@ public struct ExerciseListItem: Decodable, Identifiable, Sendable, Equatable, Ha
         equipment: String? = nil,
         level: String? = nil,
         isPublic: Bool,
+        archived: Bool = false,
         secondaryMuscleGroups: [ExerciseSecondaryMuscle] = [],
         image1FileId: String? = nil
     ) {
@@ -72,6 +75,7 @@ public struct ExerciseListItem: Decodable, Identifiable, Sendable, Equatable, Ha
         self.equipment = equipment
         self.level = level
         self.isPublic = isPublic
+        self.archived = archived
         self.secondaryMuscleGroups = secondaryMuscleGroups
         self.image1FileId = image1FileId
     }
@@ -109,6 +113,8 @@ public struct ExerciseDetailModel: Decodable, Identifiable, Sendable, Equatable 
     public let equipment: String?
     public let primaryMuscleGroup: String
     public let isPublic: Bool
+    let archived: Bool?
+    public var isArchived: Bool { archived == true }
     public let strength: ExerciseStrengthDetail?
     public let cardio: ExerciseCardioDetail?
     public let secondaryMuscleGroups: [ExerciseSecondaryMuscle]
@@ -126,6 +132,7 @@ public struct ExerciseDetailModel: Decodable, Identifiable, Sendable, Equatable 
         equipment: String? = nil,
         primaryMuscleGroup: String,
         isPublic: Bool,
+        archived: Bool = false,
         strength: ExerciseStrengthDetail? = nil,
         cardio: ExerciseCardioDetail? = nil,
         secondaryMuscleGroups: [ExerciseSecondaryMuscle] = [],
@@ -142,6 +149,7 @@ public struct ExerciseDetailModel: Decodable, Identifiable, Sendable, Equatable 
         self.equipment = equipment
         self.primaryMuscleGroup = primaryMuscleGroup
         self.isPublic = isPublic
+        self.archived = archived
         self.strength = strength
         self.cardio = cardio
         self.secondaryMuscleGroups = secondaryMuscleGroups

@@ -100,6 +100,14 @@ Rerun a single group after diagnosing a failed locator or UI change:
 /usr/bin/python3 ios/NeoGym/Scripts/demo-guide-workflows.py \
   --device "$UDID" --output "$OUT" --group roots --root train/workouts
 
+# Refresh the exercise list/filter views and create/edit/archive/delete walkthrough
+/usr/bin/python3 ios/NeoGym/Scripts/demo-guide-workflows.py \
+  --device "$UDID" --output "$OUT" --group roots --root train/exercises
+for group in exercise-catalog exercise-editor; do
+  /usr/bin/python3 ios/NeoGym/Scripts/demo-guide-workflows.py \
+    --device "$UDID" --output "$OUT" --group "$group"
+done
+
 # Capture long-press actions and archive/restore on the workout and plan libraries
 for group in workout-archive plan-archive; do
   /usr/bin/python3 ios/NeoGym/Scripts/demo-guide-workflows.py \

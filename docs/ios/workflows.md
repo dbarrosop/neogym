@@ -19,6 +19,7 @@ See [the guide](README.md) for scope, limitations and the simulator setup.
 - [Workout Edit](#workout-edit)
 - [Public Workout](#public-workout)
 - [Train: workout library](#root-train-workouts)
+- [Exercise Editor](#exercise-editor)
 - [Exercise Details](#exercise-details)
 - [Train: exercise catalog](#root-train-exercises)
 - [Exercise Catalog](#exercise-catalog)
@@ -353,6 +354,41 @@ See [the guide](README.md) for scope, limitations and the simulator setup.
 | Capture | Screen / state |
 |---|---|
 | [`12-workouts`](screenshots/12-workouts.png) | Train: workout library |
+
+<a id="exercise-editor"></a>
+
+## Exercise Editor
+
+**Workflow:** `exercise-editor` · **Status:** passed
+
+1. Open a built-in exercise and check that it cannot be edited
+2. Create a private strength exercise with a name and a primary muscle
+3. Edit the exercise name and save back to the same detail
+4. Archive and restore the exercise without changing its ID
+5. Confirm deletion of the unused exercise
+6. Choose Cardio in a new draft and inspect the three metrics presets, then cancel
+
+**Verified outcomes**
+
+- The built-in exercise has no Edit action
+- Save opened detail and persisted a private strength exercise with its muscle
+- Edit kept the same exercise ID, primary muscle and strength logging type
+- Archiving kept the same exercise with the archive flag set
+- Restoring cleared the archive flag
+- Deletion returned to the library and removed the private exercise
+- Cancel returned to the library without creating a cardio draft
+
+**Screenshots**
+
+| Capture | Screen / state |
+|---|---|
+| [`13-exercise-archive`](screenshots/13-exercise-archive.png) | Edit exercise: restore is available for an archived exercise |
+| [`13-exercise-cardio-presets`](screenshots/13-exercise-cardio-presets.png) | New cardio exercise: Distance, Stairs and Intervals presets |
+| [`13-exercise-create`](screenshots/13-exercise-create.png) | New exercise: private strength draft with a primary muscle |
+| [`13-exercise-created`](screenshots/13-exercise-created.png) | Exercise: saved private detail with an Edit action |
+| [`13-exercise-delete`](screenshots/13-exercise-delete.png) | Delete exercise: named confirmation for the private exercise |
+| [`13-exercise-edit`](screenshots/13-exercise-edit.png) | Edit exercise: change the name without switching logging type |
+| [`13-exercise-updated`](screenshots/13-exercise-updated.png) | Exercise: updated name on the same detail |
 
 <a id="exercise-details"></a>
 

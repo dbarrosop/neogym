@@ -167,11 +167,12 @@ public struct ProgressPhotoRepository: ProgressPhotoRepositoryProtocol {
         return result.processedFiles.count == 1 && result.processedFiles.first == .init(id: id, isUploaded: true)
     }
 
-    static func multipart(_ jpeg: Data, id: String, boundary: String) -> Data {
+    static func multipart(_ jpeg: Data, id: String, boundary: String,
+                          bucket: String = "progress_photos", filename: String = "progress-photo.jpg") -> Data {
         let line = "--\(boundary)\r\n"
-        var body = Data((line + "Content-Disposition: form-data; name=\"bucket-id\"\r\n\r\nprogress_photos\r\n"
+        var body = Data((line + "Content-Disposition: form-data; name=\"bucket-id\"\r\n\r\n\(bucket)\r\n"
             + line + "Content-Disposition: form-data; name=\"metadata[]\"; filename=\"\"\r\nContent-Type: application/json\r\n\r\n{\"id\":\"\(id)\"}\r\n"
-            + line + "Content-Disposition: form-data; name=\"file[]\"; filename=\"progress-photo.jpg\"\r\nContent-Type: image/jpeg\r\n\r\n").utf8)
+            + line + "Content-Disposition: form-data; name=\"file[]\"; filename=\"\(filename)\"\r\nContent-Type: image/jpeg\r\n\r\n").utf8)
         body.append(jpeg)
         body.append(contentsOf: "\r\n--\(boundary)--\r\n".utf8)
         return body

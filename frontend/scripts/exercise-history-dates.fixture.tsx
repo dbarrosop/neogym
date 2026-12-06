@@ -53,6 +53,9 @@ const data: ExerciseDetailQuery = {
   exercise: {
     id: "bench",
     name: "Bench press",
+    isPublic: true,
+    archived: false,
+    userId: null,
     instructions: [],
     image1FileId: null,
     image2FileId: null,
@@ -78,7 +81,7 @@ const { ExerciseDetail } = await import("@/components/exercise-detail");
 const client = new QueryClient({
   defaultOptions: { queries: { retry: false, staleTime: Number.POSITIVE_INFINITY } },
 });
-client.setQueryData(["exercises", "detail", "bench"], data);
+client.setQueryData(["exercises", "detail", "bench", undefined], data);
 const container = document.createElement("div");
 document.body.append(container);
 const root = createRoot(container);

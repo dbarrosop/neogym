@@ -1,0 +1,51 @@
+table:
+  name: exercise_image_uploads
+  schema: public
+configuration:
+  column_config:
+    created_at:
+      custom_name: createdAt
+    exercise_id:
+      custom_name: exerciseId
+    file_id:
+      custom_name: fileId
+  custom_column_names:
+    created_at: createdAt
+    exercise_id: exerciseId
+    file_id: fileId
+  custom_name: exerciseImageUploads
+  custom_root_fields:
+    insert_one: insertExerciseImageUpload
+object_relationships:
+  - name: exercise
+    using:
+      foreign_key_constraint_on: exercise_id
+  - name: file
+    using:
+      foreign_key_constraint_on: file_id
+insert_permissions:
+  - role: user
+    permission:
+      check:
+        exercise:
+          is_public:
+            _eq: false
+          user_id:
+            _eq: X-Hasura-User-Id
+      columns:
+        - exercise_id
+        - slot
+select_permissions:
+  - role: user
+    permission:
+      columns:
+        - id
+        - exercise_id
+        - slot
+        - file_id
+      filter:
+        exercise:
+          is_public:
+            _eq: false
+          user_id:
+            _eq: X-Hasura-User-Id

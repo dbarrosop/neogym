@@ -65,6 +65,9 @@ const data: ExerciseDetailQuery = {
   exercise: {
     id: "rdl",
     name: "Romanian Deadlift",
+    isPublic: true,
+    archived: false,
+    userId: null,
     instructions: [],
     image1FileId: null,
     image2FileId: null,
@@ -100,7 +103,7 @@ const { ExerciseDetail } = await import("@/components/exercise-detail");
 const client = new QueryClient({
   defaultOptions: { queries: { retry: false, staleTime: Number.POSITIVE_INFINITY } },
 });
-client.setQueryData(["exercises", "detail", "rdl"], data);
+client.setQueryData(["exercises", "detail", "rdl", undefined], data);
 const container = document.createElement("div");
 document.body.append(container);
 const root = createRoot(container);
@@ -206,7 +209,7 @@ try {
     workoutSession: { ...morning.workoutSession, id: "pm", startedAt: "2026-11-12T16:00:00+01:00" },
     workoutSessionStrengthSets: [{ id: "pm-set", setNumber: 1, reps: 1, weight: 160 }],
   };
-  client.setQueryData(["exercises", "detail", "two-sessions"], {
+  client.setQueryData(["exercises", "detail", "two-sessions", undefined], {
     exercise: { ...rdl, workoutSessionExercises: [evening, morning] },
   });
   show("two-sessions");
@@ -224,7 +227,7 @@ try {
   );
   assert(strength.label.includes("latest 160 kg"));
 
-  client.setQueryData(["exercises", "detail", "run"], {
+  client.setQueryData(["exercises", "detail", "run", undefined], {
     exercise: {
       ...rdl,
       id: "run",

@@ -16,6 +16,7 @@
 - "!include public_exercise_categories.yaml"
 - "!include public_exercise_equipments.yaml"
 - "!include public_exercise_forces.yaml"
+- "!include public_exercise_image_uploads.yaml"
 - "!include public_exercise_levels.yaml"
 - "!include public_exercise_mechanics.yaml"
 - "!include public_exercise_secondary_muscle_groups.yaml"

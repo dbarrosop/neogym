@@ -1,10 +1,10 @@
 import type { ResultOf } from "@graphql-typed-document-node/core";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { Loader2, Play } from "lucide-react";
+import { Loader2, Pencil, Play } from "lucide-react";
 import { type ReactNode, useMemo, useState } from "react";
 import { TrendChart } from "@/components/charts/trend-chart";
-import { PageHeader, PageShell } from "@/components/patterns/page-shell";
+import { ActionLabel, PageHeader, PageShell } from "@/components/patterns/page-shell";
 import { EmptyState, ErrorState } from "@/components/patterns/query-states";
 import { Segmented } from "@/components/patterns/segmented";
 import { Tag } from "@/components/patterns/tag";
@@ -45,6 +45,9 @@ const ExerciseDetailQuery = graphql(`
     exercise(id: $id) {
       id
       name
+      isPublic
+      archived
+      userId
       instructions
       image1FileId
       image2FileId
@@ -93,9 +96,15 @@ const ExerciseDetailQuery = graphql(`
 type ExerciseData = NonNullable<ResultOf<typeof ExerciseDetailQuery>["exercise"]>;
 type ExerciseHistoryEntry = ExerciseData["workoutSessionExercises"][number];
 
-export function ExerciseDetail({ exerciseId }: { exerciseId: string }) {
+export function ExerciseDetail({
+  exerciseId,
+  userId,
+}: {
+  exerciseId: string;
+  userId?: string | undefined;
+}) {
   const { data, isLoading, error, refetch, isFetching } = useQuery({
-    queryKey: ["exercises", "detail", exerciseId],
+    queryKey: ["exercises", "detail", exerciseId, userId],
     queryFn: () => gqlRequest(ExerciseDetailQuery, { id: exerciseId }),
   });
 
@@ -121,13 +130,24 @@ export function ExerciseDetail({ exerciseId }: { exerciseId: string }) {
         />
       );
     }
-    return <ExerciseDetailContent exercise={data.exercise} />;
+    return (
+      <ExerciseDetailContent
+        exercise={data.exercise}
+        canEdit={!!userId && !data.exercise.isPublic && data.exercise.userId === userId}
+      />
+    );
   }
 
   return <PageShell maxWidth="6xl">{renderContent()}</PageShell>;
 }
 
-function ExerciseDetailContent({ exercise }: { exercise: ExerciseData }) {
+function ExerciseDetailContent({
+  exercise,
+  canEdit,
+}: {
+  exercise: ExerciseData;
+  canEdit: boolean;
+}) {
   const startSession = useStartSession();
   const doubleWeight = exercise.strength?.doubleWeight ?? false;
 
@@ -156,6 +176,7 @@ function ExerciseDetailContent({ exercise }: { exercise: ExerciseData }) {
     exercise.strength?.mechanic,
     exercise.strength?.force,
     isCardio ? "cardio" : null,
+    exercise.archived ? "archived" : null,
   ].filter((value): value is string => Boolean(value));
 
   function renderProgress() {
@@ -197,6 +218,16 @@ function ExerciseDetailContent({ exercise }: { exercise: ExerciseData }) {
     );
   }
 
+  const start = exercise.archived ? null : (
+    <Button
+      type="button"
+      disabled={startSession.isPending}
+      onClick={() => startSession.mutate({ exerciseId: exercise.id })}
+    >
+      {startSession.isPending ? <Loader2 className="animate-spin" /> : <Play />}
+      Start a session with it
+    </Button>
+  );
   return (
     <>
       <PageHeader
@@ -212,16 +243,19 @@ function ExerciseDetailContent({ exercise }: { exercise: ExerciseData }) {
           ) : undefined
         }
         actions={
-          <Button
-            type="button"
-            disabled={startSession.isPending}
-            onClick={() => startSession.mutate({ exerciseId: exercise.id })}
-          >
-            {startSession.isPending ? <Loader2 className="animate-spin" /> : <Play />}
-            Start a session with it
-          </Button>
+          canEdit ? (
+            <Button asChild variant="outline">
+              <Link to="/train/exercises/$exerciseId/edit" params={{ exerciseId: exercise.id }}>
+                <Pencil />
+                <ActionLabel>Edit exercise</ActionLabel>
+              </Link>
+            </Button>
+          ) : (
+            start
+          )
         }
       />
+      {canEdit && start}
       {/* The exercise itself (photos, muscles, how to) comes first, as on iOS:
           stacked above Progress and History in one column, and moved to the
           right-hand column once the page fits two (the design's desktop layout). */}
@@ -289,6 +323,7 @@ function ImagesAndMuscles({ exercise }: { exercise: ExerciseData }) {
     <DetailCard title="Images and muscles" heading={null}>
       {imageIds.some(Boolean) ? (
         <AlternatingStorageImage
+          privateImage={!exercise.isPublic}
           fileIds={imageIds}
           alt={`${exercise.name}, start and end positions`}
           frame="hero"

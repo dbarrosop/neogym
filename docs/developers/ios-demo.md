@@ -200,6 +200,7 @@ See the [capture instructions](../ios/capture.md) for repeatability checks.
 |---|---|
 | Auth / email / PKCE | Display-only sample profile; no auth model, OTP, email change or deep-link exchange |
 | GraphQL / SDK cache | Local repository calls only; no production client or cache |
+| Custom exercises | Create, edit, archive, restore, and delete private exercises in Train › Exercises. The demo keeps session history and hides archives from new picker selections. Built-in exercises are read-only; the demo has no exercise-image picker or uploads |
 | Exercise images | Bundled illustrations; file-backed demo URLs never enter `AsyncImage` |
 | Progress photos | Read-only Body card, gallery, detail/full-screen viewer and Compare. The demo repository reads bundled illustrations and demo Body rows only; no PhotosPicker, photo mutations or network |
 | HealthKit | No importers or access requests; records say fictional demo data, not imported |

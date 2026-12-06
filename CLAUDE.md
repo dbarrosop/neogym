@@ -50,6 +50,21 @@ Before changing anything in the sessions or exercises data model, read the match
 
 - [`docs/developers/progress-photos.md`](docs/developers/progress-photos.md) — reserve a server-issued UUID with a date and an admin-managed Hasura enum label, then upload to the private bucket using that UUID. Storage requires a matching owner reservation; private file reads and deletes also require both the uploader and reservation owner to match, so deleting the account revokes access immediately. GraphQL follows `file`, and on the web, a Body side-column card shows the count, latest date and that date's thumbnails; the gallery is a contact sheet (a row per date, a column per used label in front/side/back order, dashed Add slots that open the multi-label check-in form on that date) with label chips kept in `?label=`; the viewer steps older/newer within a label (buttons, arrow keys, swipes), edits label/date in a dialog and deletes at the end; Compare shows two photos of a label (side by side, or a slider below 768 px) with the days between and weight/body-fat change. Web photo GraphQL goes through `gqlRequest` and bytes through the SDK's `nhost.storage` client, both with `cache: "no-store"`; the SDK attaches and refreshes the session. Rows and image bytes live only in the app's in-memory query cache under owner-scoped `progress_photos` keys (`photoKeys`), so Back reuses loaded pages and thumbnails; the root `PhotoCacheGuard` drops other owners' entries on sign-out and account switches, and the photo routes remount per user. Nothing is persisted, and they do not use public exercise-image URLs or the service-worker cache. Leaving the check-in form aborts its in-flight uploads and discards the draft; hiding the tab discards nothing. Two `pg_cron` jobs remove expired pending uploads and rows left by deleted uploaders; Storage's own queue handles bytes. A 404 or queue row is not proof of byte removal; hosted checks precede production writes. Signed-in iPhone mirrors the Body summary, date/angle gallery, multi-angle check-in, same-angle viewer and comparison, using per-angle PhotosPickers, pushed metadata editing and a native comparison slider. Its metadata and drafts stay within the active surface; decoded images use a bounded account-scoped foreground memory cache with conditional ETag revalidation, never disk. Detail keeps a fixed image frame and steps without replacing the route; full screen starts from the current detail selection. Switching away retires photo work and drops drafts; backgrounding also clears the cache and closes full screen. iPhone demo uses a separate read-only repository with bundled fictional illustrations for the Body card, gallery, viewer and Compare; no PhotosPicker or photo writes. Watch and widgets have no photo surfaces.
 
+Train › Exercises offers **New exercise** and an owner-only **Edit** action on
+web and iPhone. The editors use the existing user-role nested insert and atomic
+updates, support strength metadata and three new-cardio logging presets, and
+never change an existing exercise's logging kind or cardio schema. The iPhone
+demo edits its private local catalog. See [Exercises](docs/developers/exercises.md#custom-exercise-editor-web-and-iphone).
+An owner can delete a private exercise from Edit after confirming any template
+unlinks; an exercise referenced by a session cannot be deleted. Archive/Restore
+in Edit preserves workout and session links, while the catalog defaults to
+active exercises and pickers exclude archives. Apply migration
+`1796564242000_exercise_archive` and metadata before deploying those clients.
+The owner's Edit page can add, replace or remove two private images through
+reserved uploads to `custom_exercise_images` (`1796564800000_custom_exercise_images`);
+image changes commit separately from form Save. Public exercise images and
+progress photos keep their separate buckets. The iPhone demo does not upload.
+
 Private workouts and nutrition plans support reversible archiving on both
 clients. The owner toggles `archived` on the existing row; public workouts remain
 active. The Workouts and Plans libraries hide archives until **Show archived**
@@ -745,7 +760,8 @@ also refreshes the Body root.
 
 The `docs/web/` gallery covers all web roots at 1440 × 1000 and 390 × 844 plus
 representative OTP verification, strength logging/editing, exercise details,
-workout creation, workout and plan archiving/restoration, nutrition log and editors,
+workout creation, workout and plan archiving/restoration, private exercise creation,
+editing, image upload/removal, archiving/restoration and deletion, nutrition log and editors,
 Progress Overview, Body Trend and Weekly change, Calories, private progress photos,
 Journal CRUD and appearance.
 Keep the registry and captured walkthroughs in sync when those flows change.

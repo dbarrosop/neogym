@@ -6,6 +6,7 @@ import WidgetKit
 struct AppShellEnvironment {
     let repositories: AppRepositories
     let storageBaseURL: URL
+    var exerciseImageAccess: ExerciseImageAccess?
     var bodyHealthImporter: (any BodyMeasurementsHealthImporting)?
     var workoutHealthImporter: (any HealthWorkoutImporting)?
     var healthWorkoutRepository: (any HealthWorkoutStoring)?
@@ -18,6 +19,9 @@ struct AppShellEnvironment {
                 graphQL: environment.graphQLService,
                 progressPhotos: ownerId.flatMap { ProgressPhotoRepository(client: environment.client, owner: $0) }
             ), storageBaseURL: environment.client.serviceURLs.storage,
+            exerciseImageAccess: ownerId.flatMap {
+                ExerciseImageAccess(client: environment.client, graphQL: environment.graphQLService, owner: $0)
+            },
             bodyHealthImporter: bodyImporter(), workoutHealthImporter: workoutImporter(),
             healthWorkoutRepository: HealthWorkoutRepository(client: environment.client, ownerUserId: ownerId ?? "")
         )

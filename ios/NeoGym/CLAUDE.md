@@ -26,6 +26,11 @@ the display-only `DemoIdentity` to AuthStore, SDK, Keychain or Watch connectivit
 views must not construct live repositories themselves. The stateful actor store
 persists only under app-private `NeoGymDemo/state-v1.json`; demo `@AppStorage`
 and rest timers use the `io.nhost.neogym.demo` suite, not standard defaults.
+Train › Exercises creates private exercises and edits the owner's catalog
+metadata using the same view in live and demo modes. The demo writes to
+`DemoExercisesRepository`; the live editor reads a network-only baseline,
+creates the matching sidecar via nested insert, and keeps logging kind and
+existing cardio schemas fixed. See [Exercises](../../docs/developers/exercises.md).
 Demo has no Health importers, Watch activation/PAT/hints, MCP, notification or
 Live Activity effects; all phone Energy widget saves/reloads must use the
 `energyWidgetUpdates` environment boundary, disabled in demo. Bundled demo

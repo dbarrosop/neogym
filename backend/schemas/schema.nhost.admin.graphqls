@@ -1243,6 +1243,69 @@ enum exerciseForces_update_column {
   comment
 }
 """
+unique or primary key constraints on table "exercise_image_uploads"
+"""
+enum exerciseImageUploads_constraint {
+  """
+  unique or primary key constraint on columns "id"
+  """
+  exercise_image_uploads_pkey
+  """
+  unique or primary key constraint on columns "file_id"
+  """
+  exercise_image_uploads_file_id_key
+}
+"""
+select columns of table "exercise_image_uploads"
+"""
+enum exerciseImageUploads_select_column {
+  """
+  column name
+  """
+  id
+  """
+  column name
+  """
+  exerciseId
+  """
+  column name
+  """
+  slot
+  """
+  column name
+  """
+  createdAt
+  """
+  column name
+  """
+  fileId
+}
+"""
+update columns of table "exercise_image_uploads"
+"""
+enum exerciseImageUploads_update_column {
+  """
+  column name
+  """
+  id
+  """
+  column name
+  """
+  exerciseId
+  """
+  column name
+  """
+  slot
+  """
+  column name
+  """
+  createdAt
+  """
+  column name
+  """
+  fileId
+}
+"""
 unique or primary key constraints on table "exercise_levels"
 """
 enum exerciseLevels_constraint {
@@ -1638,6 +1701,10 @@ enum exercises_select_column {
   GENERATED STORED discriminator derived from category ('cardio' iff category='cardio', else 'strength'). Read-only — set indirectly via category. Used as the FK target alongside id for child tables (workout_exercises, workout_session_exercises, exercises_strength, exercises_cardio), making the strength/cardio split structural rather than trigger-based.
   """
   kind
+  """
+  column name
+  """
+  archived
 }
 """
 select "exercises_aggregate_bool_exp_bool_and_arguments_columns" columns of table "exercises"
@@ -1647,6 +1714,10 @@ enum exercises_select_column_exercises_aggregate_bool_exp_bool_and_arguments_col
   column name
   """
   isPublic
+  """
+  column name
+  """
+  archived
 }
 """
 select "exercises_aggregate_bool_exp_bool_or_arguments_columns" columns of table "exercises"
@@ -1656,6 +1727,10 @@ enum exercises_select_column_exercises_aggregate_bool_exp_bool_or_arguments_colu
   column name
   """
   isPublic
+  """
+  column name
+  """
+  archived
 }
 """
 update columns of table "exercises"
@@ -1717,6 +1792,10 @@ enum exercises_update_column {
   column name
   """
   updatedAt
+  """
+  column name
+  """
+  archived
 }
 """
 unique or primary key constraints on table "storage.files_to_delete"
@@ -6331,6 +6410,128 @@ type exerciseForces_mutation_response {
   returning: [exerciseForces!]!
 }
 """
+columns and relationships of "exercise_image_uploads"
+"""
+type exerciseImageUploads {
+  id: uuid!
+  exerciseId: uuid!
+  slot: smallint!
+  createdAt: timestamptz!
+  fileId: uuid
+  """
+  An object relationship
+  """
+  exercise: exercises!
+  """
+  An object relationship
+  """
+  file: files
+}
+"""
+aggregated selection of "exercise_image_uploads"
+"""
+type exerciseImageUploads_aggregate {
+  aggregate: exerciseImageUploads_aggregate_fields
+  nodes: [exerciseImageUploads!]!
+}
+"""
+aggregate fields of "exercise_image_uploads"
+"""
+type exerciseImageUploads_aggregate_fields {
+  count(columns: [exerciseImageUploads_select_column!], distinct: Boolean): Int!
+  max: exerciseImageUploads_max_fields
+  min: exerciseImageUploads_min_fields
+  avg: exerciseImageUploads_avg_fields
+  stddev: exerciseImageUploads_stddev_fields
+  stddev_pop: exerciseImageUploads_stddev_pop_fields
+  stddev_samp: exerciseImageUploads_stddev_samp_fields
+  sum: exerciseImageUploads_sum_fields
+  var_pop: exerciseImageUploads_var_pop_fields
+  var_samp: exerciseImageUploads_var_samp_fields
+  variance: exerciseImageUploads_variance_fields
+}
+"""
+aggregate avg on columns
+"""
+type exerciseImageUploads_avg_fields {
+  slot: Float
+}
+"""
+aggregate max on columns
+"""
+type exerciseImageUploads_max_fields {
+  id: uuid
+  exerciseId: uuid
+  slot: smallint
+  createdAt: timestamptz
+  fileId: uuid
+}
+"""
+aggregate min on columns
+"""
+type exerciseImageUploads_min_fields {
+  id: uuid
+  exerciseId: uuid
+  slot: smallint
+  createdAt: timestamptz
+  fileId: uuid
+}
+"""
+response of any mutation on the table "exercise_image_uploads"
+"""
+type exerciseImageUploads_mutation_response {
+  """
+  number of rows affected by the mutation
+  """
+  affected_rows: Int!
+  """
+  data from the rows affected by the mutation
+  """
+  returning: [exerciseImageUploads!]!
+}
+"""
+aggregate stddev on columns
+"""
+type exerciseImageUploads_stddev_fields {
+  slot: Float
+}
+"""
+aggregate stddev_pop on columns
+"""
+type exerciseImageUploads_stddev_pop_fields {
+  slot: Float
+}
+"""
+aggregate stddev_samp on columns
+"""
+type exerciseImageUploads_stddev_samp_fields {
+  slot: Float
+}
+"""
+aggregate sum on columns
+"""
+type exerciseImageUploads_sum_fields {
+  slot: smallint
+}
+"""
+aggregate var_pop on columns
+"""
+type exerciseImageUploads_var_pop_fields {
+  slot: Float
+}
+"""
+aggregate var_samp on columns
+"""
+type exerciseImageUploads_var_samp_fields {
+  slot: Float
+}
+"""
+aggregate variance on columns
+"""
+type exerciseImageUploads_variance_fields {
+  slot: Float
+}
+"""
 columns and relationships of "exercise_levels"
 """
 type exerciseLevels {
@@ -6786,6 +6987,7 @@ type exercises {
   GENERATED STORED discriminator derived from category ('cardio' iff category='cardio', else 'strength'). Read-only — set indirectly via category. Used as the FK target alongside id for child tables (workout_exercises, workout_session_exercises, exercises_strength, exercises_cardio), making the strength/cardio split structural rather than trigger-based.
   """
   kind: String
+  archived: Boolean!
   """
   A computed field, executes function "exercise_strength_history"
   """
@@ -7220,6 +7422,7 @@ type exercises_max_fields {
   GENERATED STORED discriminator derived from category ('cardio' iff category='cardio', else 'strength'). Read-only — set indirectly via category. Used as the FK target alongside id for child tables (workout_exercises, workout_session_exercises, exercises_strength, exercises_cardio), making the strength/cardio split structural rather than trigger-based.
   """
   kind: String
+  archived: Boolean
 }
 """
 aggregate min on columns
@@ -7238,6 +7441,7 @@ type exercises_min_fields {
   GENERATED STORED discriminator derived from category ('cardio' iff category='cardio', else 'strength'). Read-only — set indirectly via category. Used as the FK target alongside id for child tables (workout_exercises, workout_session_exercises, exercises_strength, exercises_cardio), making the strength/cardio split structural rather than trigger-based.
   """
   kind: String
+  archived: Boolean
 }
 """
 response of any mutation on the table "exercises"
@@ -7276,6 +7480,10 @@ type files {
   An object relationship
   """
   bucket: buckets!
+  """
+  An object relationship
+  """
+  customExerciseImageUpload: exerciseImageUploads
   """
   An object relationship
   """
@@ -10624,6 +10832,89 @@ type mutation_root {
     """
     updates: [exerciseForces_updates!]!
   ): [exerciseForces_mutation_response]
+  """
+  delete single row from the table: "exercise_image_uploads"
+  """
+  delete_exerciseImageUploads_by_pk(id: uuid!): exerciseImageUploads
+  """
+  delete data from the table: "exercise_image_uploads"
+  """
+  delete_exerciseImageUploads(
+    """
+    filter the rows which have to be deleted
+    """
+    where: exerciseImageUploads_bool_exp!
+  ): exerciseImageUploads_mutation_response
+  """
+  insert a single row into the table: "exercise_image_uploads"
+  """
+  insertExerciseImageUpload(
+    """
+    the row to be inserted
+    """
+    object: exerciseImageUploads_insert_input!
+
+    """
+    upsert condition
+    """
+    on_conflict: exerciseImageUploads_on_conflict
+  ): exerciseImageUploads
+  """
+  insert data into the table: "exercise_image_uploads"
+  """
+  insert_exerciseImageUploads(
+    """
+    the rows to be inserted
+    """
+    objects: [exerciseImageUploads_insert_input!]!
+
+    """
+    upsert condition
+    """
+    on_conflict: exerciseImageUploads_on_conflict
+  ): exerciseImageUploads_mutation_response
+  """
+  update single row of the table: "exercise_image_uploads"
+  """
+  update_exerciseImageUploads_by_pk(
+    """
+    increments the numeric columns with given value of the filtered values
+    """
+    _inc: exerciseImageUploads_inc_input
+
+    """
+    sets the columns of the filtered rows to the given values
+    """
+    _set: exerciseImageUploads_set_input
+  pk_columns: exerciseImageUploads_pk_columns_input!): exerciseImageUploads
+  """
+  update data of the table: "exercise_image_uploads"
+  """
+  update_exerciseImageUploads(
+    """
+    increments the numeric columns with given value of the filtered values
+    """
+    _inc: exerciseImageUploads_inc_input
+
+    """
+    sets the columns of the filtered rows to the given values
+    """
+    _set: exerciseImageUploads_set_input
+
+    """
+    filter the rows which have to be updated
+    """
+    where: exerciseImageUploads_bool_exp!
+  ): exerciseImageUploads_mutation_response
+  """
+  update multiples rows of table: "exercise_image_uploads"
+  """
+  update_exerciseImageUploads_many(
+    """
+    updates to execute, in order
+    """
+    updates: [exerciseImageUploads_updates!]!
+  ): [exerciseImageUploads_mutation_response]
   """
   delete single row from the table: "exercise_levels"
   """
@@ -16165,6 +16456,68 @@ type query_root {
     where: exerciseForces_bool_exp
   ): exerciseForces_aggregate!
   """
+  fetch data from the table: "exercise_image_uploads"
+  """
+  exerciseImageUploads(
+    """
+    distinct select on columns
+    """
+    distinct_on: [exerciseImageUploads_select_column!]
+
+    """
+    limit the number of rows returned
+    """
+    limit: Int
+
+    """
+    skip the first n rows. Use only with order_by
+    """
+    offset: Int
+
+    """
+    sort the rows by one or more columns
+    """
+    order_by: [exerciseImageUploads_order_by!]
+
+    """
+    filter the rows returned
+    """
+    where: exerciseImageUploads_bool_exp
+  ): [exerciseImageUploads!]!
+  """
+  fetch data from the table: "exercise_image_uploads" using primary key columns
+  """
+  exerciseImageUploads_by_pk(id: uuid!): exerciseImageUploads
+  """
+  fetch aggregated fields from the table: "exercise_image_uploads"
+  """
+  exerciseImageUploads_aggregate(
+    """
+    distinct select on columns
+    """
+    distinct_on: [exerciseImageUploads_select_column!]
+
+    """
+    limit the number of rows returned
+    """
+    limit: Int
+
+    """
+    skip the first n rows. Use only with order_by
+    """
+    offset: Int
+
+    """
+    sort the rows by one or more columns
+    """
+    order_by: [exerciseImageUploads_order_by!]
+
+    """
+    filter the rows returned
+    """
+    where: exerciseImageUploads_bool_exp
+  ): exerciseImageUploads_aggregate!
+  """
   fetch data from the table: "exercise_levels"
   """
   exerciseLevels(
@@ -20178,6 +20531,87 @@ type subscription_root {
     """
     where: exerciseForces_bool_exp
   ): [exerciseForces!]!
+  """
+  fetch data from the table: "exercise_image_uploads"
+  """
+  exerciseImageUploads(
+    """
+    distinct select on columns
+    """
+    distinct_on: [exerciseImageUploads_select_column!]
+
+    """
+    limit the number of rows returned
+    """
+    limit: Int
+
+    """
+    skip the first n rows. Use only with order_by
+    """
+    offset: Int
+
+    """
+    sort the rows by one or more columns
+    """
+    order_by: [exerciseImageUploads_order_by!]
+
+    """
+    filter the rows returned
+    """
+    where: exerciseImageUploads_bool_exp
+  ): [exerciseImageUploads!]!
+  """
+  fetch data from the table: "exercise_image_uploads" using primary key columns
+  """
+  exerciseImageUploads_by_pk(id: uuid!): exerciseImageUploads
+  """
+  fetch aggregated fields from the table: "exercise_image_uploads"
+  """
+  exerciseImageUploads_aggregate(
+    """
+    distinct select on columns
+    """
+    distinct_on: [exerciseImageUploads_select_column!]
+
+    """
+    limit the number of rows returned
+    """
+    limit: Int
+
+    """
+    skip the first n rows. Use only with order_by
+    """
+    offset: Int
+
+    """
+    sort the rows by one or more columns
+    """
+    order_by: [exerciseImageUploads_order_by!]
+
+    """
+    filter the rows returned
+    """
+    where: exerciseImageUploads_bool_exp
+  ): exerciseImageUploads_aggregate!
+  """
+  fetch data from the table in a streaming manner: "exercise_image_uploads"
+  """
+  exerciseImageUploads_stream(
+    """
+    maximum number of rows returned in a single batch
+    """
+    batch_size: Int!
+
+    """
+    cursor to stream the results returned by the query
+    """
+    cursor: [exerciseImageUploads_stream_cursor_input]!
+
+    """
+    filter the rows returned
+    """
+    where: exerciseImageUploads_bool_exp
+  ): [exerciseImageUploads!]!
   """
   fetch data from the table: "exercise_levels"
   """
@@ -28040,6 +28474,122 @@ input exerciseForces_updates {
   where: exerciseForces_bool_exp!
 }
 """
+Boolean expression to filter rows from the table "exercise_image_uploads". All fields are combined with a logical 'AND'.
+"""
+input exerciseImageUploads_bool_exp {
+  _and: [exerciseImageUploads_bool_exp!]
+  _not: exerciseImageUploads_bool_exp
+  _or: [exerciseImageUploads_bool_exp!]
+  id: uuid_comparison_exp
+  exerciseId: uuid_comparison_exp
+  slot: smallint_comparison_exp
+  createdAt: timestamptz_comparison_exp
+  fileId: uuid_comparison_exp
+  exercise: exercises_bool_exp
+  file: files_bool_exp
+}
+"""
+input type for incrementing numeric columns in table "exercise_image_uploads"
+"""
+input exerciseImageUploads_inc_input {
+  slot: smallint
+}
+"""
+input type for inserting data into table "exercise_image_uploads"
+"""
+input exerciseImageUploads_insert_input {
+  id: uuid
+  exerciseId: uuid
+  slot: smallint
+  createdAt: timestamptz
+  fileId: uuid
+  exercise: exercises_obj_rel_insert_input
+  file: files_obj_rel_insert_input
+}
+"""
+input type for inserting object relation for remote table "exercise_image_uploads"
+"""
+input exerciseImageUploads_obj_rel_insert_input {
+  data: exerciseImageUploads_insert_input!
+  """
+  upsert condition
+  """
+  on_conflict: exerciseImageUploads_on_conflict
+}
+"""
+on_conflict condition type for table "exercise_image_uploads"
+"""
+input exerciseImageUploads_on_conflict {
+  constraint: exerciseImageUploads_constraint!
+  update_columns: [exerciseImageUploads_update_column!]! = []
+  where: exerciseImageUploads_bool_exp
+}
+"""
+Ordering options when selecting data from "exercise_image_uploads".
+"""
+input exerciseImageUploads_order_by {
+  id: order_by
+  exerciseId: order_by
+  slot: order_by
+  createdAt: order_by
+  fileId: order_by
+  exercise: exercises_order_by
+  file: files_order_by
+}
+"""
+primary key columns input for table: exercise_image_uploads
+"""
+input exerciseImageUploads_pk_columns_input {
+  id: uuid!
+}
+"""
+input type for updating data in table "exercise_image_uploads"
+"""
+input exerciseImageUploads_set_input {
+  id: uuid
+  exerciseId: uuid
+  slot: smallint
+  createdAt: timestamptz
+  fileId: uuid
+}
+"""
+Streaming cursor of the table "exerciseImageUploads"
+"""
+input exerciseImageUploads_stream_cursor_input {
+  """
+  Stream column input with initial value
+  """
+  initial_value: exerciseImageUploads_stream_cursor_value_input!
+  """
+  cursor ordering
+  """
+  ordering: cursor_ordering
+}
+"""
+Initial value of the column from where the streaming should start
+"""
+input exerciseImageUploads_stream_cursor_value_input {
+  id: uuid
+  exerciseId: uuid
+  slot: smallint
+  createdAt: timestamptz
+  fileId: uuid
+}
+input exerciseImageUploads_updates {
+  """
+  increments the numeric columns with given value of the filtered values
+  """
+  _inc: exerciseImageUploads_inc_input
+  """
+  sets the columns of the filtered rows to the given values
+  """
+  _set: exerciseImageUploads_set_input
+  """
+  filter the rows which have to be updated
+  """
+  where: exerciseImageUploads_bool_exp!
+}
+"""
 Boolean expression to filter rows from the table "exercise_levels". All fields are combined with a logical 'AND'.
 """
 input exerciseLevels_bool_exp {
@@ -28972,6 +29522,7 @@ input exercises_bool_exp {
   GENERATED STORED discriminator derived from category ('cardio' iff category='cardio', else 'strength'). Read-only — set indirectly via category. Used as the FK target alongside id for child tables (workout_exercises, workout_session_exercises, exercises_strength, exercises_cardio), making the strength/cardio split structural rather than trigger-based.
   """
   kind: String_comparison_exp
+  archived: Boolean_comparison_exp
   cardio: exercisesCardio_bool_exp
   image1: files_bool_exp
   image2: files_bool_exp
@@ -29002,6 +29553,7 @@ input exercises_insert_input {
   isPublic: Boolean
   createdAt: timestamptz
   updatedAt: timestamptz
+  archived: Boolean
   cardio: exercisesCardio_obj_rel_insert_input
   image1: files_obj_rel_insert_input
   image2: files_obj_rel_insert_input
@@ -29028,6 +29580,7 @@ input exercises_max_order_by {
   GENERATED STORED discriminator derived from category ('cardio' iff category='cardio', else 'strength'). Read-only — set indirectly via category. Used as the FK target alongside id for child tables (workout_exercises, workout_session_exercises, exercises_strength, exercises_cardio), making the strength/cardio split structural rather than trigger-based.
   """
   kind: order_by
+  archived: order_by
 }
 """
 order by min() on columns of table "exercises"
@@ -29046,6 +29599,7 @@ input exercises_min_order_by {
   GENERATED STORED discriminator derived from category ('cardio' iff category='cardio', else 'strength'). Read-only — set indirectly via category. Used as the FK target alongside id for child tables (workout_exercises, workout_session_exercises, exercises_strength, exercises_cardio), making the strength/cardio split structural rather than trigger-based.
   """
   kind: order_by
+  archived: order_by
 }
 """
 input type for inserting object relation for remote table "exercises"
@@ -29087,6 +29641,7 @@ input exercises_order_by {
   GENERATED STORED discriminator derived from category ('cardio' iff category='cardio', else 'strength'). Read-only — set indirectly via category. Used as the FK target alongside id for child tables (workout_exercises, workout_session_exercises, exercises_strength, exercises_cardio), making the strength/cardio split structural rather than trigger-based.
   """
   kind: order_by
+  archived: order_by
   cardio: exercisesCardio_order_by
   image1: files_order_by
   image2: files_order_by
@@ -29120,6 +29675,7 @@ input exercises_set_input {
   isPublic: Boolean
   createdAt: timestamptz
   updatedAt: timestamptz
+  archived: Boolean
 }
 """
 Streaming cursor of the table "exercises"
@@ -29156,6 +29712,7 @@ input exercises_stream_cursor_value_input {
   GENERATED STORED discriminator derived from category ('cardio' iff category='cardio', else 'strength'). Read-only — set indirectly via category. Used as the FK target alongside id for child tables (workout_exercises, workout_session_exercises, exercises_strength, exercises_cardio), making the strength/cardio split structural rather than trigger-based.
   """
   kind: String
+  archived: Boolean
 }
 input exercises_updates {
   """
@@ -29322,6 +29879,7 @@ input files_bool_exp {
   uploadedByUserId: uuid_comparison_exp
   metadata: jsonb_comparison_exp
   bucket: buckets_bool_exp
+  customExerciseImageUpload: exerciseImageUploads_bool_exp
   progressPhoto: progressPhoto_bool_exp
   uploader: users_bool_exp
   exercisesAsImage1: exercises_bool_exp
@@ -29369,6 +29927,7 @@ input files_insert_input {
   uploadedByUserId: uuid
   metadata: jsonb
   bucket: buckets_obj_rel_insert_input
+  customExerciseImageUpload: exerciseImageUploads_obj_rel_insert_input
   progressPhoto: progressPhoto_obj_rel_insert_input
   uploader: users_obj_rel_insert_input
   exercisesAsImage1: exercises_arr_rel_insert_input
@@ -29440,6 +29999,7 @@ input files_order_by {
   uploadedByUserId: order_by
   metadata: order_by
   bucket: buckets_order_by
+  customExerciseImageUpload: exerciseImageUploads_order_by
   progressPhoto: progressPhoto_order_by
   uploader: users_order_by
   exercisesAsImage1_aggregate: exercises_aggregate_order_by

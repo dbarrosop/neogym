@@ -5,6 +5,7 @@ import { Fragment, type ReactNode } from "react";
 import { graphql } from "@/gql";
 import { formatDateShort } from "@/lib/dates";
 import { gqlRequest } from "@/lib/graphql";
+import { useAuth } from "@/lib/nhost/auth-provider";
 
 type RouteDef = { label: string; parent: string | null };
 
@@ -21,7 +22,9 @@ const ROUTES: Record<string, RouteDef> = {
   "/train/workouts/$workoutId": { label: "Workout", parent: "/train/workouts" },
   "/train/workouts/$workoutId/edit": { label: "Edit", parent: "/train/workouts/$workoutId" },
   "/train/exercises": { label: "Exercises", parent: "/train" },
+  "/train/exercises/new": { label: "New", parent: "/train/exercises" },
   "/train/exercises/$exerciseId": { label: "Exercise", parent: "/train/exercises" },
+  "/train/exercises/$exerciseId/edit": { label: "Edit", parent: "/train/exercises/$exerciseId" },
   "/nutrition": { label: "Nutrition", parent: null },
   "/nutrition/log/$date": { label: "Log", parent: "/nutrition" },
   "/nutrition/foods": { label: "Foods", parent: "/nutrition" },
@@ -238,8 +241,9 @@ const BreadcrumbExerciseQuery = graphql(`
 `);
 
 function ExerciseName({ id, fallback }: { id: string; fallback: string }) {
+  const { user } = useAuth();
   const { data } = useQuery({
-    queryKey: ["exercises", "breadcrumb", id],
+    queryKey: ["exercises", "breadcrumb", id, user?.id],
     queryFn: () => gqlRequest(BreadcrumbExerciseQuery, { id }),
     enabled: Boolean(id),
     staleTime: 60_000,

@@ -8,6 +8,35 @@ final class EditorWorkflowUITests: XCTestCase {
         continueAfterFailure = false
     }
 
+    func testExerciseCreateAndEditOnlyOwnCatalogRows() {
+        launch("train/exercises")
+        tap(buttonStartingWith("Barbell bench press"))
+        XCTAssertTrue(app.navigationBars["Barbell bench press"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.navigationBars.buttons["Edit exercise"].exists)
+        tap(app.navigationBars.buttons.firstMatch)
+
+        tapNavigationButton("New exercise")
+        let create = app.navigationBars.buttons["Create exercise"]
+        XCTAssertFalse(create.isEnabled)
+        type("Belt squat", into: app.textFields["Name"])
+        tap(app.descendants(matching: .any)["exercise-choice-Primary muscle"].firstMatch)
+        tap(app.buttons["Quadriceps"])
+        tap(create)
+
+        let edit = app.navigationBars.buttons["Edit exercise"]
+        XCTAssertTrue(edit.waitForExistence(timeout: 10), "Creation replaces the form with detail")
+        tap(edit)
+        replaceText(in: app.textFields["Name"], with: "Paused belt squat")
+        tapNavigationButton("Save")
+        XCTAssertTrue(app.navigationBars["Paused belt squat"].waitForExistence(timeout: 10))
+        tap(edit)
+        let name = app.textFields["Name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 10))
+        XCTAssertEqual(name.value as? String, "Paused belt squat")
+        tapNavigationButton("Cancel")
+        XCTAssertTrue(edit.waitForExistence(timeout: 10))
+    }
+
     func testPlanCreatedWithInlineMealCanBeEditedAndDeleted() {
         launch("nutrition/plans")
         tapNavigationButton("New plan")

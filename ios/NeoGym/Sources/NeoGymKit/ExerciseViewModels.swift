@@ -31,6 +31,7 @@ public final class ExercisesListViewModel: ObservableObject {
     @Published public var searchText = ""
     @Published public var filters: ExerciseFilters = [:]
     @Published public var visibility: ExerciseVisibilityFilter?
+    @Published public var showArchived = false
 
     private let repository: any ExercisesRepositoryProtocol
 
@@ -39,8 +40,10 @@ public final class ExercisesListViewModel: ObservableObject {
     }
 
     public var exercises: [ExerciseListItem] {
-        state.value ?? []
+        (state.value ?? []).filter { showArchived || !$0.isArchived }
     }
+
+    public var hasArchived: Bool { state.value?.contains(where: \.isArchived) == true }
 
     public var isFiltered: Bool {
         !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -92,6 +95,7 @@ public final class ExercisesListViewModel: ObservableObject {
         searchText = ""
         filters = [:]
         visibility = nil
+        showArchived = false
     }
 
     public func options(for column: ExerciseFilterKey) -> [ExerciseFilterOption] {
@@ -285,6 +289,7 @@ public final class ExerciseDetailViewModel: ObservableObject {
     }
 
     public func startAdHocSession() async -> String? {
+        guard exercise?.isArchived != true else { return nil }
         startState = .loading(previous: startState.value)
         do {
             let sessionId = try await repository.startAdHocSession(
