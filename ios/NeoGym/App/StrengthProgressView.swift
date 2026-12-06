@@ -60,7 +60,7 @@ struct StrengthProgressView: View {
                     }
                     TimeSeriesTrendChartView(
                         series: [TimeSeriesChartSeries(
-                            id: "weekly-volume", name: "Volume", color: NeoGymTheme.chart1,
+                            id: "weekly-volume", name: "Volume", color: NeoGymTheme.chart1, includesZero: true,
                             points: progress.weeklyVolume.map { week in
                                 // This week's total so far is an open dot.
                                 TimeSeriesChartDataPoint(

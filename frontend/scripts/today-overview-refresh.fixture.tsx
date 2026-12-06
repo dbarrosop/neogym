@@ -293,7 +293,10 @@ try {
     },
   ]);
   assert(chart.label.startsWith("Weight and body fat, "), chart.label);
-  assert(chart.label.includes("both lines start at the same height"), chart.label);
+  assert(
+    chart.label.includes(`The series align on ${shortDate(new Date(2026, 5, 1))}.`),
+    chart.label,
+  );
   assert(!card("Body").textContent?.includes("80 kg"), "No duplicate value outside the chart");
   assert(
     !card("Body").textContent?.includes("7-day avg"),

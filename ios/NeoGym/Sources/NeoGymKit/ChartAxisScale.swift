@@ -46,7 +46,7 @@ public struct ChartAxisScale: Equatable, Sendable {
         }
         if low == high {
             let padding = Swift.max(abs(low) * 0.05, 1)
-            if !(includesZero && low == 0) { low -= padding }
+            low = low >= 0 ? Swift.max(0, low - padding) : low - padding
             high += padding
         }
         var step = niceStep(atLeast: (high - low) / 2, format: format)
@@ -67,24 +67,22 @@ public struct ChartAxisScale: Equatable, Sendable {
         return ChartAxisScale(min: -step, step: step)
     }
 
-    /// Scales for two measures sharing a chart on left and right axes
-    /// (exercise volume and Est. 1RM, weight and body fat): each fits its own
-    /// data, and both first values sit at the same height so their movement
-    /// can be compared. Values are in date order; the labels come out less
-    /// round than `rounded` (4.8k · 3.7k · 2.6k).
+    /// Align the first finite values on separate scales when the caller has
+    /// already paired the starting observations. This helper does not match
+    /// dates or sessions; app charts use `sharedDateAligned` instead.
     public static func startAligned(_ first: [Double], _ second: [Double]) -> (ChartAxisScale, ChartAxisScale)? {
         aligned(first, second, anchors: nil)
     }
 
-    /// Fit all values on each axis, but align the averages on their earliest shared observation.
+    /// Fit all values on each axis, but align the two series on their earliest shared observation.
     /// Observations are ordered by date. No overlap means no alignment.
     public static func sharedDateAligned<Day: Hashable>(
         _ first: [Double], _ second: [Double],
-        firstAverage: [(day: Day, value: Double)], secondAverage: [(day: Day, value: Double)],
-        minimumStep: Double
+        firstReadings: [(day: Day, value: Double)], secondReadings: [(day: Day, value: Double)],
+        minimumStep: Double = 0
     ) -> (left: ChartAxisScale, right: ChartAxisScale, day: Day)? {
-        let secondByDay = Dictionary(secondAverage.map { ($0.day, $0.value) }, uniquingKeysWith: { first, _ in first })
-        for point in firstAverage {
+        let secondByDay = Dictionary(secondReadings.filter { $0.value.isFinite }.map { ($0.day, $0.value) }, uniquingKeysWith: { first, _ in first })
+        for point in firstReadings where point.value.isFinite {
             if let match = secondByDay[point.day],
                let (left, right) = aligned(first, second, anchors: (point.value, match), minimumStep: minimumStep) {
                 return (left, right, point.day)
@@ -152,7 +150,7 @@ public struct ChartAxisScale: Equatable, Sendable {
     }
 
     /// A rounded 2.5-family step needs one extra place (0.25, 0.025, …).
-    /// Check the tick lattice too, so off-grid start-aligned axes retain their notation.
+    /// Check the tick lattice too, so off-grid aligned axes retain their notation.
     private var roundedStepDecimals: Int {
         guard step > 0, step.isFinite else { return 0 }
         let exponent = floor(log10(step))
@@ -178,8 +176,9 @@ public struct ChartAxisScale: Equatable, Sendable {
         }
         let magnitude = Swift.max(abs(min), abs(max))
         let snapped = abs(value) < step * 1e-6 ? 0 : value
+        if snapped == 0 { return "0" }
         let digits: String
-        if magnitude >= 10_000 {
+        if magnitude >= 10_000, step >= 100 {
             digits = (abs(snapped) / 1000).formatted(
                 .number.precision(.fractionLength(0 ... 1)).grouping(.never).locale(locale)
             ) + "k"

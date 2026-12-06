@@ -1,5 +1,5 @@
 // The data behind <TrendChart>: merged rows, per-series line styles, value
-// axes (rounded, or start-aligned for two measures), date ticks and the
+// axes (rounded, centered on zero, or aligned on a shared date), date ticks and the
 // spoken summary. Pure so the chart rules can be tested without a DOM.
 
 import {
@@ -59,10 +59,8 @@ export interface TrendChartSeries {
 }
 
 export interface TrendChartAxisOptions {
-  /** Keep zero on the axis (counts, energy, net). Ignored for start-aligned pairs. */
+  /** Start a magnitude axis at zero (e.g. counts or energy). Bars do this automatically. */
   includeZero?: boolean;
-  /** Use symmetric signed ticks to put zero at the middle of this value axis. */
-  centerZero?: boolean;
   /** Unit after the top label: "72 kg". */
   unit?: string;
   /** Label notation (default `number`; `duration` for seconds). */
@@ -83,13 +81,13 @@ export interface TrendChartModelOptions {
   xScale?: "time" | "index";
   xTicks?: "first-middle-last" | "first-last" | "none";
   axes?: { left?: TrendChartAxisOptions; right?: TrendChartAxisOptions };
-  /** Keep both value scales independent instead of aligning their starts. */
-  alignAxes?: boolean;
-  /** Align the averages only on their earliest shared date, not their separate starts. */
+  /** Center all visible value axes at zero and show one shared reference line. */
+  centerZero?: boolean;
+  /** Match only rolling averages for shared-date alignment and enforce their minimum axis step. */
   sharedAverageAlignment?: { minimumStep: number };
   /** Replaces the generated spoken summary. */
   ariaLabel?: string;
-  /** Sentence after the statistics; start-aligned charts get one by default. */
+  /** Context after the statistics, in addition to the chart's scale information. */
   summaryNote?: string;
   /** Shortest run of missing days the summary names (default 3; 0 turns it off). */
   minGapDays?: number;
@@ -152,6 +150,7 @@ export interface TrendChartModel {
   lines: TrendLineModel[];
   axes: { left: TrendAxisModel | null; right: TrendAxisModel | null };
   startAligned: boolean;
+  zeroAxis: TrendAxisSide | null;
   xDomain: [number, number];
   xTicks: { value: number; label: string; anchor: "start" | "middle" | "end" }[];
   /** The spoken summary for the chart's aria-label. */
@@ -236,13 +235,19 @@ function axisValues(split: SplitSeries[], lines: readonly TrendChartSeries[], si
     .map((point) => point.value);
 }
 
-function sharedAverageAnchors(series: readonly TrendChartSeries[], split: SplitSeries[]) {
-  const average = (side: TrendAxisSide) =>
-    split[series.findIndex((line) => (line.axis ?? "left") === side && line.style === "average")]
-      ?.complete ?? [];
-  const rightByDate = new Map(average("right").map((point) => [point.date, point.value]));
-  for (const point of average("left")) {
-    const right = rightByDate.get(point.date);
+function sharedAnchors(options: TrendChartModelOptions, split: SplitSeries[], keyFor: PointKey) {
+  const readings = (side: TrendAxisSide) => {
+    const index = options.series.findIndex(
+      (line, index) =>
+        (line.axis ?? "left") === side &&
+        (!options.sharedAverageAlignment || line.style === "average") &&
+        (split[index]?.complete.length ?? 0) > 0,
+    );
+    return split[index]?.complete ?? [];
+  };
+  const rightByReading = new Map(readings("right").map((point) => [keyFor(point), point.value]));
+  for (const point of readings("left")) {
+    const right = rightByReading.get(keyFor(point));
     if (right !== undefined) {
       return { date: point.date, values: [point.value, right] as const };
     }
@@ -253,6 +258,7 @@ function sharedAverageAnchors(series: readonly TrendChartSeries[], split: SplitS
 function buildAxes(
   options: TrendChartModelOptions,
   split: SplitSeries[],
+  keyFor: PointKey,
 ): {
   left: TrendAxisModel | null;
   right: TrendAxisModel | null;
@@ -262,32 +268,40 @@ function buildAxes(
   const left = axisValues(split, options.series, "left");
   const right = axisValues(split, options.series, "right");
   const { locale } = options;
-  const shared = options.sharedAverageAlignment;
-  const anchor = shared ? sharedAverageAnchors(options.series, split) : null;
-  const aligned =
-    options.alignAxes !== false &&
-    !options.axes?.left?.centerZero &&
-    !options.axes?.right?.centerZero &&
-    (!shared || anchor)
-      ? startAlignedAxisScales(left, right, anchor?.values, shared?.minimumStep)
-      : null;
-  if (aligned) {
+  const includesZero = (side: TrendAxisSide) =>
+    options.axes?.[side]?.includeZero === true ||
+    options.series.some((line) => (line.axis ?? "left") === side && line.style === "bar");
+  const canAlign =
+    !options.centerZero &&
+    (["left", "right"] as const).every(
+      (side) => !includesZero(side) && options.axes?.[side]?.format !== "duration",
+    );
+  const anchor = canAlign ? sharedAnchors(options, split, keyFor) : null;
+  const aligned = anchor
+    ? startAlignedAxisScales(
+        left,
+        right,
+        anchor.values,
+        options.sharedAverageAlignment?.minimumStep,
+      )
+    : null;
+  if (aligned && anchor) {
     return {
       left: buildAxis("left", aligned[0], options.axes?.left, locale),
       right: buildAxis("right", aligned[1], options.axes?.right, locale),
       startAligned: true,
-      ...(anchor ? { alignmentDate: anchor.date } : {}),
+      alignmentDate: anchor.date,
     };
   }
-  const scaleFor = (values: number[], axis: TrendChartAxisOptions | undefined) =>
-    axis?.centerZero
+  const scaleFor = (values: number[], side: TrendAxisSide) =>
+    options.centerZero
       ? zeroCenteredAxisScale(values)
       : roundedAxisScale(values, {
-          includeZero: axis?.includeZero ?? false,
-          format: axis?.format ?? "number",
+          includeZero: includesZero(side),
+          format: options.axes?.[side]?.format ?? "number",
         });
-  const leftScale = scaleFor(left, options.axes?.left);
-  const rightScale = scaleFor(right, options.axes?.right);
+  const leftScale = scaleFor(left, "left");
+  const rightScale = scaleFor(right, "right");
   return {
     left: leftScale ? buildAxis("left", leftScale, options.axes?.left, locale) : null,
     right: rightScale ? buildAxis("right", rightScale, options.axes?.right, locale) : null,
@@ -339,14 +353,19 @@ function summaryNote(
   options: TrendChartModelOptions,
   axes: ReturnType<typeof buildAxes>,
 ): string | undefined {
-  if (options.sharedAverageAlignment && axes.left && axes.right) {
+  const paired = axes.left !== null && axes.right !== null;
+  if (options.centerZero) {
+    const baseline = paired ? "Shared dashed zero line." : "Dashed zero line.";
+    return [options.summaryNote, baseline].filter(Boolean).join(" ");
+  }
+  if (options.sharedAverageAlignment && paired) {
     const date = axes.alignmentDate;
     const alignment = date
       ? `The averages align on ${formatChartDate(date, { locale: options.locale })}.`
       : "No shared observation date.";
     return [options.summaryNote, alignment].filter(Boolean).join(" ");
   }
-  if (options.summaryNote !== undefined || !axes.startAligned) {
+  if (options.summaryNote !== undefined || !paired) {
     return options.summaryNote;
   }
   const names = (side: TrendAxisSide) =>
@@ -354,7 +373,10 @@ function summaryNote(
       .filter((series) => (series.axis ?? "left") === side)
       .map((series) => series.name)
       .join(" and ");
-  return `${names("left")} on the left axis, ${names("right")} on the right; both lines start at the same height.`;
+  const alignment = axes.alignmentDate
+    ? `The series align on ${formatChartDate(axes.alignmentDate, { locale: options.locale })}.`
+    : "No shared observation date.";
+  return `${names("left")} on the left axis, ${names("right")} on the right. ${alignment} The scales are separate.`;
 }
 
 interface XLayout {
@@ -493,12 +515,13 @@ export function buildTrendChartModel(options: TrendChartModelOptions): TrendChar
   const lines = options.series.map((series, index) =>
     buildLine(series, index, split[index] ?? { complete: [], partial: null }, rows, keyFor),
   );
-  const axes = buildAxes(options, split);
+  const axes = buildAxes(options, split, keyFor);
   return {
     rows: [...rows.values()].sort((left, right) => left.x - right.x),
     lines,
     axes: { left: axes.left, right: axes.right },
     startAligned: axes.startAligned,
+    zeroAxis: options.centerZero ? ((axes.left ?? axes.right)?.side ?? null) : null,
     xDomain: layout.xDomain,
     xTicks: buildTicks(options, layout.xDomain, layout.dateAt),
     label: chartLabel(options, split, axes),

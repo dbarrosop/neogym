@@ -42,20 +42,20 @@ struct ProgressWeightNetCard: View {
         TimeSeriesChartView(
             series: [
                 TimeSeriesChartSeries(
-                    id: "weight", name: "Weight change", color: NeoGymTheme.chart1, includesZero: true,
+                    id: "weight", name: "Weight change", color: NeoGymTheme.chart1,
                     points: BodyMetricTrendCard.changePoints(trend.weight),
                     axisUnit: "kg", valueFormatter: { "\(MetricFormat.signedDecimal($0)) kg" },
                     inspectionNote: "7-day avg vs prior 7 days"
                 ),
                 TimeSeriesChartSeries(
-                    id: "net", name: "Logged Net · 7-day avg", color: NeoGymTheme.chart2, axis: .right, includesZero: true,
+                    id: "net", name: "Logged Net · 7-day avg", color: NeoGymTheme.chart2, axis: .right,
                     points: trend.net.map(CalorieHistorySection.point),
                     axisUnit: "kcal", valueFormatter: CalorieHistorySection.signedKcalText, isRollingAverage: true
                 )
             ],
-            allowsSeriesToggling: false, showsMiddleDate: false, alignAxes: false,
+            allowsSeriesToggling: false, showsMiddleDate: false, centerZero: true,
             accessibilityLabel: "Weekly weight change and logged Net 7-day average",
-            localDatePlot: LocalDatePlot(days: days, height: 176, zeroAxis: .right)
+            localDatePlot: LocalDatePlot(days: days, height: 176)
         )
     }
 

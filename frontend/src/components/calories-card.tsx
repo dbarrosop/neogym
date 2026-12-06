@@ -52,7 +52,7 @@ export function CalorieCharts({
     : {
         title: "Calories consumed per day and 7-day average",
         domain,
-        axes: { left: { unit: "kcal" } },
+        axes: { left: { includeZero: true, unit: "kcal" } },
         series: [
           {
             id: "daily",
@@ -78,7 +78,8 @@ export function CalorieCharts({
       : {
           title: "Net calories, daily and 7-day average",
           domain,
-          axes: { left: { includeZero: true, unit: "kcal" } },
+          axes: { left: { unit: "kcal" } },
+          centerZero: true,
           series: [
             {
               id: "daily",

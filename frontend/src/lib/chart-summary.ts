@@ -37,7 +37,7 @@ export interface ChartSummaryOptions {
   series: readonly SummarySeries[];
   /** Daily points (default), weekly points dated by their first day, or sessions. */
   period?: SummaryPeriod;
-  /** A sentence placed after the statistics ("Both lines start at the same height."). */
+  /** A sentence placed after the statistics ("The series align on 12 Nov."). */
   note?: string;
   /** Name runs of at least this many days without readings (default 3; 0 turns it off). */
   minGapDays?: number;

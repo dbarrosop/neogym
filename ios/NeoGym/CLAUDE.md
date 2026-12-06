@@ -893,7 +893,8 @@ section records how the iPhone app implements it.
   Overview's permanent **Weight change & logged Net** card reuses the loaded queries
   to plot weekly weight change (kg, left; the 7-day average minus the previous
   7-day average) and 7-day average logged Net (kcal, right) on one calendar ending
-  yesterday. Net has its own scale and zero line. An older saved range still excludes its then-partial Net date.
+  yesterday. The two symmetric scales share one dashed zero line. An older
+  saved range still excludes its then-partial Net date.
   The separate Body and Energy summaries retain their section links. At accessibility
   text sizes, plots place the dates below the full chart and grow the
   plot to make room for value ticks; interactive legend items stack vertically.
@@ -914,15 +915,18 @@ section records how the iPhone app implements it.
   grid line per label. A series with `axisFormat: .durationSeconds` (cardio
   exercise detail when the primary metric is a duration) steps in whole
   minutes and labels m:ss, or h:mm:ss on every label once the axis reaches an
-  hour, matching its `valueFormatter`; seconds are never shown raw. Series with `includesZero` (Muscles sets, daily energy,
-  net calories) keep 0 on the axis; others hug their data. When visible series
-  sit on both axes (Strength and exercise-detail volume + Est. 1RM, the Today
-  and Overview body charts), `ChartAxisScale.startAligned` scales each to its
-  own data with both first values at the same height, so those labels are
-  less round. Lines join across missing days and every point gets a dot,
-  3.6 pt once a series passes `maxPointMarkers` (31); charts render up to
-  `maxRenderedPoints` (64) before sampling. X-axis dates use the "d MMM"
-  template (`showsMiddleDate: false` keeps only the first and last). Charts have no border and
+  hour, matching its `valueFormatter`; seconds are never shown raw. Series with
+  `includesZero` (Muscles sets, energy consumed/burned, weekly volume) and bar
+  charts start at zero. Signed charts use `centerZero` for each axis and replace
+  the middle grid line with one shared dashed zero reference (Weekly change,
+  Weight change & logged Net, and standalone Net). Dual-axis level charts align
+  at the first shared observation; if none matches, ranges are rounded
+  independently. The readout names the axis for each series.
+  Lines join across missing days and every point gets a dot, 3.6 pt once a series
+  passes `maxPointMarkers` (31); charts render up to `maxRenderedPoints` (64)
+  before sampling. X-axis dates use the "d MMM" template; middle ticks represent
+  dates at their actual plot positions rather than the median observation
+  (`showsMiddleDate: false` keeps only the first and last). Charts have no border and
   grid lines use the separator token. Series colour follows the metric:
   `chart1` (blue) for weight, resting energy, consumed, volume and sets,
   `chart2` (orange) for body fat, active energy, net and Est. 1RM, for lines,
@@ -931,7 +935,7 @@ section records how the iPhone app implements it.
   sits under its `.line` 7-day average in the same colour. Progress › Body
   pairs these averages on kg/% axes in `BodyMetricTrendCard`, aligning on the
   earliest **visible shared reading date**, with independent scales if there
-  is none. This does not replace `startAligned` for other cards. Body reuses
+  is none. Body reuses
   one `TimeSeriesPeriodPicker` for Trend and Weekly change; its explicit
   `LocalDatePlot` spaces local calendar dates evenly (including DST) and lets
   VoiceOver adjust through real readings. Weekly change puts kg on the left and

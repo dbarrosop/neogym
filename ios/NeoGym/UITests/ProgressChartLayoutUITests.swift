@@ -12,6 +12,7 @@ final class ProgressChartLayoutUITests: XCTestCase {
     func testLocalDatePlotsFitWithBothDateLabels() {
         for (screen, label) in [
             ("progress/body", "Weight and body fat trend"),
+            ("progress/overview", "Weight and body fat 7-day averages"),
             ("progress/overview", "Weekly weight change and logged Net 7-day average")
         ] {
             app.launchArguments = ["--demo", "--demo-screen", screen]
@@ -38,6 +39,9 @@ final class ProgressChartLayoutUITests: XCTestCase {
             let fits = hasVisibleFrame(chart, in: usable) && usable.contains(chart.frame)
             if !fits { add(XCTAttachment(string: app.debugDescription)) }
             XCTAssertTrue(fits, "The complete chart should fit on screen: \(label)")
+            if label == "Weight and body fat 7-day averages" {
+                XCTAssertTrue((chart.value as? String)?.contains("The series align on") == true)
+            }
         }
     }
 

@@ -78,7 +78,7 @@ final class BodyVisualizationTests: XCTestCase {
         let left = [(day(1), 70.0), (day(3), 71.0), (day(5), 71.001)]
         let right = [(day(3), 24.0), (day(5), 24.0)]
         let aligned = try XCTUnwrap(ChartAxisScale.sharedDateAligned(
-            [70, 71, 71.001, 72], [24, 24], firstAverage: left, secondAverage: right, minimumStep: 0.1
+            [70, 71, 71.001, 72], [24, 24], firstReadings: left, secondReadings: right, minimumStep: 0.1
         ))
         XCTAssertEqual(aligned.day, day(3))
         func height(_ value: Double, _ scale: ChartAxisScale) -> Double { (value - scale.min) / (scale.max - scale.min) }
@@ -86,15 +86,15 @@ final class BodyVisualizationTests: XCTestCase {
         XCTAssertNotEqual(height(70, aligned.left), height(24, aligned.right))
         XCTAssertLessThanOrEqual(height(72, aligned.left), 1)
         XCTAssertNil(ChartAxisScale.sharedDateAligned(
-            [70], [24], firstAverage: [left[0]], secondAverage: right, minimumStep: 0.1
+            [70], [24], firstReadings: [left[0]], secondReadings: right, minimumStep: 0.1
         ))
         XCTAssertNil(ChartAxisScale.sharedDateAligned(
-            [70, 71], [], firstAverage: left, secondAverage: [], minimumStep: 0.1
+            [70, 71], [], firstReadings: left, secondReadings: [], minimumStep: 0.1
         ))
 
         let flat = try XCTUnwrap(ChartAxisScale.sharedDateAligned(
-            [70, 70.001], [24, 24], firstAverage: [(day(3), 70.0), (day(5), 70.001)],
-            secondAverage: right, minimumStep: 0.1
+            [70, 70.001], [24, 24], firstReadings: [(day(3), 70.0), (day(5), 70.001)],
+            secondReadings: right, minimumStep: 0.1
         ))
         XCTAssertEqual(flat.day, day(3))
         XCTAssertGreaterThanOrEqual(flat.left.step, 0.1)

@@ -185,7 +185,7 @@ struct ProgressOverviewView: View {
                 .accessibilityElement(children: .combine)
                 TimeSeriesChartView(
                     series: [TimeSeriesChartSeries(
-                        id: "overview-weekly-volume", name: "Volume", color: NeoGymTheme.chart1,
+                        id: "overview-weekly-volume", name: "Volume", color: NeoGymTheme.chart1, includesZero: true,
                         points: overview.fullWeeks.map { week in
                             TimeSeriesChartDataPoint(id: week.weekStart.ISO8601Format(), date: week.weekStart, value: week.volume)
                         } + [overview.thisWeek].compactMap { $0 }.map { week in
@@ -215,9 +215,8 @@ struct ProgressOverviewView: View {
     /// Body and Energy cover the same 30 days as their sections' charts.
     private static let windowDays = 30
 
-    /// One chart pairing the averages: weight on the left
-    /// axis, body fat on the right, both starting at the same height (a
-    /// summary keeps its first-value alignment, unlike Body detail).
+    /// Weight on the left and body fat on the right, aligning the averages
+    /// on the first date both have a value. Without a match, round each axis independently.
     private var bodyCard: some View {
         OverviewCard(title: "Body") { onSeeAll(.body) } content: {
             if bodyModel.state.value == nil {
@@ -291,6 +290,7 @@ struct ProgressOverviewView: View {
                         plotHeight: 112,
                         allowsSeriesToggling: false,
                         showsMiddleDate: false,
+                        centerZero: true,
                         accessibilityLabel: "Net calories, daily and 7-day average"
                     )
                 } else {

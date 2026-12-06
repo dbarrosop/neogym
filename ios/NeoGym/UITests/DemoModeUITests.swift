@@ -59,8 +59,9 @@ final class DemoModeUITests: XCTestCase {
         let chart = bodyPlot("Weekly weight change and logged Net 7-day average")
         revealOverviewElement(chart)
         XCTAssertTrue(app.staticTexts["Weight change & logged Net"].exists)
-        XCTAssertTrue((chart.value as? String)?.contains("Left axis: kg") == true)
-        XCTAssertTrue((chart.value as? String)?.contains("Right axis: kcal") == true)
+        XCTAssertTrue((chart.value as? String)?.contains("Left axis: Weight change in kg.") == true)
+        XCTAssertTrue((chart.value as? String)?.contains("Right axis: Logged Net · 7-day avg in kcal.") == true)
+        XCTAssertTrue((chart.value as? String)?.contains("Shared dashed zero line.") == true)
         XCTAssertFalse(app.buttons["Compare weight & logged Net"].exists)
         XCTAssertFalse(app.sliders["Comparison date"].exists)
         attachScreenshot("Overview — dual-axis Weight change & logged Net chart")
@@ -92,7 +93,7 @@ final class DemoModeUITests: XCTestCase {
         let trend = bodyPlot("Weight and body fat trend")
         XCTAssertTrue(trend.waitForExistence(timeout: 10))
         let trendSummary = trend.value as? String
-        XCTAssertTrue(trendSummary?.contains("Left axis: kg. Right axis: percent.") == true)
+        XCTAssertTrue(trendSummary?.contains("Left axis: Weight · Daily; Weight · 7-day avg in kg. Right axis: Body fat · Daily; Body fat · 7-day avg in percent.") == true)
         XCTAssertTrue(trendSummary?.contains("The averages align on") == true)
         attachScreenshot("Body trend, shared-date weight and body-fat axes")
 
@@ -108,7 +109,7 @@ final class DemoModeUITests: XCTestCase {
         XCTAssertFalse(bodyPlot("Weight weekly change in kilograms").exists)
         XCTAssertFalse(bodyPlot("Body fat weekly change in percentage points").exists)
         let value = weekly.value as? String ?? ""
-        XCTAssertTrue(value.contains("Left axis: kg. Right axis: percentage points."), value)
+        XCTAssertTrue(value.contains("Left axis: Weight in kg. Right axis: Body fat in percentage points."), value)
         XCTAssertTrue(value.contains("Shared dashed zero line."), value)
         for _ in 0..<4 where !weekly.isHittable { scrollPhotoPage(end: 0.50) }
         XCTAssertTrue(weekly.isHittable)

@@ -262,7 +262,7 @@ private struct WorkoutVolumeBarsCard: View {
     var body: some View {
         TimeSeriesChartView(
             series: [TimeSeriesChartSeries(
-                id: "volume", name: "Volume", color: NeoGymTheme.chart1, style: .bar, includesZero: true,
+                id: "volume", name: "Volume", color: NeoGymTheme.chart1, style: .bar,
                 points: bars.compactMap { bar in
                     bar.startedAtDate.map { TimeSeriesChartDataPoint(id: bar.id, date: $0, value: bar.volume) }
                 },

@@ -39,7 +39,7 @@ export function OverviewStrengthCard() {
             title="Weekly strength volume"
             period="week"
             height={120}
-            axes={{ left: { unit: "kg" } }}
+            axes={{ left: { includeZero: true, unit: "kg" } }}
             xTicks="first-last"
             series={[
               {

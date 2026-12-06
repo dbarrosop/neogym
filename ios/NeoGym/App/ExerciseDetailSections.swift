@@ -173,7 +173,7 @@ struct StrengthProgressSummary: View {
                 id: "one-rep-max",
                 name: "Est. 1RM",
                 color: NeoGymTheme.chart2,
-                // Its own axis, starting level with volume.
+                // A separate axis, aligned with volume at the first shared session.
                 axis: .right,
                 points: points.map { point in
                     TimeSeriesChartDataPoint(

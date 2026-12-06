@@ -98,11 +98,11 @@ struct CalorieHistorySection: View {
                 series: [
                     TimeSeriesChartSeries(
                         id: "consumed-daily", name: "Daily", color: NeoGymTheme.chart1, style: .readings,
-                        points: consumedDaily, axisUnit: "kcal", valueFormatter: kcalText
+                        includesZero: true, points: consumedDaily, axisUnit: "kcal", valueFormatter: kcalText
                     ),
                     TimeSeriesChartSeries(
                         id: "consumed-average", name: "7-day avg", color: NeoGymTheme.chart1,
-                        points: trend.consumedAverage.map(point), axisUnit: "kcal", valueFormatter: kcalText, isRollingAverage: true
+                        includesZero: true, points: trend.consumedAverage.map(point), axisUnit: "kcal", valueFormatter: kcalText, isRollingAverage: true
                     )
                 ],
                 emptyMessage: "No food logged in this range.",
@@ -114,16 +114,17 @@ struct CalorieHistorySection: View {
                 series: [
                     TimeSeriesChartSeries(
                         id: "net-daily", name: "Daily", color: NeoGymTheme.chart2, style: .readings,
-                        includesZero: true, points: trend.net.map(point), axisUnit: "kcal", valueFormatter: signedKcalText
+                        points: trend.net.map(point), axisUnit: "kcal", valueFormatter: signedKcalText
                     ),
                     TimeSeriesChartSeries(
                         id: "net-average", name: "7-day avg", color: NeoGymTheme.chart2,
-                        includesZero: true, points: trend.netAverage.map(point), axisUnit: "kcal", valueFormatter: signedKcalText,
+                        points: trend.netAverage.map(point), axisUnit: "kcal", valueFormatter: signedKcalText,
                         isRollingAverage: true
                     )
                 ],
                 emptyMessage: "No full days with food and energy in this range.",
-                accessibilityLabel: "Net calories, daily and 7-day average"
+                accessibilityLabel: "Net calories, daily and 7-day average",
+                centerZero: true
             )
         ]
     }

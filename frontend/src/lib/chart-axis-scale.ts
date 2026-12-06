@@ -81,7 +81,7 @@ function niceStepFor(value: number, format: AxisValueFormat): number {
 }
 
 export interface RoundedAxisOptions {
-  /** Keep zero on the axis: counts, energy and net values. */
+  /** Start at zero for unsigned magnitudes (counts, energy). */
   includeZero?: boolean;
   format?: AxisValueFormat;
 }
@@ -107,9 +107,7 @@ export function roundedAxisScale(
   }
   if (low === high) {
     const padding = Math.max(Math.abs(low) * 0.05, 1);
-    if (!(includeZero && low === 0)) {
-      low -= padding;
-    }
+    low = low >= 0 ? Math.max(0, low - padding) : low - padding;
     high += padding;
   }
   let step = niceStepFor((high - low) / 2, format);
@@ -137,11 +135,11 @@ function spread(values: readonly number[], start: number) {
 }
 
 /**
- * Scales for two measures sharing a chart on left and right axes (exercise
- * volume and Est. 1RM, weight and body fat): each fits its own data, and both
- * first values sit at the same height so their movement can be compared.
- * Values are in date order; the labels come out less round than
- * `roundedAxisScale` (4,770 · 3,660 · 2,560). Null unless both have a value.
+ * Fit two measures on separate scales and put `anchors` at the same height.
+ * For chart comparisons, the caller supplies the values from the same complete
+ * date or session. When anchors are omitted, use the first finite value in
+ * each input; return null if either is missing. Labels may be less round than
+ * `roundedAxisScale` (4,770 · 3,660 · 2,560).
  */
 export function startAlignedAxisScales(
   first: readonly number[],
@@ -230,6 +228,9 @@ export function axisLabel(
   }
   const magnitude = Math.max(Math.abs(scale.min), Math.abs(max));
   const snapped = Math.abs(value) < scale.step * 1e-6 ? 0 : value;
+  if (snapped === 0) {
+    return "0";
+  }
   let digits: string;
   if (magnitude >= 10_000 && scale.step >= 100) {
     digits = `${labelFormat(locale, 1, false).format(Math.abs(snapped) / 1000)}k`;

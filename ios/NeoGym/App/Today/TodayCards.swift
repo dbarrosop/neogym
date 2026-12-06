@@ -424,14 +424,11 @@ struct TodayBodyCard: View {
 }
 
 /// Weight (chart 1) and body fat (chart 2) as raw daily readings with a dot
-/// each, on their own axes scaled so both start at the same height (they
-/// overlap where they move in step), joined across missing days, with the
-/// first and last dates below and recent-week context in the readout.
+/// each, aligned on the first shared date when there is one. Lines join across
+/// missing days; the readout provides recent-week context.
 private struct TodayBodyChart: View {
     let weight: BodyMetricTrend
     let bodyFat: BodyMetricTrend
-
-    private var days: [String] { (weight.readings + bodyFat.readings).map(\.day).sorted() }
 
     var body: some View {
         TimeSeriesChartView(
@@ -452,8 +449,7 @@ private struct TodayBodyChart: View {
             plotHeight: 124,
             allowsSeriesToggling: false,
             showsMiddleDate: false,
-            accessibilityLabel: "Weight and body fat",
-            accessibilityValue: accessibilityText
+            accessibilityLabel: "Weight and body fat"
         )
     }
 
@@ -462,17 +458,5 @@ private struct TodayBodyChart: View {
         let averageLabel = "7-day avg \(MetricFormat.decimal(average))"
         guard let change = metric.weekChange else { return averageLabel }
         return "\(averageLabel) · \(MetricFormat.signedDecimal(change)) vs prior week"
-    }
-
-    private var accessibilityText: String {
-        guard let first = days.first, let last = days.last else { return "No body measurements" }
-        var parts = ["From \(TodayBodyCard.dayLabel(first)) to \(TodayBodyCard.dayLabel(last)), both starting at the same height"]
-        if let start = weight.readings.first, let end = weight.readings.last {
-            parts.append("weight \(MetricFormat.decimal(start.value, digits: 2)) to \(MetricFormat.decimal(end.value, digits: 2)) kilograms")
-        }
-        if let start = bodyFat.readings.first, let end = bodyFat.readings.last {
-            parts.append("body fat \(MetricFormat.decimal(start.value)) to \(MetricFormat.decimal(end.value)) percent")
-        }
-        return parts.joined(separator: ", ")
     }
 }

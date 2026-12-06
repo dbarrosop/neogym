@@ -73,7 +73,7 @@ describe("chart axis scale", () => {
     const scale = required(roundedAxisScale([70]));
     expect(scale.min).toBeLessThan(70);
     expect(axisMax(scale)).toBeGreaterThan(70);
-    const zero = required(roundedAxisScale([0], { includeZero: true }));
+    const zero = required(roundedAxisScale([0]));
     expect(zero.min).toBe(0);
     expect(axisMax(zero)).toBeGreaterThan(0);
   });
@@ -114,14 +114,17 @@ describe("chart axis scale", () => {
     expect(axisLabels(axisScale(-0.002, 0.002), enGB)).toEqual(["−0.002", "0", "+0.002"]);
   });
 
-  test("the Energy board's axes: 0 · 1,000 · 2,000 out, 1,000 · 2,000 · 3,000 consumed", () => {
+  test("consumed and expended energy start at zero", () => {
     const out = required(roundedAxisScale([531, 679, 1_346, 1_892], { includeZero: true }));
     expect(axisLabels(out, enGB)).toEqual(["0", "1,000", "2,000"]);
-    const consumed = required(roundedAxisScale([1_461, 2_140, 2_584]));
-    expect(axisLabels(consumed, enGB)).toEqual(["1,000", "2,000", "3,000"]);
+    const consumed = required(roundedAxisScale([1_461, 2_140, 2_584], { includeZero: true }));
+    expect(axisLabels(consumed, enGB)).toEqual(["0", "2,000", "4,000"]);
   });
 
   test("duration axes use whole-minute ticks in the values' notation", () => {
+    // A zero-only duration must still have three distinct clock ticks.
+    const zero = required(roundedAxisScale([0], { format: "duration" }));
+    expect(axisLabels(zero)).toEqual(["0:00", "1:00", "2:00"]);
     // 26:30 to 35:00 per session, stored in seconds.
     const rowing = required(roundedAxisScale([1_590, 1_800, 2_100], { format: "duration" }));
     expect(rowing.step % 60).toBe(0);

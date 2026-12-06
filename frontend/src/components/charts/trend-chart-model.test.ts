@@ -31,6 +31,7 @@ describe("trend chart model", () => {
     const model = buildTrendChartModel({
       title: "Weekly strength volume",
       period: "week",
+      axes: { left: { includeZero: true } },
       series: [weekly],
       locale,
     });
@@ -48,7 +49,7 @@ describe("trend chart model", () => {
       ["19 Oct", "middle"],
       ["9 Nov", "end"],
     ]);
-    expect(model.axes.left?.labels).toEqual(["20k", "40k", "60k"]);
+    expect(model.axes.left?.labels).toEqual(["0", "25k", "50k"]);
     expect(model.label).toBe(
       "Weekly strength volume, weeks of 21 Sep to 2 Nov: lowest 28.4k, highest 48.6k, " +
         "average 34.9k, latest 41.2k in the week of 2 Nov. This week so far: 20.5k.",
@@ -83,7 +84,7 @@ describe("trend chart model", () => {
     expect(model.lines[0]?.dotRadius).toBe(2.5);
   });
 
-  test("two axes start aligned; one axis rounded with zero when asked", () => {
+  test("absolute measurements align on a shared day; energy starts at zero", () => {
     const pair = buildTrendChartModel({
       title: "Weight and body fat",
       series: [
@@ -93,6 +94,7 @@ describe("trend chart model", () => {
           color: "chart-1",
           points: [
             { date: "2026-10-25", value: 71.6 },
+            { date: "2026-11-08", value: 72.2 },
             { date: "2026-11-12", value: 70.85 },
           ],
           format: metricFormat.weight,
@@ -103,7 +105,7 @@ describe("trend chart model", () => {
           color: "chart-2",
           axis: "right",
           points: [
-            { date: "2026-10-25", value: 13.2 },
+            { date: "2026-11-02", value: 13.2 },
             { date: "2026-11-12", value: 12.6 },
           ],
           format: metricFormat.bodyFat,
@@ -119,11 +121,11 @@ describe("trend chart model", () => {
       throw new Error("Expected two axes");
     }
     const height = (value: number, [low, high]: [number, number]) => (value - low) / (high - low);
-    expect(height(71.6, left.domain)).toBeCloseTo(height(13.2, right.domain), 9);
+    expect(height(70.85, left.domain)).toBeCloseTo(height(12.6, right.domain), 9);
+    expect(height(71.6, left.domain)).not.toBeCloseTo(height(13.2, right.domain), 4);
     expect(pair.xTicks.map((tick) => tick.label)).toEqual(["25 Oct", "12 Nov"]);
     expect(pair.label).toContain(
-      "Weight on the left axis, Body fat on the right; both lines start at the same height. " +
-        "No readings 26 October to 11 November; the lines join across the gap.",
+      "Weight on the left axis, Body fat on the right. The series align on 12 Nov. The scales are separate.",
     );
 
     const energy = buildTrendChartModel({
@@ -255,5 +257,82 @@ describe("trend chart model", () => {
     expect(sessions.rows.map((row) => row.x)).toEqual([0, 1, 2, 3]);
     expect(sessions.xTicks.map((tick) => tick.label)).toEqual(["8 Oct", "9 Oct", "12 Nov"]);
     expect(buildTrendChartModel({ title: "Nothing", series: [] }).isEmpty).toBe(true);
+  });
+});
+
+describe("baseline policy", () => {
+  test("indexed progress pairs only the same session, never different sessions or a partial point", () => {
+    const point = (id: string, value: number, startedAt: number, partial = false) => ({
+      date: "2026-11-09",
+      value,
+      session: { id, startedAt },
+      partial,
+    });
+    const left = { ...weekly, points: [point("am", 300, 1), point("pm", 500, 2)] };
+    const right = {
+      ...weekly,
+      id: "one-rm",
+      name: "Est. 1RM",
+      axis: "right",
+      points: [point("lunch", 75, 1.5)],
+    } as const;
+    const model = (points: TrendChartSeries["points"]) =>
+      buildTrendChartModel({
+        title: "Strength progress",
+        locale,
+        xScale: "index",
+        series: [left, { ...right, points }],
+      });
+    expect(model(right.points).startAligned).toBe(false);
+    expect(model([...right.points, point("pm", 80, 2, true)]).startAligned).toBe(false);
+    const shared = model([...right.points, point("pm", 80, 2)]);
+    expect(shared.startAligned).toBe(true);
+    const y = (value: number, domain: [number, number] | undefined) => {
+      assertDomain(domain);
+      return (value - domain[0]) / (domain[1] - domain[0]);
+    };
+    expect(y(500, shared.axes.left?.domain)).toBeCloseTo(y(80, shared.axes.right?.domain), 9);
+  });
+
+  test("signed axes share a middle zero, even with one-sided or missing series", () => {
+    const weight: TrendChartSeries = {
+      id: "weight",
+      name: "Weight change",
+      color: "chart-1",
+      points: [{ date: "2026-10-25", value: 1.4 }],
+      format: metricFormat.weightChange,
+    };
+    const net: TrendChartSeries = {
+      id: "net",
+      name: "Logged Net",
+      color: "chart-2",
+      axis: "right",
+      points: [{ date: "2026-10-26", value: -317 }],
+      format: metricFormat.netKcal,
+    };
+    const options = { title: "Weight change and logged Net", centerZero: true, locale };
+    const pair = buildTrendChartModel({ ...options, series: [weight, net] });
+    expect(pair.axes.left?.ticks).toEqual([-2, 0, 2]);
+    expect(pair.axes.right?.ticks).toEqual([-500, 0, 500]);
+    expect(pair.zeroAxis).toBe("left");
+    expect(pair.startAligned).toBe(false);
+    expect(pair.label).toContain("Shared dashed zero line.");
+    for (const [series, side] of [
+      [weight, "left"],
+      [net, "right"],
+    ] as const) {
+      const single = buildTrendChartModel({ ...options, series: [series] });
+      expect(single.axes[side]?.ticks[1]).toBe(0);
+      expect(single.zeroAxis).toBe(side);
+      expect(single.label).not.toContain("Shared dashed zero line.");
+    }
+    expect(buildTrendChartModel({ ...options, series: [] }).zeroAxis).toBeNull();
+  });
+
+  test("session bars include zero without any explicit axis options", () => {
+    const bars: TrendChartSeries = { ...weekly, style: "bar", points: weekly.points.slice(0, 3) };
+    const model = buildTrendChartModel({ title: "Session volume", series: [bars] });
+    expect(model.axes.left?.ticks[0]).toBe(0);
+    expect(model.zeroAxis).toBeNull();
   });
 });

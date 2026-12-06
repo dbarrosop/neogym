@@ -245,7 +245,7 @@ function VolumeBars({ rows }: { rows: WorkoutDetailData["workoutStrengthReport"]
         title="Workout volume by session"
         period="session"
         xScale="index"
-        axes={{ left: { includeZero: true, unit: "kg" } }}
+        axes={{ left: { unit: "kg" } }}
         height={144}
         series={[
           {

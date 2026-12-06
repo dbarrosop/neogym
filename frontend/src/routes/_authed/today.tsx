@@ -601,8 +601,8 @@ function Legend({ className, children }: { className: string; children: ReactNod
 }
 
 // ---------------------------------------------------------------------------
-// Body: raw weight and body-fat readings on start-aligned scales, then a
-// one readout showing selected readings and recent-week context
+// Body: raw weight and body-fat readings aligned on the first shared date,
+// with one readout for selected readings and recent-week context.
 
 function bodySeries(
   name: string,
