@@ -34,7 +34,7 @@ This checklist maps each in-scope signed-in web route/action to the native iOS p
 | Start ad-hoc session from exercise | Exercise detail start action | 3 | ☑ complete | Insert session with nullable `workoutId` and one session exercise; Sessions detail navigation arrives in Phase 5. |
 | Workout-scoped exercise detail `/train/workouts/$workoutId/exercises/$exerciseId` | Reusable exercise detail from workout context | 4 | ☑ complete | Workout exercise rows navigate to the reusable native exercise detail. |
 | Session-scoped exercise detail `/train/sessions/$sessionId/exercises/$exerciseId` | Reusable exercise detail from session context | 5 | ☑ complete | Session exercise rows navigate to the reusable native exercise detail. |
-| Exercise create/edit/delete | Native exercise authoring | TBD | ⊘ out of scope | No current signed-in web exercise authoring route in scope. |
+| Exercise create/edit/delete | New exercise (+), owner-only Edit, Archive/Restore, Delete, and two private image slots | Train › Exercises | ☑ complete | Delete confirms workout unlinks and is blocked by session history. Demo edits locally without image uploads. |
 
 ## Workouts
 

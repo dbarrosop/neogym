@@ -57,13 +57,16 @@ The composite FK enforces *which* sets/entries can attach to *which* parent. A s
 
 There is no symmetric trigger on `workout_session_strength_sets` — strength sets have a fixed columnar shape (reps, weight), so there's nothing per-exercise to validate.
 
-## Catalog enums and join tables
+## Catalog enums, join tables, and image uploads
 
-These are the small reference tables the catalog rows point at.
+Catalog rows point at reference enums, muscle mappings and optional image files.
 
 ```mermaid
 erDiagram
-    EXERCISES          { uuid id PK }
+    EXERCISES {
+        uuid id PK
+        boolean archived "private only"
+    }
     EXERCISES_STRENGTH { uuid exercise_id PK }
 
     EXERCISE_CATEGORIES         { text value PK }
@@ -78,6 +81,14 @@ erDiagram
         text muscle_group PK
     }
 
+    EXERCISE_IMAGE_UPLOADS {
+        uuid id PK "server-issued"
+        uuid exercise_id FK
+        smallint slot "1 or 2"
+        timestamptz created_at
+        uuid file_id FK,UK "NULL until initialization; equals id when set"
+    }
+
     STORAGE_FILES["storage.files"]
 
     EXERCISE_CATEGORIES ||--o{ EXERCISES                         : "category"
@@ -88,7 +99,9 @@ erDiagram
     EXERCISE_MECHANICS  ||--o{ EXERCISES_STRENGTH                : "mechanic"
     EXERCISES           ||--o{ EXERCISE_SECONDARY_MUSCLE_GROUPS  : "association"
     MUSCLE_GROUPS       ||--o{ EXERCISE_SECONDARY_MUSCLE_GROUPS  : "association"
-    STORAGE_FILES       ||--o{ EXERCISES                         : "image_1_file_id / image_2_file_id"
+    STORAGE_FILES       |o--o{ EXERCISES                         : "image_1_file_id / image_2_file_id"
+    EXERCISES           ||--o{ EXERCISE_IMAGE_UPLOADS            : "exercise_id"
+    STORAGE_FILES       |o--o| EXERCISE_IMAGE_UPLOADS            : "file_id"
 ```
 
 All seven enum tables are seeded in the init migration; only the value column exists. Migration `1790000570000` adds `front_delts`, `side_delts`, and `rear_delts` to `muscle_groups`, preserving `shoulders` for unresolved and user-owned catalog exercises. It also adds a tracked but permanently empty `muscle_set_progress_rows` table as the return shape for the read-only `muscleSetProgress` Hasura function; this is not a materialized cache. They're FKed for referential integrity, not for any computed behavior. The `exercise_categories` enum is what the `kind` GENERATED column reads when deriving cardio-vs-strength. `exercise_forces` and `exercise_mechanics` are referenced from the **`exercises_strength` sidecar** rather than the base — cardio rows don't have either.
@@ -96,6 +109,12 @@ All seven enum tables are seeded in the init migration; only the value column ex
 Strength reporting likewise uses tracked, permanently empty return-shape tables: `workout_strength_history_rows` / `exercise_strength_history_rows` have `CHECK (false)` and are not stored summaries. Migration `1790000580000` creates them, the nested `strengthHistory` computed-field functions, and the untracked, non-materialized `strength_set_report_facts` view that centralizes per-set calculations. Migration `1790000590000` adds the tracked `workoutStrengthReport` / `exerciseStrengthReport` root functions for Hasura and Constellation, reusing those shapes and calculations. Migration `1793029694424` adds all-exercise `strengthProgress`, reusing the facts view and `exercise_strength_history_rows` (no new stored summary); that shape also has a manual `exercise` relationship for visible catalog names. See [`sessions.md`](sessions.md#shared-workout-and-exercise-strength-reports) for report semantics and [`permissions.md`](permissions.md#strength-report-functions-private-read-only-history) for their private read-only boundary.
 
 `exercise_secondary_muscle_groups` is a pure association table (no timestamps, no id — composite PK `(exercise_id, muscle_group)`).
+
+`exercise_image_uploads` reserves a `custom_exercise_images` file for a private
+exercise and slot. The exercise and file FKs both cascade reservation deletes;
+deleting a file also clears the corresponding nullable catalog image FK. Deleting
+an exercise revokes file access by removing the reservation, and cleanup later
+queues the orphaned file for Storage deletion. See [private exercise images](exercises.md#private-exercise-images).
 
 ## Workout labels
 
@@ -295,8 +314,10 @@ Most cascades are `ON DELETE CASCADE` from a private/user-owned root, so deletin
 | `progress_photos.user_id` → `auth.users.id` | `ON DELETE SET NULL` | Account deletion immediately hides the reservation and revokes file access; a `pg_cron` job removes the remaining rows. |
 | `progress_photos.file_id` → `storage.files.id` | `ON DELETE CASCADE` | Deleting the Storage file row removes its reservation; it does not prove the bytes are gone. |
 | `progress_photos.label_value` → `progress_photo_labels.value` | `ON DELETE RESTRICT` | A label cannot be deleted while a photo references it. |
-| `workout_exercises.exercise_id` → `exercises.id` | `ON DELETE RESTRICT` | Deleting a catalog exercise that's used in any workout/session is forbidden — the user has to remove or replace it first. |
-| `workout_session_exercises.exercise_id` → `exercises.id` | `ON DELETE RESTRICT` | Same reason, for session-level rows. |
+| `exercise_image_uploads.exercise_id` → `exercises.id` | `ON DELETE CASCADE` | Deleting the exercise removes the reservation and immediately revokes file reads. The scheduled job later queues the unlinked file for Storage cleanup. |
+| `exercise_image_uploads.file_id` → `storage.files.id` | `ON DELETE CASCADE` | Deleting the Storage row removes the attached reservation; it does not prove that the bytes are gone. |
+| `workout_exercises.exercise_id` → `exercises.id` | `ON DELETE RESTRICT` | The owner can unlink confirmed rows from their own workouts and delete a private exercise in one mutation. Any remaining reference blocks the delete. |
+| `workout_session_exercises.exercise_id` → `exercises.id` | `ON DELETE RESTRICT` | Session references block deletion to preserve training history. |
 | `workout_sessions.workout_id` → `workouts.id` | `ON DELETE SET NULL` | Deleting a workout detaches every session it seeded — they become ad-hoc, keeping their logged entries. The init migration used `CASCADE`, which silently destroyed session history; migration `1790000460000` switched to `SET NULL` to match the "template, not a contract" framing in [`sessions.md`](sessions.md). |
 | `meal_ingredients.food_id` → `foods.id` | `ON DELETE RESTRICT` | A food used by any meal template cannot be deleted until the template reference is removed. This includes public foods referenced by users. |
 | `nutrition_plan_meals.meal_id` → `meals.id` | `ON DELETE RESTRICT` | A meal used by a daily plan template cannot be deleted until the plan slot is removed. |
@@ -324,5 +345,8 @@ The table summarizes domain-specific triggers; standard `updated_at` setters are
 | `nutrition_log_entries` | `check_public_nutrition_log_entry_plan_food_provenance` | `BEFORE INSERT OR UPDATE OF nutrition_plan_food_id, nutrition_log_meal_id, food_id` | Allows `nutrition_plan_food_id` only on standalone log entries and rejects rows whose `food_id` differs from the referenced direct plan-food slot. |
 | `storage.files` | `attach_progress_photo_upload` | `AFTER INSERT` (progress bucket) | Rejects IDs queued for deletion, then claims a current, unused reservation with the same ID and matching uploader before any bytes are accepted. |
 | `storage.files` | `keep_progress_photo_file_identity` | `BEFORE UPDATE OF id, bucket_id, uploaded_by_user_id, metadata` | Prevents reassigning progress file identity, moving a file into/out of the bucket, or persisting custom Storage metadata. |
+| `storage.files` | `attach_custom_exercise_upload` | `AFTER INSERT` (custom exercise bucket) | Rejects IDs queued for deletion and claims a current, unused reservation for the uploader's private exercise; requires `exercise-image.jpg` and `image/jpeg`. |
+| `storage.files` | `keep_custom_exercise_file_identity` | `BEFORE UPDATE OF id, bucket_id, uploaded_by_user_id, metadata` | Prevents changing custom exercise file identity, moving a file into/out of the bucket, or persisting custom Storage metadata. |
+| `exercises` | `validate_exercise_images` | `BEFORE INSERT OR UPDATE OF image_1_file_id, image_2_file_id, user_id, is_public` | Allows public catalog images, or ready uploads belonging to the owner, private exercise, and exact slot. Rejects other buckets and pending uploads. |
 
 The `pg_jsonschema` extension (`CREATE EXTENSION` in migration `1790000400000`) provides the three functions used here: `jsonschema_is_valid`, `jsonb_matches_schema`, `jsonschema_validation_errors`.

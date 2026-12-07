@@ -1,0 +1,121 @@
+{
+  "distance": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "distance_km": {
+        "type": "number",
+        "minimum": 0,
+        "exclusiveMaximum": 1000,
+        "x-label": "Distance",
+        "x-unit": "km",
+        "x-format": "decimal",
+        "x-order": 1
+      },
+      "duration_s": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 86400,
+        "x-label": "Duration",
+        "x-unit": "",
+        "x-format": "duration_seconds",
+        "x-order": 2
+      },
+      "calories_kcal": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 10000,
+        "x-label": "Calories",
+        "x-unit": "kcal",
+        "x-format": "integer",
+        "x-order": 3
+      },
+      "avg_hr_bpm": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 300,
+        "x-label": "Avg HR",
+        "x-unit": "bpm",
+        "x-format": "average",
+        "x-order": 4
+      }
+    },
+    "required": ["duration_s"]
+  },
+  "stairs": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "duration_s": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 86400,
+        "x-label": "Duration",
+        "x-unit": "",
+        "x-format": "duration_seconds",
+        "x-order": 1
+      },
+      "floors": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 10000,
+        "x-label": "Floors",
+        "x-unit": "",
+        "x-format": "integer",
+        "x-order": 2
+      },
+      "steps": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1000000,
+        "x-label": "Steps",
+        "x-unit": "",
+        "x-format": "integer",
+        "x-order": 3
+      },
+      "calories_kcal": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 10000,
+        "x-label": "Calories",
+        "x-unit": "kcal",
+        "x-format": "integer",
+        "x-order": 4
+      }
+    },
+    "required": ["duration_s"]
+  },
+  "intervals": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "duration_s": {
+        "type": "integer",
+        "minimum": 0,
+        "x-label": "Duration",
+        "x-unit": "",
+        "x-format": "duration_seconds",
+        "x-order": 1
+      },
+      "rounds": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100,
+        "x-label": "Rounds",
+        "x-unit": "",
+        "x-format": "integer",
+        "x-order": 2
+      },
+      "calories_kcal": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 10000,
+        "x-label": "Calories",
+        "x-unit": "kcal",
+        "x-format": "integer",
+        "x-order": 3
+      }
+    },
+    "required": ["duration_s"]
+  }
+}

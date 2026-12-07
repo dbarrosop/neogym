@@ -18,6 +18,7 @@ export interface ExerciseThumbnailProps {
   /** 48 px (default) for list rows; 36 px for dense rows. */
   size?: keyof typeof SIZE_CLASS;
   className?: string;
+  privateImage?: boolean;
 }
 
 /**
@@ -26,7 +27,12 @@ export interface ExerciseThumbnailProps {
  * cropped to fill, on the page background, radius 12. Decorative: the row's
  * exercise name is its label. Mirrors iOS `ExerciseThumbnail`.
  */
-export function ExerciseThumbnail({ fileId, size = 48, className }: ExerciseThumbnailProps) {
+export function ExerciseThumbnail({
+  fileId,
+  size = 48,
+  className,
+  privateImage = false,
+}: ExerciseThumbnailProps) {
   return (
     <span
       aria-hidden="true"
@@ -38,6 +44,7 @@ export function ExerciseThumbnail({ fileId, size = 48, className }: ExerciseThum
     >
       <StorageImage
         fileId={fileId}
+        privateImage={privateImage}
         alt=""
         className="block h-full w-full object-cover"
         fallback={

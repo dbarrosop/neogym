@@ -10,11 +10,12 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { graphql } from "@/gql";
 import { gqlRequest } from "@/lib/graphql";
+import { useAuth } from "@/lib/nhost/auth-provider";
 import { cn, formatMuscle } from "@/lib/utils";
 
 const ExercisePickerQuery = graphql(`
   query ExercisePickerExercises {
-    exercises(order_by: { name: asc }) {
+    exercises(where: { archived: { _eq: false } }, order_by: { name: asc }) {
       id
       name
       kind
@@ -47,17 +48,23 @@ interface ExercisePickerProps {
  * then 60 px rows with a checkbox, the exercise photo, name and muscle
  * ("· Mine" for private exercises) and a CARDIO tag.
  */
-export function ExercisePicker({
+export function ExercisePicker(props: ExercisePickerProps) {
+  const { user } = useAuth();
+  return <ScopedExercisePicker key={user?.id} userId={user?.id} {...props} />;
+}
+
+function ScopedExercisePicker({
+  userId,
   alreadySelected,
   onConfirm,
   onCancel,
   confirmLabel = "Add",
-}: ExercisePickerProps) {
+}: ExercisePickerProps & { userId: string | undefined }) {
   const [search, setSearch] = useState("");
   const [picked, setPicked] = useState<Map<string, PickerSelection>>(new Map());
 
   const { data, isLoading, error, refetch, isFetching } = useQuery({
-    queryKey: ["exercise-picker", "exercises"],
+    queryKey: ["exercise-picker", "exercises", userId],
     queryFn: () => gqlRequest(ExercisePickerQuery),
   });
 
@@ -262,7 +269,7 @@ function PickerRow({
         >
           {checked ? <Check className="size-3.5" strokeWidth={3} /> : null}
         </span>
-        <ExerciseThumbnail fileId={exercise.image1FileId} />
+        <ExerciseThumbnail fileId={exercise.image1FileId} privateImage={!exercise.isPublic} />
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate text-sm font-semibold">{exercise.name}</span>
           <span className="truncate text-[13px] text-muted-foreground">

@@ -294,10 +294,10 @@
       "title": "Exercises: desktop section root",
       "file": "screenshots/desktop-root-exercises-root.png",
       "workflow": "desktop-root-exercises",
-      "capturedAt": "2026-12-02T15:14:05.171Z",
+      "capturedAt": "2026-12-06T13:19:36.402Z",
       "width": 1440,
       "height": 1000,
-      "sha256": "1d37491a7fa9957388bfaf8de617da0df38008dbed10ff9d07ea529a63aa1bd6",
+      "sha256": "84d132079f532b994c16f30df039b556d79256325eef00be5037b03bde725dcf",
       "captureProfile": {
         "version": 2,
         "fixtureVersion": 4,
@@ -328,7 +328,7 @@
         }
       },
       "source": {
-        "revision": "be537de120a2f36424af8ad704c240e1f7caf225",
+        "revision": "05f414f693c22061ecc73a926f6530fcf2c29ab8",
         "dirty": true
       }
     },
@@ -810,10 +810,10 @@
       "title": "Session: inline next-set controls and earlier history",
       "file": "screenshots/desktop-session-before.png",
       "workflow": "desktop-session",
-      "capturedAt": "2026-12-02T15:14:22.593Z",
+      "capturedAt": "2026-12-06T13:19:37.882Z",
       "width": 1440,
       "height": 1000,
-      "sha256": "ad46f81a513633586730fafe882f8f45705210cdc0ece98cdc996caa02beb7a7",
+      "sha256": "cc5da2ce0814e0051404752b0dc9213b3f6837c24c458dbc58f1c519f956c478",
       "captureProfile": {
         "version": 2,
         "fixtureVersion": 4,
@@ -844,7 +844,7 @@
         }
       },
       "source": {
-        "revision": "be537de120a2f36424af8ad704c240e1f7caf225",
+        "revision": "05f414f693c22061ecc73a926f6530fcf2c29ab8",
         "dirty": true
       }
     },
@@ -853,10 +853,10 @@
       "title": "Session: saved set and running rest timer",
       "file": "screenshots/desktop-session-logged.png",
       "workflow": "desktop-session",
-      "capturedAt": "2026-12-02T15:14:22.968Z",
+      "capturedAt": "2026-12-06T13:19:38.249Z",
       "width": 1440,
       "height": 1000,
-      "sha256": "1421a2789594f0621ca85400281778efc047c37f46b531d6c079d477f854702c",
+      "sha256": "b31c423e1e03129c263331d079d1107a81a1bf901eebf9003b7b5d11ad63f2cb",
       "captureProfile": {
         "version": 2,
         "fixtureVersion": 4,
@@ -887,7 +887,7 @@
         }
       },
       "source": {
-        "revision": "be537de120a2f36424af8ad704c240e1f7caf225",
+        "revision": "05f414f693c22061ecc73a926f6530fcf2c29ab8",
         "dirty": true
       }
     },
@@ -896,10 +896,10 @@
       "title": "Today: the session's rest timer remains available",
       "file": "screenshots/desktop-session-today.png",
       "workflow": "desktop-session",
-      "capturedAt": "2026-12-02T15:14:23.764Z",
+      "capturedAt": "2026-12-06T13:19:39.103Z",
       "width": 1440,
       "height": 1000,
-      "sha256": "f7c7a630e2f27296da94ca76ce7f408aa13097f753e968d7f8e598a32ab57766",
+      "sha256": "35402d58791376cf8b61295a2616dc9ae3e9b7b100dd2987eb2a3177b7704f7e",
       "captureProfile": {
         "version": 2,
         "fixtureVersion": 4,
@@ -930,7 +930,7 @@
         }
       },
       "source": {
-        "revision": "be537de120a2f36424af8ad704c240e1f7caf225",
+        "revision": "05f414f693c22061ecc73a926f6530fcf2c29ab8",
         "dirty": true
       }
     },
@@ -939,10 +939,10 @@
       "title": "Session: edit the saved set in place after returning from Today",
       "file": "screenshots/desktop-session-edit.png",
       "workflow": "desktop-session",
-      "capturedAt": "2026-12-02T15:14:24.276Z",
+      "capturedAt": "2026-12-06T13:19:39.666Z",
       "width": 1440,
       "height": 1000,
-      "sha256": "77db39f46d6a0a11b8c52fbd5020afbb28c6127548446e9acf4fbff360d1a51a",
+      "sha256": "4e2711ea8bfcc64ccb2c098752603f6e5e801bf1b447644db91a552cb003ecf9",
       "captureProfile": {
         "version": 2,
         "fixtureVersion": 4,
@@ -973,7 +973,7 @@
         }
       },
       "source": {
-        "revision": "be537de120a2f36424af8ad704c240e1f7caf225",
+        "revision": "05f414f693c22061ecc73a926f6530fcf2c29ab8",
         "dirty": true
       }
     },
@@ -982,10 +982,10 @@
       "title": "Session: Bench press and earlier sets in the Recent panel",
       "file": "screenshots/desktop-exercise-detail-recent.png",
       "workflow": "desktop-exercise-detail",
-      "capturedAt": "2026-12-02T15:14:25.903Z",
+      "capturedAt": "2026-12-06T13:19:41.265Z",
       "width": 1440,
       "height": 1000,
-      "sha256": "b2cb386102911e164a60ca033b2154a34c15c79bab7bc495a4ac8423fc983659",
+      "sha256": "c9ed7cd77dad6867729fad72085466d1857ac588b068d8d8a15dad4364eabe25",
       "captureProfile": {
         "version": 2,
         "fixtureVersion": 4,
@@ -1016,7 +1016,7 @@
         }
       },
       "source": {
-        "revision": "be537de120a2f36424af8ad704c240e1f7caf225",
+        "revision": "05f414f693c22061ecc73a926f6530fcf2c29ab8",
         "dirty": true
       }
     },
@@ -1025,10 +1025,10 @@
       "title": "Session: exercise details and removal sit behind Options",
       "file": "screenshots/desktop-exercise-detail-options.png",
       "workflow": "desktop-exercise-detail",
-      "capturedAt": "2026-12-02T15:14:26.167Z",
+      "capturedAt": "2026-12-06T13:19:41.548Z",
       "width": 1440,
       "height": 1000,
-      "sha256": "775f0ee1679b0f38d78769ccc599011cab333f966699f8a5f3a00ac91c215d56",
+      "sha256": "ccf9b80b0336b9520800df608421d3501a45e019d8f9491373141b0935fd53b1",
       "captureProfile": {
         "version": 2,
         "fixtureVersion": 4,
@@ -1059,7 +1059,7 @@
         }
       },
       "source": {
-        "revision": "be537de120a2f36424af8ad704c240e1f7caf225",
+        "revision": "05f414f693c22061ecc73a926f6530fcf2c29ab8",
         "dirty": true
       }
     },
@@ -1068,10 +1068,10 @@
       "title": "Exercise detail: muscles and instructions",
       "file": "screenshots/desktop-exercise-detail-details.png",
       "workflow": "desktop-exercise-detail",
-      "capturedAt": "2026-12-02T15:14:26.546Z",
+      "capturedAt": "2026-12-06T13:19:41.927Z",
       "width": 1440,
       "height": 1000,
-      "sha256": "d1567a78319446dfb240fe4cf23543792b723f181690467ef36c8853d509203f",
+      "sha256": "51746f8446b10aac8159fdfd17ca94a9fd57477ab76f962ff50d91499cdb1da8",
       "captureProfile": {
         "version": 2,
         "fixtureVersion": 4,
@@ -1102,7 +1102,7 @@
         }
       },
       "source": {
-        "revision": "be537de120a2f36424af8ad704c240e1f7caf225",
+        "revision": "05f414f693c22061ecc73a926f6530fcf2c29ab8",
         "dirty": true
       }
     },
@@ -3089,10 +3089,10 @@
       "title": "Exercises: mobile section root",
       "file": "screenshots/mobile-root-exercises-root.png",
       "workflow": "mobile-root-exercises",
-      "capturedAt": "2026-12-02T15:18:18.023Z",
+      "capturedAt": "2026-12-06T13:19:50.530Z",
       "width": 390,
       "height": 844,
-      "sha256": "6379de12c3333dff46b8fb3c075eddaa0c5eefa7e6dfdee4a981bedaa33774bf",
+      "sha256": "c3d90866c32fe7e952fda1b11ba1f393c7e4a98c168207aab4f1752aabbf3d6a",
       "captureProfile": {
         "version": 2,
         "fixtureVersion": 4,
@@ -3123,7 +3123,7 @@
         }
       },
       "source": {
-        "revision": "be537de120a2f36424af8ad704c240e1f7caf225",
+        "revision": "05f414f693c22061ecc73a926f6530fcf2c29ab8",
         "dirty": true
       }
     },
@@ -3691,10 +3691,10 @@
       "title": "Session: inline next-set controls and earlier history",
       "file": "screenshots/mobile-session-before.png",
       "workflow": "mobile-session",
-      "capturedAt": "2026-12-02T15:18:34.055Z",
+      "capturedAt": "2026-12-06T13:19:51.963Z",
       "width": 390,
       "height": 844,
-      "sha256": "e7669fb1a0c103f7c9fee37f437d28eaa36cd348c29ef895d4e095a7104962cd",
+      "sha256": "e074422c1b2d70a57533e27d2ac5cc44aa3197cf7e12f0d802bd4aa9f0aa6a48",
       "captureProfile": {
         "version": 2,
         "fixtureVersion": 4,
@@ -3725,7 +3725,7 @@
         }
       },
       "source": {
-        "revision": "be537de120a2f36424af8ad704c240e1f7caf225",
+        "revision": "05f414f693c22061ecc73a926f6530fcf2c29ab8",
         "dirty": true
       }
     },
@@ -3734,10 +3734,10 @@
       "title": "Session: saved set and running rest timer",
       "file": "screenshots/mobile-session-logged.png",
       "workflow": "mobile-session",
-      "capturedAt": "2026-12-02T15:18:34.389Z",
+      "capturedAt": "2026-12-06T13:19:52.296Z",
       "width": 390,
       "height": 844,
-      "sha256": "1a967076ed52e64e55806ce6c6843a810c1a7235c456effdf523a9b4dba59a01",
+      "sha256": "4da1c3d1893405c75c9c88f63ebee79ae5a7435cd132968d8e87fc19f0d3f5dd",
       "captureProfile": {
         "version": 2,
         "fixtureVersion": 4,
@@ -3768,7 +3768,7 @@
         }
       },
       "source": {
-        "revision": "be537de120a2f36424af8ad704c240e1f7caf225",
+        "revision": "05f414f693c22061ecc73a926f6530fcf2c29ab8",
         "dirty": true
       }
     },
@@ -3820,10 +3820,10 @@
       "title": "Session: edit the saved set in place after returning from Today",
       "file": "screenshots/mobile-session-edit.png",
       "workflow": "mobile-session",
-      "capturedAt": "2026-12-02T15:18:35.514Z",
+      "capturedAt": "2026-12-06T13:19:53.520Z",
       "width": 390,
       "height": 844,
-      "sha256": "ccadfd5ddbc44d7d4207f30963f2bc18c726d280795ff1aab4798275774093bc",
+      "sha256": "258796ccd061750545087df2b2102c8a9f8e8ac1ac67a4157b0b25b61e03159f",
       "captureProfile": {
         "version": 2,
         "fixtureVersion": 4,
@@ -3854,7 +3854,7 @@
         }
       },
       "source": {
-        "revision": "be537de120a2f36424af8ad704c240e1f7caf225",
+        "revision": "05f414f693c22061ecc73a926f6530fcf2c29ab8",
         "dirty": true
       }
     },
@@ -3863,10 +3863,10 @@
       "title": "Session: Bench press and earlier sets in the Recent panel",
       "file": "screenshots/mobile-exercise-detail-recent.png",
       "workflow": "mobile-exercise-detail",
-      "capturedAt": "2026-12-02T15:18:37.055Z",
+      "capturedAt": "2026-12-06T13:19:55.079Z",
       "width": 390,
       "height": 844,
-      "sha256": "e9dd9598a880d6c8bd6c74a886edfe4e7175ad6d3df1df3d48cb72c5756f101a",
+      "sha256": "da43cc05bfee283314a9e226991756b8cc67f5ff40655ce8dc9398e32cdbdd4e",
       "captureProfile": {
         "version": 2,
         "fixtureVersion": 4,
@@ -3897,7 +3897,7 @@
         }
       },
       "source": {
-        "revision": "be537de120a2f36424af8ad704c240e1f7caf225",
+        "revision": "05f414f693c22061ecc73a926f6530fcf2c29ab8",
         "dirty": true
       }
     },
@@ -3906,10 +3906,10 @@
       "title": "Session: exercise details and removal sit behind Options",
       "file": "screenshots/mobile-exercise-detail-options.png",
       "workflow": "mobile-exercise-detail",
-      "capturedAt": "2026-12-02T15:18:37.306Z",
+      "capturedAt": "2026-12-06T13:19:55.313Z",
       "width": 390,
       "height": 844,
-      "sha256": "b823ba4261f3a4df15f3bbcbc45f34cbf3cd36d9bbda70b7b30e751e93fd03b4",
+      "sha256": "c2c9611cc825ac31370b9436b3fb783b95ab210521eb68a5538da3c536db97c4",
       "captureProfile": {
         "version": 2,
         "fixtureVersion": 4,
@@ -3940,7 +3940,7 @@
         }
       },
       "source": {
-        "revision": "be537de120a2f36424af8ad704c240e1f7caf225",
+        "revision": "05f414f693c22061ecc73a926f6530fcf2c29ab8",
         "dirty": true
       }
     },
@@ -3949,10 +3949,10 @@
       "title": "Exercise detail: muscles and instructions",
       "file": "screenshots/mobile-exercise-detail-details.png",
       "workflow": "mobile-exercise-detail",
-      "capturedAt": "2026-12-02T15:18:37.638Z",
+      "capturedAt": "2026-12-06T13:19:55.661Z",
       "width": 390,
       "height": 844,
-      "sha256": "438420897d70aaeb04b161fac60cd89089e1d568d13b82a764b582d900f085e5",
+      "sha256": "52129bd9eeb88dd2fde873fc7f29c60db52c495d4f335624fc84e1bbaab72ecb",
       "captureProfile": {
         "version": 2,
         "fixtureVersion": 4,
@@ -3983,7 +3983,7 @@
         }
       },
       "source": {
-        "revision": "be537de120a2f36424af8ad704c240e1f7caf225",
+        "revision": "05f414f693c22061ecc73a926f6530fcf2c29ab8",
         "dirty": true
       }
     },
@@ -3992,10 +3992,10 @@
       "title": "Exercise detail: volume and estimated 1RM over earlier sessions",
       "file": "screenshots/mobile-exercise-detail-progress.png",
       "workflow": "mobile-exercise-detail",
-      "capturedAt": "2026-12-02T15:18:37.872Z",
+      "capturedAt": "2026-12-06T13:19:55.895Z",
       "width": 390,
       "height": 844,
-      "sha256": "1fd40423d80480ea94993d2d8fc315ac41c6c1191743cc628502db8b927878a4",
+      "sha256": "582a293a0352ce7599dd9779beaaff09358582b755b848d3c48443dff90ec88d",
       "captureProfile": {
         "version": 2,
         "fixtureVersion": 4,
@@ -4026,7 +4026,7 @@
         }
       },
       "source": {
-        "revision": "be537de120a2f36424af8ad704c240e1f7caf225",
+        "revision": "05f414f693c22061ecc73a926f6530fcf2c29ab8",
         "dirty": true
       }
     },
@@ -6093,6 +6093,694 @@
         "revision": "d0764bb9b50a416e7a2f735b6f59dee98c559cd1",
         "dirty": true
       }
+    },
+    {
+      "id": "desktop-exercise-editor-draft",
+      "title": "New exercise: private strength draft with muscle targets",
+      "file": "screenshots/desktop-exercise-editor-draft.png",
+      "workflow": "desktop-exercise-editor",
+      "capturedAt": "2026-12-06T13:19:44.641Z",
+      "width": 1440,
+      "height": 1000,
+      "sha256": "170a1bf6599a59effdd6ef33199206cb7c9cdbc5ccab8d48555b2ef165de79a5",
+      "captureProfile": {
+        "version": 2,
+        "fixtureVersion": 4,
+        "fixtureDate": "2025-01-15",
+        "fixedBrowserTime": "2025-01-15T09:41:00.000Z",
+        "clock": "Fixed browser Date; real Auth, database, timers, and capture provenance clocks",
+        "browser": "141.0.7390.37",
+        "rasterArgs": [
+          "--disable-gpu",
+          "--disable-partial-raster"
+        ],
+        "origin": "http://localhost:5173",
+        "playwright": "1.56.1",
+        "platform": "darwin",
+        "font": "@fontsource-variable/inter@5.3.0",
+        "locale": "en-US",
+        "timeZone": "UTC",
+        "deviceScaleFactor": 1,
+        "viewports": {
+          "desktop": {
+            "width": 1440,
+            "height": 1000
+          },
+          "mobile": {
+            "width": 390,
+            "height": 844
+          }
+        }
+      },
+      "source": {
+        "revision": "05f414f693c22061ecc73a926f6530fcf2c29ab8",
+        "dirty": true
+      }
+    },
+    {
+      "id": "desktop-exercise-editor-saved",
+      "title": "Exercise detail: saved private exercise with an Edit action",
+      "file": "screenshots/desktop-exercise-editor-saved.png",
+      "workflow": "desktop-exercise-editor",
+      "capturedAt": "2026-12-06T14:01:21.233Z",
+      "width": 1440,
+      "height": 1000,
+      "sha256": "0e2f5e9800e0efaeba54399a5c3e10cef29315ed1695c25b5cecb7a9a78d282c",
+      "captureProfile": {
+        "version": 2,
+        "fixtureVersion": 4,
+        "fixtureDate": "2025-01-15",
+        "fixedBrowserTime": "2025-01-15T09:41:00.000Z",
+        "clock": "Fixed browser Date; real Auth, database, timers, and capture provenance clocks",
+        "browser": "141.0.7390.37",
+        "rasterArgs": [
+          "--disable-gpu",
+          "--disable-partial-raster"
+        ],
+        "origin": "http://localhost:5173",
+        "playwright": "1.56.1",
+        "platform": "darwin",
+        "font": "@fontsource-variable/inter@5.3.0",
+        "locale": "en-US",
+        "timeZone": "UTC",
+        "deviceScaleFactor": 1,
+        "viewports": {
+          "desktop": {
+            "width": 1440,
+            "height": 1000
+          },
+          "mobile": {
+            "width": 390,
+            "height": 844
+          }
+        }
+      },
+      "source": {
+        "revision": "05f414f693c22061ecc73a926f6530fcf2c29ab8",
+        "dirty": true
+      }
+    },
+    {
+      "id": "desktop-exercise-editor-edit",
+      "title": "Edit exercise: change a private exercise without switching logging type",
+      "file": "screenshots/desktop-exercise-editor-edit.png",
+      "workflow": "desktop-exercise-editor",
+      "capturedAt": "2026-12-06T13:19:45.493Z",
+      "width": 1440,
+      "height": 1000,
+      "sha256": "971de35cf194a721c0813f5294ec5e4b103711384187bc4ccd294d5f7aa708b7",
+      "captureProfile": {
+        "version": 2,
+        "fixtureVersion": 4,
+        "fixtureDate": "2025-01-15",
+        "fixedBrowserTime": "2025-01-15T09:41:00.000Z",
+        "clock": "Fixed browser Date; real Auth, database, timers, and capture provenance clocks",
+        "browser": "141.0.7390.37",
+        "rasterArgs": [
+          "--disable-gpu",
+          "--disable-partial-raster"
+        ],
+        "origin": "http://localhost:5173",
+        "playwright": "1.56.1",
+        "platform": "darwin",
+        "font": "@fontsource-variable/inter@5.3.0",
+        "locale": "en-US",
+        "timeZone": "UTC",
+        "deviceScaleFactor": 1,
+        "viewports": {
+          "desktop": {
+            "width": 1440,
+            "height": 1000
+          },
+          "mobile": {
+            "width": 390,
+            "height": 844
+          }
+        }
+      },
+      "source": {
+        "revision": "05f414f693c22061ecc73a926f6530fcf2c29ab8",
+        "dirty": true
+      }
+    },
+    {
+      "id": "desktop-exercise-editor-updated",
+      "title": "Exercise detail: updated name and secondary muscle",
+      "file": "screenshots/desktop-exercise-editor-updated.png",
+      "workflow": "desktop-exercise-editor",
+      "capturedAt": "2026-12-06T14:01:22.100Z",
+      "width": 1440,
+      "height": 1000,
+      "sha256": "a9a634dde16696dc815e06681990c33ca74b23b609d31101cca4fc8dd6c5e48b",
+      "captureProfile": {
+        "version": 2,
+        "fixtureVersion": 4,
+        "fixtureDate": "2025-01-15",
+        "fixedBrowserTime": "2025-01-15T09:41:00.000Z",
+        "clock": "Fixed browser Date; real Auth, database, timers, and capture provenance clocks",
+        "browser": "141.0.7390.37",
+        "rasterArgs": [
+          "--disable-gpu",
+          "--disable-partial-raster"
+        ],
+        "origin": "http://localhost:5173",
+        "playwright": "1.56.1",
+        "platform": "darwin",
+        "font": "@fontsource-variable/inter@5.3.0",
+        "locale": "en-US",
+        "timeZone": "UTC",
+        "deviceScaleFactor": 1,
+        "viewports": {
+          "desktop": {
+            "width": 1440,
+            "height": 1000
+          },
+          "mobile": {
+            "width": 390,
+            "height": 844
+          }
+        }
+      },
+      "source": {
+        "revision": "05f414f693c22061ecc73a926f6530fcf2c29ab8",
+        "dirty": true
+      }
+    },
+    {
+      "id": "desktop-exercise-editor-cardio",
+      "title": "New cardio exercise: Intervals logging preset selected",
+      "file": "screenshots/desktop-exercise-editor-cardio.png",
+      "workflow": "desktop-exercise-editor",
+      "capturedAt": "2026-12-06T14:01:25.346Z",
+      "width": 1440,
+      "height": 1000,
+      "sha256": "ad59499973a472f1d278f438b07e8824a361d6e625bd9e526c0731b18d1eae8c",
+      "captureProfile": {
+        "version": 2,
+        "fixtureVersion": 4,
+        "fixtureDate": "2025-01-15",
+        "fixedBrowserTime": "2025-01-15T09:41:00.000Z",
+        "clock": "Fixed browser Date; real Auth, database, timers, and capture provenance clocks",
+        "browser": "141.0.7390.37",
+        "rasterArgs": [
+          "--disable-gpu",
+          "--disable-partial-raster"
+        ],
+        "origin": "http://localhost:5173",
+        "playwright": "1.56.1",
+        "platform": "darwin",
+        "font": "@fontsource-variable/inter@5.3.0",
+        "locale": "en-US",
+        "timeZone": "UTC",
+        "deviceScaleFactor": 1,
+        "viewports": {
+          "desktop": {
+            "width": 1440,
+            "height": 1000
+          },
+          "mobile": {
+            "width": 390,
+            "height": 844
+          }
+        }
+      },
+      "source": {
+        "revision": "05f414f693c22061ecc73a926f6530fcf2c29ab8",
+        "dirty": true
+      }
+    },
+    {
+      "id": "mobile-exercise-editor-draft",
+      "title": "New exercise: private strength draft with muscle targets",
+      "file": "screenshots/mobile-exercise-editor-draft.png",
+      "workflow": "mobile-exercise-editor",
+      "capturedAt": "2026-12-06T13:19:58.579Z",
+      "width": 390,
+      "height": 844,
+      "sha256": "6b8fe031598a3af672448ac11c1740d58b47c0fab3a03a7ff5cc82368fecb26c",
+      "captureProfile": {
+        "version": 2,
+        "fixtureVersion": 4,
+        "fixtureDate": "2025-01-15",
+        "fixedBrowserTime": "2025-01-15T09:41:00.000Z",
+        "clock": "Fixed browser Date; real Auth, database, timers, and capture provenance clocks",
+        "browser": "141.0.7390.37",
+        "rasterArgs": [
+          "--disable-gpu",
+          "--disable-partial-raster"
+        ],
+        "origin": "http://localhost:5173",
+        "playwright": "1.56.1",
+        "platform": "darwin",
+        "font": "@fontsource-variable/inter@5.3.0",
+        "locale": "en-US",
+        "timeZone": "UTC",
+        "deviceScaleFactor": 1,
+        "viewports": {
+          "desktop": {
+            "width": 1440,
+            "height": 1000
+          },
+          "mobile": {
+            "width": 390,
+            "height": 844
+          }
+        }
+      },
+      "source": {
+        "revision": "05f414f693c22061ecc73a926f6530fcf2c29ab8",
+        "dirty": true
+      }
+    },
+    {
+      "id": "mobile-exercise-editor-saved",
+      "title": "Exercise detail: saved private exercise with an Edit action",
+      "file": "screenshots/mobile-exercise-editor-saved.png",
+      "workflow": "mobile-exercise-editor",
+      "capturedAt": "2026-12-06T14:01:30.576Z",
+      "width": 390,
+      "height": 844,
+      "sha256": "a301560111d9f24fed99b4631036a47c8e5557b66ea4bcb80a961e2beb4dd060",
+      "captureProfile": {
+        "version": 2,
+        "fixtureVersion": 4,
+        "fixtureDate": "2025-01-15",
+        "fixedBrowserTime": "2025-01-15T09:41:00.000Z",
+        "clock": "Fixed browser Date; real Auth, database, timers, and capture provenance clocks",
+        "browser": "141.0.7390.37",
+        "rasterArgs": [
+          "--disable-gpu",
+          "--disable-partial-raster"
+        ],
+        "origin": "http://localhost:5173",
+        "playwright": "1.56.1",
+        "platform": "darwin",
+        "font": "@fontsource-variable/inter@5.3.0",
+        "locale": "en-US",
+        "timeZone": "UTC",
+        "deviceScaleFactor": 1,
+        "viewports": {
+          "desktop": {
+            "width": 1440,
+            "height": 1000
+          },
+          "mobile": {
+            "width": 390,
+            "height": 844
+          }
+        }
+      },
+      "source": {
+        "revision": "05f414f693c22061ecc73a926f6530fcf2c29ab8",
+        "dirty": true
+      }
+    },
+    {
+      "id": "mobile-exercise-editor-edit",
+      "title": "Edit exercise: change a private exercise without switching logging type",
+      "file": "screenshots/mobile-exercise-editor-edit.png",
+      "workflow": "mobile-exercise-editor",
+      "capturedAt": "2026-12-06T13:19:59.646Z",
+      "width": 390,
+      "height": 844,
+      "sha256": "078819d78abffb592f2b582f62f5f8169639ddec82dceef1a61392ebd707b5a5",
+      "captureProfile": {
+        "version": 2,
+        "fixtureVersion": 4,
+        "fixtureDate": "2025-01-15",
+        "fixedBrowserTime": "2025-01-15T09:41:00.000Z",
+        "clock": "Fixed browser Date; real Auth, database, timers, and capture provenance clocks",
+        "browser": "141.0.7390.37",
+        "rasterArgs": [
+          "--disable-gpu",
+          "--disable-partial-raster"
+        ],
+        "origin": "http://localhost:5173",
+        "playwright": "1.56.1",
+        "platform": "darwin",
+        "font": "@fontsource-variable/inter@5.3.0",
+        "locale": "en-US",
+        "timeZone": "UTC",
+        "deviceScaleFactor": 1,
+        "viewports": {
+          "desktop": {
+            "width": 1440,
+            "height": 1000
+          },
+          "mobile": {
+            "width": 390,
+            "height": 844
+          }
+        }
+      },
+      "source": {
+        "revision": "05f414f693c22061ecc73a926f6530fcf2c29ab8",
+        "dirty": true
+      }
+    },
+    {
+      "id": "mobile-exercise-editor-updated",
+      "title": "Exercise detail: updated name and secondary muscle",
+      "file": "screenshots/mobile-exercise-editor-updated.png",
+      "workflow": "mobile-exercise-editor",
+      "capturedAt": "2026-12-06T14:01:31.649Z",
+      "width": 390,
+      "height": 844,
+      "sha256": "22da68e81bd95f293ef07d6246295bfef2900da82a48bf34ffca8e5d58d31de5",
+      "captureProfile": {
+        "version": 2,
+        "fixtureVersion": 4,
+        "fixtureDate": "2025-01-15",
+        "fixedBrowserTime": "2025-01-15T09:41:00.000Z",
+        "clock": "Fixed browser Date; real Auth, database, timers, and capture provenance clocks",
+        "browser": "141.0.7390.37",
+        "rasterArgs": [
+          "--disable-gpu",
+          "--disable-partial-raster"
+        ],
+        "origin": "http://localhost:5173",
+        "playwright": "1.56.1",
+        "platform": "darwin",
+        "font": "@fontsource-variable/inter@5.3.0",
+        "locale": "en-US",
+        "timeZone": "UTC",
+        "deviceScaleFactor": 1,
+        "viewports": {
+          "desktop": {
+            "width": 1440,
+            "height": 1000
+          },
+          "mobile": {
+            "width": 390,
+            "height": 844
+          }
+        }
+      },
+      "source": {
+        "revision": "05f414f693c22061ecc73a926f6530fcf2c29ab8",
+        "dirty": true
+      }
+    },
+    {
+      "id": "mobile-exercise-editor-cardio",
+      "title": "New cardio exercise: Intervals logging preset selected",
+      "file": "screenshots/mobile-exercise-editor-cardio.png",
+      "workflow": "mobile-exercise-editor",
+      "capturedAt": "2026-12-06T14:03:32.547Z",
+      "width": 390,
+      "height": 844,
+      "sha256": "f2940cd0ddaa1c554b93fc19ae165b9f3f2c03da1c3698f14e7ed2dd7c7b95f3",
+      "captureProfile": {
+        "version": 2,
+        "fixtureVersion": 4,
+        "fixtureDate": "2025-01-15",
+        "fixedBrowserTime": "2025-01-15T09:41:00.000Z",
+        "clock": "Fixed browser Date; real Auth, database, timers, and capture provenance clocks",
+        "browser": "141.0.7390.37",
+        "rasterArgs": [
+          "--disable-gpu",
+          "--disable-partial-raster"
+        ],
+        "origin": "http://localhost:5173",
+        "playwright": "1.56.1",
+        "platform": "darwin",
+        "font": "@fontsource-variable/inter@5.3.0",
+        "locale": "en-US",
+        "timeZone": "UTC",
+        "deviceScaleFactor": 1,
+        "viewports": {
+          "desktop": {
+            "width": 1440,
+            "height": 1000
+          },
+          "mobile": {
+            "width": 390,
+            "height": 844
+          }
+        }
+      },
+      "source": {
+        "revision": "05f414f693c22061ecc73a926f6530fcf2c29ab8",
+        "dirty": true
+      }
+    },
+    {
+      "id": "desktop-exercise-editor-images",
+      "title": "Exercise images: private illustration attached to Image 1",
+      "file": "screenshots/desktop-exercise-editor-images.png",
+      "workflow": "desktop-exercise-editor",
+      "capturedAt": "2026-12-06T14:05:41.205Z",
+      "width": 1440,
+      "height": 1000,
+      "sha256": "433d5cdb22199a19514c21aeb8350f947461b3690cf804b5d08b74c37e954578",
+      "captureProfile": {
+        "version": 2,
+        "fixtureVersion": 4,
+        "fixtureDate": "2025-01-15",
+        "fixedBrowserTime": "2025-01-15T09:41:00.000Z",
+        "clock": "Fixed browser Date; real Auth, database, timers, and capture provenance clocks",
+        "browser": "141.0.7390.37",
+        "rasterArgs": [
+          "--disable-gpu",
+          "--disable-partial-raster"
+        ],
+        "origin": "http://localhost:5173",
+        "playwright": "1.56.1",
+        "platform": "darwin",
+        "font": "@fontsource-variable/inter@5.3.0",
+        "locale": "en-US",
+        "timeZone": "UTC",
+        "deviceScaleFactor": 1,
+        "viewports": {
+          "desktop": {
+            "width": 1440,
+            "height": 1000
+          },
+          "mobile": {
+            "width": 390,
+            "height": 844
+          }
+        }
+      },
+      "source": {
+        "revision": "05f414f693c22061ecc73a926f6530fcf2c29ab8",
+        "dirty": true
+      }
+    },
+    {
+      "id": "desktop-exercise-editor-archive",
+      "title": "Availability: an archived exercise can be restored",
+      "file": "screenshots/desktop-exercise-editor-archive.png",
+      "workflow": "desktop-exercise-editor",
+      "capturedAt": "2026-12-06T14:01:23.013Z",
+      "width": 1440,
+      "height": 1000,
+      "sha256": "fb08c48895e41bcbb147b014f9c07abd4cbc208d7d9c276ddca613afcb7a8108",
+      "captureProfile": {
+        "version": 2,
+        "fixtureVersion": 4,
+        "fixtureDate": "2025-01-15",
+        "fixedBrowserTime": "2025-01-15T09:41:00.000Z",
+        "clock": "Fixed browser Date; real Auth, database, timers, and capture provenance clocks",
+        "browser": "141.0.7390.37",
+        "rasterArgs": [
+          "--disable-gpu",
+          "--disable-partial-raster"
+        ],
+        "origin": "http://localhost:5173",
+        "playwright": "1.56.1",
+        "platform": "darwin",
+        "font": "@fontsource-variable/inter@5.3.0",
+        "locale": "en-US",
+        "timeZone": "UTC",
+        "deviceScaleFactor": 1,
+        "viewports": {
+          "desktop": {
+            "width": 1440,
+            "height": 1000
+          },
+          "mobile": {
+            "width": 390,
+            "height": 844
+          }
+        }
+      },
+      "source": {
+        "revision": "05f414f693c22061ecc73a926f6530fcf2c29ab8",
+        "dirty": true
+      }
+    },
+    {
+      "id": "desktop-exercise-editor-delete",
+      "title": "Delete exercise: named confirmation before permanent removal",
+      "file": "screenshots/desktop-exercise-editor-delete.png",
+      "workflow": "desktop-exercise-editor",
+      "capturedAt": "2026-12-06T14:01:23.492Z",
+      "width": 1440,
+      "height": 1000,
+      "sha256": "7e874fd5897b76f3b308833fe1fc03ac389e7f85cbd50970b7d4b9a50e3a9228",
+      "captureProfile": {
+        "version": 2,
+        "fixtureVersion": 4,
+        "fixtureDate": "2025-01-15",
+        "fixedBrowserTime": "2025-01-15T09:41:00.000Z",
+        "clock": "Fixed browser Date; real Auth, database, timers, and capture provenance clocks",
+        "browser": "141.0.7390.37",
+        "rasterArgs": [
+          "--disable-gpu",
+          "--disable-partial-raster"
+        ],
+        "origin": "http://localhost:5173",
+        "playwright": "1.56.1",
+        "platform": "darwin",
+        "font": "@fontsource-variable/inter@5.3.0",
+        "locale": "en-US",
+        "timeZone": "UTC",
+        "deviceScaleFactor": 1,
+        "viewports": {
+          "desktop": {
+            "width": 1440,
+            "height": 1000
+          },
+          "mobile": {
+            "width": 390,
+            "height": 844
+          }
+        }
+      },
+      "source": {
+        "revision": "05f414f693c22061ecc73a926f6530fcf2c29ab8",
+        "dirty": true
+      }
+    },
+    {
+      "id": "mobile-exercise-editor-images",
+      "title": "Exercise images: private illustration attached to Image 1",
+      "file": "screenshots/mobile-exercise-editor-images.png",
+      "workflow": "mobile-exercise-editor",
+      "capturedAt": "2026-12-06T14:05:49.709Z",
+      "width": 390,
+      "height": 844,
+      "sha256": "4c23c99793b25212e170e4d9d9f05578b069b34c1779ad8bffb2709a2d9beb77",
+      "captureProfile": {
+        "version": 2,
+        "fixtureVersion": 4,
+        "fixtureDate": "2025-01-15",
+        "fixedBrowserTime": "2025-01-15T09:41:00.000Z",
+        "clock": "Fixed browser Date; real Auth, database, timers, and capture provenance clocks",
+        "browser": "141.0.7390.37",
+        "rasterArgs": [
+          "--disable-gpu",
+          "--disable-partial-raster"
+        ],
+        "origin": "http://localhost:5173",
+        "playwright": "1.56.1",
+        "platform": "darwin",
+        "font": "@fontsource-variable/inter@5.3.0",
+        "locale": "en-US",
+        "timeZone": "UTC",
+        "deviceScaleFactor": 1,
+        "viewports": {
+          "desktop": {
+            "width": 1440,
+            "height": 1000
+          },
+          "mobile": {
+            "width": 390,
+            "height": 844
+          }
+        }
+      },
+      "source": {
+        "revision": "05f414f693c22061ecc73a926f6530fcf2c29ab8",
+        "dirty": true
+      }
+    },
+    {
+      "id": "mobile-exercise-editor-archive",
+      "title": "Availability: an archived exercise can be restored",
+      "file": "screenshots/mobile-exercise-editor-archive.png",
+      "workflow": "mobile-exercise-editor",
+      "capturedAt": "2026-12-06T14:01:32.568Z",
+      "width": 390,
+      "height": 844,
+      "sha256": "1b5d8788fb0aa448f4419e43c2ed38fd258312610b1f6b7782decec9c7db9e2a",
+      "captureProfile": {
+        "version": 2,
+        "fixtureVersion": 4,
+        "fixtureDate": "2025-01-15",
+        "fixedBrowserTime": "2025-01-15T09:41:00.000Z",
+        "clock": "Fixed browser Date; real Auth, database, timers, and capture provenance clocks",
+        "browser": "141.0.7390.37",
+        "rasterArgs": [
+          "--disable-gpu",
+          "--disable-partial-raster"
+        ],
+        "origin": "http://localhost:5173",
+        "playwright": "1.56.1",
+        "platform": "darwin",
+        "font": "@fontsource-variable/inter@5.3.0",
+        "locale": "en-US",
+        "timeZone": "UTC",
+        "deviceScaleFactor": 1,
+        "viewports": {
+          "desktop": {
+            "width": 1440,
+            "height": 1000
+          },
+          "mobile": {
+            "width": 390,
+            "height": 844
+          }
+        }
+      },
+      "source": {
+        "revision": "05f414f693c22061ecc73a926f6530fcf2c29ab8",
+        "dirty": true
+      }
+    },
+    {
+      "id": "mobile-exercise-editor-delete",
+      "title": "Delete exercise: named confirmation before permanent removal",
+      "file": "screenshots/mobile-exercise-editor-delete.png",
+      "workflow": "mobile-exercise-editor",
+      "capturedAt": "2026-12-06T14:01:32.959Z",
+      "width": 390,
+      "height": 844,
+      "sha256": "0fddcb93799500839449650c91a3391dbd6765e5f2790e8ff095ed71d36cb15f",
+      "captureProfile": {
+        "version": 2,
+        "fixtureVersion": 4,
+        "fixtureDate": "2025-01-15",
+        "fixedBrowserTime": "2025-01-15T09:41:00.000Z",
+        "clock": "Fixed browser Date; real Auth, database, timers, and capture provenance clocks",
+        "browser": "141.0.7390.37",
+        "rasterArgs": [
+          "--disable-gpu",
+          "--disable-partial-raster"
+        ],
+        "origin": "http://localhost:5173",
+        "playwright": "1.56.1",
+        "platform": "darwin",
+        "font": "@fontsource-variable/inter@5.3.0",
+        "locale": "en-US",
+        "timeZone": "UTC",
+        "deviceScaleFactor": 1,
+        "viewports": {
+          "desktop": {
+            "width": 1440,
+            "height": 1000
+          },
+          "mobile": {
+            "width": 390,
+            "height": 844
+          }
+        }
+      },
+      "source": {
+        "revision": "05f414f693c22061ecc73a926f6530fcf2c29ab8",
+        "dirty": true
+      }
     }
   ],
   "workflows": [
@@ -6174,10 +6862,10 @@
         "The real route and its data requests settled without browser or GraphQL errors"
       ],
       "source": {
-        "revision": "be537de120a2f36424af8ad704c240e1f7caf225",
+        "revision": "05f414f693c22061ecc73a926f6530fcf2c29ab8",
         "dirty": true
       },
-      "verifiedAt": "2026-12-02T15:14:05.185Z"
+      "verifiedAt": "2026-12-06T13:19:36.417Z"
     },
     {
       "id": "desktop-root-log",
@@ -6389,10 +7077,10 @@
         "Rest extended from 1:30 to 2:00, reached 1:50 after ten seconds, survived navigation and cleared on Skip"
       ],
       "source": {
-        "revision": "be537de120a2f36424af8ad704c240e1f7caf225",
+        "revision": "05f414f693c22061ecc73a926f6530fcf2c29ab8",
         "dirty": true
       },
-      "verifiedAt": "2026-12-02T15:14:24.422Z"
+      "verifiedAt": "2026-12-06T13:19:39.803Z"
     },
     {
       "id": "desktop-exercise-detail",
@@ -6406,10 +7094,10 @@
         "Exercise details opened the matching catalog route with a strength progress chart"
       ],
       "source": {
-        "revision": "be537de120a2f36424af8ad704c240e1f7caf225",
+        "revision": "05f414f693c22061ecc73a926f6530fcf2c29ab8",
         "dirty": true
       },
-      "verifiedAt": "2026-12-02T15:14:26.550Z"
+      "verifiedAt": "2026-12-06T13:19:41.932Z"
     },
     {
       "id": "desktop-workout-create",
@@ -6691,10 +7379,10 @@
         "The real route and its data requests settled without browser or GraphQL errors"
       ],
       "source": {
-        "revision": "be537de120a2f36424af8ad704c240e1f7caf225",
+        "revision": "05f414f693c22061ecc73a926f6530fcf2c29ab8",
         "dirty": true
       },
-      "verifiedAt": "2026-12-02T15:18:18.034Z"
+      "verifiedAt": "2026-12-06T13:19:50.541Z"
     },
     {
       "id": "mobile-root-log",
@@ -6906,10 +7594,10 @@
         "Rest extended from 1:30 to 2:00, reached 1:50 after ten seconds, survived navigation and cleared on Skip"
       ],
       "source": {
-        "revision": "be537de120a2f36424af8ad704c240e1f7caf225",
+        "revision": "05f414f693c22061ecc73a926f6530fcf2c29ab8",
         "dirty": true
       },
-      "verifiedAt": "2026-12-02T15:18:35.661Z"
+      "verifiedAt": "2026-12-06T13:19:53.666Z"
     },
     {
       "id": "mobile-exercise-detail",
@@ -6924,10 +7612,10 @@
         "Exercise details opened the matching catalog route with a strength progress chart"
       ],
       "source": {
-        "revision": "be537de120a2f36424af8ad704c240e1f7caf225",
+        "revision": "05f414f693c22061ecc73a926f6530fcf2c29ab8",
         "dirty": true
       },
-      "verifiedAt": "2026-12-02T15:18:37.875Z"
+      "verifiedAt": "2026-12-06T13:19:55.899Z"
     },
     {
       "id": "mobile-workout-create",
@@ -7222,14 +7910,74 @@
         "dirty": true
       },
       "verifiedAt": "2026-12-04T07:21:19.918Z"
+    },
+    {
+      "id": "desktop-exercise-editor",
+      "title": "Create, edit, archive and delete a private exercise · desktop",
+      "status": "passed",
+      "steps": [
+        "Open a built-in exercise and check that it cannot be edited",
+        "Open /train/exercises/:fixture-id",
+        "Open /train/exercises",
+        "Create a private strength exercise with a primary and secondary muscle",
+        "Edit the name and replace one secondary muscle without changing logging type",
+        "Upload a generated illustration, verify its private preview, then remove it",
+        "Archive and restore the exercise without changing its ID",
+        "Confirm deletion of the unused exercise",
+        "Choose Cardio in a new draft and inspect the metrics presets, then cancel"
+      ],
+      "checks": [
+        "The built-in exercise has no Edit action",
+        "A fresh user-role read confirmed the private owner, strength sidecar and muscle targets",
+        "A fresh read of the same ID confirmed the rename and replaced secondary muscle",
+        "The user's uploaded illustration decoded in the editor and removal cleared its slot",
+        "Archiving and restoring changed availability without changing the exercise ID",
+        "Delete returned to the library and a fresh user-role read found no exercise",
+        "New cardio offers three presets; Cancel returned to the library without saving"
+      ],
+      "source": {
+        "revision": "05f414f693c22061ecc73a926f6530fcf2c29ab8",
+        "dirty": true
+      },
+      "verifiedAt": "2026-12-06T14:05:43.554Z"
+    },
+    {
+      "id": "mobile-exercise-editor",
+      "title": "Create, edit, archive and delete a private exercise · mobile",
+      "status": "passed",
+      "steps": [
+        "Open a built-in exercise and check that it cannot be edited",
+        "Open /train/exercises/:fixture-id",
+        "Open /train/exercises",
+        "Create a private strength exercise with a primary and secondary muscle",
+        "Edit the name and replace one secondary muscle without changing logging type",
+        "Upload a generated illustration, verify its private preview, then remove it",
+        "Archive and restore the exercise without changing its ID",
+        "Confirm deletion of the unused exercise",
+        "Choose Cardio in a new draft and inspect the metrics presets, then cancel"
+      ],
+      "checks": [
+        "The built-in exercise has no Edit action",
+        "A fresh user-role read confirmed the private owner, strength sidecar and muscle targets",
+        "A fresh read of the same ID confirmed the rename and replaced secondary muscle",
+        "The user's uploaded illustration decoded in the editor and removal cleared its slot",
+        "Archiving and restoring changed availability without changing the exercise ID",
+        "Delete returned to the library and a fresh user-role read found no exercise",
+        "New cardio offers three presets; Cancel returned to the library without saving"
+      ],
+      "source": {
+        "revision": "05f414f693c22061ecc73a926f6530fcf2c29ab8",
+        "dirty": true
+      },
+      "verifiedAt": "2026-12-06T14:05:51.789Z"
     }
   ],
   "knownIssues": [],
   "lastRun": {
     "status": "passed",
-    "group": "templates",
+    "group": "exercise-editor",
     "profile": "all",
-    "startedAt": "2026-12-04T07:20:29.418Z",
-    "finishedAt": "2026-12-04T07:21:44.289Z"
+    "startedAt": "2026-12-06T14:05:34.304Z",
+    "finishedAt": "2026-12-06T14:05:51.800Z"
   }
 }

@@ -367,6 +367,88 @@ def exercise_catalog(guide):
     guide.tap("Clear filters")
 
 
+def exercise_editor(guide):
+    guide.launch("train/exercises")
+    nav = guide.element(kind="navigationBar")
+    guide.step("Open a built-in exercise and check that it cannot be edited")
+    guide.tap("Barbell bench press", match="prefix")
+    guide.expect("Barbell bench press", kind="navigationBar")
+    guide.require("The built-in exercise has no Edit action",
+                  not guide.exists("Edit exercise", scope=nav)["exists"])
+    guide.back()
+    guide.expect("Train", kind="navigationBar")
+
+    guide.step("Create a private strength exercise with a name and a primary muscle")
+    guide.tap("New exercise", scope=nav)
+    guide.expect("New exercise", kind="navigationBar")
+    guide.tap("exercise-choice-Primary muscle", kind="any")
+    guide.tap("Abdominals")
+    guide.type("Name", "Cable crunch")
+    dismiss_keyboard(guide)
+    guide.shot("13-exercise-create", "New exercise: private strength draft with a primary muscle")
+    guide.tap("Create exercise", scope=nav)
+    guide.expect("Cable crunch", kind="navigationBar")
+    original = next(row for row in guide.rows("exercises") if row["name"] == "Cable crunch")
+    guide.require("Save opened detail and persisted a private strength exercise with its muscle",
+                  original["isPublic"] is False and original["kind"] == "strength"
+                  and original["primaryMuscleGroup"] == "abdominals")
+    guide.shot("13-exercise-created", "Exercise: saved private detail with an Edit action")
+
+    guide.step("Edit the exercise name and save back to the same detail")
+    guide.tap("Edit exercise", scope=nav)
+    guide.expect("Edit exercise", kind="navigationBar")
+    guide.type("Name", "Paused cable crunch")
+    dismiss_keyboard(guide)
+    guide.shot("13-exercise-edit", "Edit exercise: change the name without switching logging type")
+    guide.tap("Save", scope=nav)
+    guide.expect("Paused cable crunch", kind="navigationBar")
+    updated = next(row for row in guide.rows("exercises") if row["id"] == original["id"])
+    guide.require("Edit kept the same exercise ID, primary muscle and strength logging type",
+                  updated["name"] == "Paused cable crunch" and updated["kind"] == "strength"
+                  and updated["primaryMuscleGroup"] == original["primaryMuscleGroup"])
+    guide.shot("13-exercise-updated", "Exercise: updated name on the same detail")
+    guide.step("Archive and restore the exercise without changing its ID")
+    guide.tap("Edit exercise", scope=nav)
+    guide.reveal("Archive exercise")
+    guide.tap("Archive exercise")
+    guide.expect("Restore exercise", kind="button")
+    guide.require("Archiving kept the same exercise with the archive flag set",
+                  next(row for row in guide.rows("exercises") if row["id"] == original["id"])["archived"])
+    guide.shot("13-exercise-archive", "Edit exercise: restore is available for an archived exercise")
+    guide.tap("Restore exercise")
+    guide.expect("Archive exercise", kind="button")
+    guide.require("Restoring cleared the archive flag",
+                  not next(row for row in guide.rows("exercises") if row["id"] == original["id"])["archived"])
+
+    guide.step("Confirm deletion of the unused exercise")
+    guide.reveal("Delete exercise")
+    guide.tap("Delete exercise")
+    guide.expect("Delete Paused cable crunch?")
+    # XCTest locates native popovers before their glass transition settles.
+    time.sleep(0.6)
+    guide.shot("13-exercise-delete", "Delete exercise: named confirmation for the private exercise")
+    confirm(guide, "Delete exercise")
+    guide.expect("Train", kind="navigationBar")
+    guide.require("Deletion returned to the library and removed the private exercise",
+                  not any(row["id"] == original["id"] for row in guide.rows("exercises")))
+
+    guide.step("Choose Cardio in a new draft and inspect the three metrics presets, then cancel")
+    guide.tap("New exercise", scope=nav)
+    guide.expect("New exercise", kind="navigationBar")
+    guide.tap("exercise-choice-Category", kind="any")
+    guide.tap("Cardio")
+    guide.tap("Metrics preset", match="prefix")
+    for preset in ["Distance", "Stairs", "Intervals"]:
+        guide.expect(preset, kind="button")
+    time.sleep(0.6)
+    guide.shot("13-exercise-cardio-presets", "New cardio exercise: Distance, Stairs and Intervals presets")
+    guide.tap("Intervals")
+    guide.tap("Cancel", scope=nav)
+    guide.require("Cancel returned to the library without creating a cardio draft",
+                  guide.expect("Train", kind="navigationBar")["exists"]
+                  and not any(row["kind"] == "cardio" and not row["isPublic"] for row in guide.rows("exercises")))
+
+
 def exercise_details(guide):
     guide.launch("train/exercises")
     guide.step("Open a strength exercise's illustration, muscles, attributes and instructions")
@@ -1270,6 +1352,7 @@ GROUPS = {
     "workout-create": workout_create, "workout-edit": workout_edit,
     "workout-archive": lambda guide: template_archive(guide, "workout"),
     "exercise-catalog": exercise_catalog, "exercise-details": exercise_details,
+    "exercise-editor": exercise_editor,
     "cardio": cardio, "public-workout": public_workout,
     "food-browse": food_browse, "food-crud": food_crud,
     "log-navigation": log_navigation, "log-food": log_food, "log-meal": log_meal,

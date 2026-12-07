@@ -105,7 +105,9 @@ final class DemoIsolationWiringTests: XCTestCase {
 
     func testDemoIllustrationsNeverReachAsyncImage() throws {
         let images = try source("App/Components/StorageImageView.swift")
-        XCTAssertEqual(images.components(separatedBy: "else if let url, !url.isFileURL").count - 1, 2)
+        XCTAssertEqual(images.components(separatedBy: "AsyncImage(url:").count - 1, 2)
+        XCTAssertEqual(images.components(separatedBy: "else if let url, !url.isFileURL {").count - 1, 2)
+        XCTAssertEqual(images.components(separatedBy: "else if let url, !url.isFileURL, privateImage {").count - 1, 2)
         XCTAssertTrue(images.contains("DemoStrengthIllustration"))
         XCTAssertTrue(images.contains("DemoCardioIllustration"))
         let environment = try source("App/Shell/AppShellEnvironment.swift")

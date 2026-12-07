@@ -104,12 +104,12 @@
       "id": "13-exercises",
       "title": "Train: exercise catalog",
       "file": "screenshots/13-exercises.png",
-      "capturedSha256": "c41ed2edccaf7b400a64ad3a1d63b136273d228e0151626ab9ef8e6f830d0aba",
+      "capturedSha256": "e5c737958c3deee6375a4f5a28afdcf1378874119d073135c187bb7b09e6f02b",
       "workflow": "root-train-exercises",
-      "capturedAt": "2026-12-02T15:11:06Z",
+      "capturedAt": "2026-12-06T13:17:25Z",
       "width": 1206,
       "height": 2622,
-      "sha256": "f5f808232c09d004918b91e408cf2796601eabe5e2d92a2a4f9169bc56e1ea4f",
+      "sha256": "a17a05b822a54fb2e0822d2464cac7bbc38f74cb38eb62e4069f311fa6a52d4b",
       "steps": [
         "Open Train → Exercises"
       ],
@@ -1672,12 +1672,12 @@
       "id": "13-exercises-mine",
       "title": "Exercises: private catalog filter",
       "file": "screenshots/13-exercises-mine.png",
-      "capturedSha256": "f1d968a861d52f7b29e90c5eb01898ceaef575775db84ba7bd1c02b5dcb37969",
+      "capturedSha256": "bee3641175603cef35fbfe66c8ebce9cfeffb527f4cfd14c867e20b49f28defd",
       "workflow": "exercise-catalog",
-      "capturedAt": "2026-12-02T15:21:01Z",
+      "capturedAt": "2026-12-06T13:17:36Z",
       "width": 1206,
       "height": 2622,
-      "sha256": "a150ecbea5eda4ba50072459cbbead402c88acf095f83e27ea62fac668329bd6",
+      "sha256": "a0c40d9012b29d2f1bd764cba88b25ce4b53f6932794a2d0fc8696619b0ee219",
       "steps": [
         "Filter the catalog to private exercises, then inspect each filter menu"
       ],
@@ -1703,12 +1703,12 @@
       "id": "13-exercises-filter-muscle",
       "title": "Exercises: muscle filter options",
       "file": "screenshots/13-exercises-filter-muscle.png",
-      "capturedSha256": "b56fba1a7005cd3e6c9313a354c397ed807895029bbafedb899eff6dfd5eda8e",
+      "capturedSha256": "0a5b2f4650307554ecb62fdb5eb0e8a6559e642a6803066ee5d3e2eec2a1b210",
       "workflow": "exercise-catalog",
-      "capturedAt": "2026-12-02T15:21:07Z",
+      "capturedAt": "2026-12-06T13:17:42Z",
       "width": 1206,
       "height": 2622,
-      "sha256": "5bb9ae4be6a5d8bf82d67fa90c36a9b2492f447651b05e713e8b7c96127cff52",
+      "sha256": "211c5f81517a1d28dd40c772c770da28e5e392116847afd1d4353cb082e184c7",
       "steps": [
         "Filter the catalog to private exercises, then inspect each filter menu"
       ],
@@ -1734,12 +1734,12 @@
       "id": "13-exercises-filter-category",
       "title": "Exercises: category filter options",
       "file": "screenshots/13-exercises-filter-category.png",
-      "capturedSha256": "ffd60a9e2901b0718636c77a62cbcde1cb78b1c41533819c92c838c98b8b7690",
+      "capturedSha256": "e109540cdb72cb89bc421c2de54bdd235ad67bffad4d7b68428ba8eb6d891743",
       "workflow": "exercise-catalog",
-      "capturedAt": "2026-12-02T15:21:16Z",
+      "capturedAt": "2026-12-06T13:17:51Z",
       "width": 1206,
       "height": 2622,
-      "sha256": "eab014ac2e5706ff5ec2bfb0b7f82e3c63d8a67b759d421e934ec7a902eab5fb",
+      "sha256": "63fa7427b32ae9d318fcbf907222b4ecd6b87cc370df5dcdfc4c5c9e1491601a",
       "steps": [
         "Filter the catalog to private exercises, then inspect each filter menu"
       ],
@@ -1765,12 +1765,12 @@
       "id": "13-exercises-filter-equipment",
       "title": "Exercises: equipment filter options",
       "file": "screenshots/13-exercises-filter-equipment.png",
-      "capturedSha256": "5d95fd8c8eb77448b96d56504ecae85a50366b9a3f2f810b4872c73f66d8d9ee",
+      "capturedSha256": "c0faae01dd1809e5916fc2d7207758c8167d9570755d31a183b3c025e4834ef5",
       "workflow": "exercise-catalog",
-      "capturedAt": "2026-12-02T15:21:24Z",
+      "capturedAt": "2026-12-06T13:17:59Z",
       "width": 1206,
       "height": 2622,
-      "sha256": "5edea0b09970c0683b4b8337fcc3abb1f79c2abeb8f8955649fb56175601723a",
+      "sha256": "ea8577260d73632d3ce8779d23691b436b39d36a6e023e9c74806ac92042a3b9",
       "steps": [
         "Filter the catalog to private exercises, then inspect each filter menu"
       ],
@@ -1796,12 +1796,12 @@
       "id": "13-exercises-filter-level",
       "title": "Exercises: level filter options",
       "file": "screenshots/13-exercises-filter-level.png",
-      "capturedSha256": "06b15ce4baf878afee983bb48278080773ad8d244278687a922e124602364f06",
+      "capturedSha256": "7c334097f74fb256ac68681bb8b572926d072dac6dcdf0bb53de89ec223b0d45",
       "workflow": "exercise-catalog",
-      "capturedAt": "2026-12-02T15:21:34Z",
+      "capturedAt": "2026-12-06T13:18:10Z",
       "width": 1206,
       "height": 2622,
-      "sha256": "5a27fc91b85e8530aa25dee7f3b074890e1132f1dbf900070818c9b09f630d1e",
+      "sha256": "668be59b1d6bc81b4f206e0f616d5c9e509e75e9d7f4f549dc2acd299b9fc91b",
       "steps": [
         "Filter the catalog to private exercises, then inspect each filter menu"
       ],
@@ -1827,12 +1827,12 @@
       "id": "13-exercises-search",
       "title": "Exercises: search results",
       "file": "screenshots/13-exercises-search.png",
-      "capturedSha256": "912ed0c77daf1e7636cf6a4038327b5227fe387bdcd8f259f71ad22e07198f22",
+      "capturedSha256": "1cb8ad9eba3a13009302d133de54ae2dd9add5870ffecf3e72d35387feb28856",
       "workflow": "exercise-catalog",
-      "capturedAt": "2026-12-02T15:21:50Z",
+      "capturedAt": "2026-12-06T13:18:26Z",
       "width": 1206,
       "height": 2622,
-      "sha256": "aef5df2196a7e9be4aec18ea4ae755389cb4d48ff4bf6d7e15ee9189465e9ea7",
+      "sha256": "e1ed9548c8e5a25680f53a71f6ca18829b66f56e243d7d3d004a78c930d67236",
       "steps": [
         "Filter the catalog to private exercises, then inspect each filter menu",
         "Search for a matching exercise and inspect the no-results state"
@@ -1859,12 +1859,12 @@
       "id": "13-exercises-empty-search",
       "title": "Exercises: no matching results and Clear filters",
       "file": "screenshots/13-exercises-empty-search.png",
-      "capturedSha256": "452d5ee8f079f1200bf359f7b438cc2390566abae59a0b75a73005d9cd2a6503",
+      "capturedSha256": "94877e6c8dc2ed2e45b4ce5ed54032e73b303b07a24c8d4e70a580c1750b0c8c",
       "workflow": "exercise-catalog",
-      "capturedAt": "2026-12-02T15:22:03Z",
+      "capturedAt": "2026-12-06T13:18:39Z",
       "width": 1206,
       "height": 2622,
-      "sha256": "9dede6b2f7f54347179342b0f6a8be87f6bfa9ef5ed7ce491a36fc89cf9d48e9",
+      "sha256": "543cc661a3b48ee6d582886013d11fa28b387194df5f2dbccc6bf31bdf9fb724",
       "steps": [
         "Filter the catalog to private exercises, then inspect each filter menu",
         "Search for a matching exercise and inspect the no-results state"
@@ -8185,6 +8185,241 @@
           "batteryLevel": 100
         }
       }
+    },
+    {
+      "id": "13-exercise-create",
+      "title": "New exercise: private strength draft with a primary muscle",
+      "file": "screenshots/13-exercise-create.png",
+      "capturedSha256": "409cadf85e8c4b67119548e67deddd0f456617f2c3ea1246bc966f99364d828a",
+      "workflow": "exercise-editor",
+      "capturedAt": "2026-12-06T13:16:21Z",
+      "width": 1206,
+      "height": 2622,
+      "sha256": "3463d8b49e44a7fbf60e6132b42ea46cd9b46cdac94912e65e6daa0519c958bd",
+      "steps": [
+        "Open a built-in exercise and check that it cannot be edited",
+        "Create a private strength exercise with a name and a primary muscle"
+      ],
+      "captureProfile": {
+        "version": 1,
+        "now": "2025-01-15T09:41:00Z",
+        "timeZone": "UTC",
+        "locale": "en_US",
+        "contentSize": "large",
+        "statusBar": {
+          "time": "9:41",
+          "dataNetwork": "wifi",
+          "wifiMode": "active",
+          "wifiBars": 3,
+          "cellularMode": "active",
+          "cellularBars": 4,
+          "batteryState": "charged",
+          "batteryLevel": 100
+        }
+      }
+    },
+    {
+      "id": "13-exercise-created",
+      "title": "Exercise: saved private detail with an Edit action",
+      "file": "screenshots/13-exercise-created.png",
+      "capturedSha256": "590090a8531ddf62b0caed7119dcf869bcdd1f7f9f1e87f2ff17527168dcbb51",
+      "workflow": "exercise-editor",
+      "capturedAt": "2026-12-06T13:16:26Z",
+      "width": 1206,
+      "height": 2622,
+      "sha256": "353fb1bbfed984c5093ddf14ec5036d6135dc8b87f4bc8ada99b6c833ecf56d8",
+      "steps": [
+        "Open a built-in exercise and check that it cannot be edited",
+        "Create a private strength exercise with a name and a primary muscle"
+      ],
+      "captureProfile": {
+        "version": 1,
+        "now": "2025-01-15T09:41:00Z",
+        "timeZone": "UTC",
+        "locale": "en_US",
+        "contentSize": "large",
+        "statusBar": {
+          "time": "9:41",
+          "dataNetwork": "wifi",
+          "wifiMode": "active",
+          "wifiBars": 3,
+          "cellularMode": "active",
+          "cellularBars": 4,
+          "batteryState": "charged",
+          "batteryLevel": 100
+        }
+      }
+    },
+    {
+      "id": "13-exercise-edit",
+      "title": "Edit exercise: change the name without switching logging type",
+      "file": "screenshots/13-exercise-edit.png",
+      "capturedSha256": "910d342dbbd4b0763f993a243bcc2ce93302a4fa5afdeaf3902d6eb5710a9dc7",
+      "workflow": "exercise-editor",
+      "capturedAt": "2026-12-06T13:16:41Z",
+      "width": 1206,
+      "height": 2622,
+      "sha256": "7a3d9ea3478de2324593774dabb7437baa2893fa0a531f018818f6248024a234",
+      "steps": [
+        "Open a built-in exercise and check that it cannot be edited",
+        "Create a private strength exercise with a name and a primary muscle",
+        "Edit the exercise name and save back to the same detail"
+      ],
+      "captureProfile": {
+        "version": 1,
+        "now": "2025-01-15T09:41:00Z",
+        "timeZone": "UTC",
+        "locale": "en_US",
+        "contentSize": "large",
+        "statusBar": {
+          "time": "9:41",
+          "dataNetwork": "wifi",
+          "wifiMode": "active",
+          "wifiBars": 3,
+          "cellularMode": "active",
+          "cellularBars": 4,
+          "batteryState": "charged",
+          "batteryLevel": 100
+        }
+      }
+    },
+    {
+      "id": "13-exercise-updated",
+      "title": "Exercise: updated name on the same detail",
+      "file": "screenshots/13-exercise-updated.png",
+      "capturedSha256": "10d7f9cb9a10fe3276201994fc51594569c038b9545557a6771e01de0c1fd986",
+      "workflow": "exercise-editor",
+      "capturedAt": "2026-12-06T13:16:45Z",
+      "width": 1206,
+      "height": 2622,
+      "sha256": "a4dbac495e13b1149a74d8c88f5bfe150821de9dd211a227bc34786eb689d179",
+      "steps": [
+        "Open a built-in exercise and check that it cannot be edited",
+        "Create a private strength exercise with a name and a primary muscle",
+        "Edit the exercise name and save back to the same detail"
+      ],
+      "captureProfile": {
+        "version": 1,
+        "now": "2025-01-15T09:41:00Z",
+        "timeZone": "UTC",
+        "locale": "en_US",
+        "contentSize": "large",
+        "statusBar": {
+          "time": "9:41",
+          "dataNetwork": "wifi",
+          "wifiMode": "active",
+          "wifiBars": 3,
+          "cellularMode": "active",
+          "cellularBars": 4,
+          "batteryState": "charged",
+          "batteryLevel": 100
+        }
+      }
+    },
+    {
+      "id": "13-exercise-cardio-presets",
+      "title": "New cardio exercise: Distance, Stairs and Intervals presets",
+      "file": "screenshots/13-exercise-cardio-presets.png",
+      "capturedSha256": "921547052df3563ca2395bd31ecc997c9580d00dff0e600ad7733c475e4844f9",
+      "workflow": "exercise-editor",
+      "capturedAt": "2026-12-06T14:05:53Z",
+      "width": 1206,
+      "height": 2622,
+      "sha256": "d2713930b467f2becf11d36d39e4a74441316118b24d03bc5f58e477e6e81211",
+      "steps": [
+        "Open a built-in exercise and check that it cannot be edited",
+        "Create a private strength exercise with a name and a primary muscle",
+        "Edit the exercise name and save back to the same detail",
+        "Archive and restore the exercise without changing its ID",
+        "Confirm deletion of the unused exercise",
+        "Choose Cardio in a new draft and inspect the three metrics presets, then cancel"
+      ],
+      "captureProfile": {
+        "version": 1,
+        "now": "2025-01-15T09:41:00Z",
+        "timeZone": "UTC",
+        "locale": "en_US",
+        "contentSize": "large",
+        "statusBar": {
+          "time": "9:41",
+          "dataNetwork": "wifi",
+          "wifiMode": "active",
+          "wifiBars": 3,
+          "cellularMode": "active",
+          "cellularBars": 4,
+          "batteryState": "charged",
+          "batteryLevel": 100
+        }
+      }
+    },
+    {
+      "id": "13-exercise-archive",
+      "title": "Edit exercise: restore is available for an archived exercise",
+      "file": "screenshots/13-exercise-archive.png",
+      "capturedSha256": "a7b8f59e450e45e4fc0143db7a9d8b86e542f761fe726521d1a0598a966415f1",
+      "workflow": "exercise-editor",
+      "capturedAt": "2026-12-06T14:03:00Z",
+      "width": 1206,
+      "height": 2622,
+      "sha256": "d6f6699f35dbc33cb571971017d8f963b207445a81c163e81d3c8d70912fb7c2",
+      "steps": [
+        "Open a built-in exercise and check that it cannot be edited",
+        "Create a private strength exercise with a name and a primary muscle",
+        "Edit the exercise name and save back to the same detail",
+        "Archive and restore the exercise without changing its ID"
+      ],
+      "captureProfile": {
+        "version": 1,
+        "now": "2025-01-15T09:41:00Z",
+        "timeZone": "UTC",
+        "locale": "en_US",
+        "contentSize": "large",
+        "statusBar": {
+          "time": "9:41",
+          "dataNetwork": "wifi",
+          "wifiMode": "active",
+          "wifiBars": 3,
+          "cellularMode": "active",
+          "cellularBars": 4,
+          "batteryState": "charged",
+          "batteryLevel": 100
+        }
+      }
+    },
+    {
+      "id": "13-exercise-delete",
+      "title": "Delete exercise: named confirmation for the private exercise",
+      "file": "screenshots/13-exercise-delete.png",
+      "capturedSha256": "77ae2f20edb4376f5e8998193a93dbb9ec54ae6128e5b45c9f9590e6489f7383",
+      "workflow": "exercise-editor",
+      "capturedAt": "2026-12-06T14:08:30Z",
+      "width": 1206,
+      "height": 2622,
+      "sha256": "ce822f4789cf7f5f6f77825b330ffabd781f079698af800073285df7e4fa5a17",
+      "steps": [
+        "Open a built-in exercise and check that it cannot be edited",
+        "Create a private strength exercise with a name and a primary muscle",
+        "Edit the exercise name and save back to the same detail",
+        "Archive and restore the exercise without changing its ID",
+        "Confirm deletion of the unused exercise"
+      ],
+      "captureProfile": {
+        "version": 1,
+        "now": "2025-01-15T09:41:00Z",
+        "timeZone": "UTC",
+        "locale": "en_US",
+        "contentSize": "large",
+        "statusBar": {
+          "time": "9:41",
+          "dataNetwork": "wifi",
+          "wifiMode": "active",
+          "wifiBars": 3,
+          "cellularMode": "active",
+          "cellularBars": 4,
+          "batteryState": "charged",
+          "batteryLevel": 100
+        }
+      }
     }
   ],
   "workflows": [
@@ -8770,18 +9005,40 @@
         "Restoring also preserved every existing link",
         "Use for today confirmed the plan while staying in the library"
       ]
+    },
+    {
+      "id": "exercise-editor",
+      "title": "Exercise Editor",
+      "status": "passed",
+      "steps": [
+        "Open a built-in exercise and check that it cannot be edited",
+        "Create a private strength exercise with a name and a primary muscle",
+        "Edit the exercise name and save back to the same detail",
+        "Archive and restore the exercise without changing its ID",
+        "Confirm deletion of the unused exercise",
+        "Choose Cardio in a new draft and inspect the three metrics presets, then cancel"
+      ],
+      "checks": [
+        "The built-in exercise has no Edit action",
+        "Save opened detail and persisted a private strength exercise with its muscle",
+        "Edit kept the same exercise ID, primary muscle and strength logging type",
+        "Archiving kept the same exercise with the archive flag set",
+        "Restoring cleared the archive flag",
+        "Deletion returned to the library and removed the private exercise",
+        "Cancel returned to the library without creating a cardio draft"
+      ]
     }
   ],
   "pngStorage": "Original resolution; lossless IDAT recompression only",
   "captureMethod": "Sequential XCTest UI walkthroughs with per-image provenance; the manifest records the latest passing result per workflow.",
   "coverage": {
     "sectionRoots": 15,
-    "verifiedWorkflows": 48,
-    "screenshots": 255,
+    "verifiedWorkflows": 49,
+    "screenshots": 262,
     "scope": "Reachable iPhone demo screen families and canonical workflows, not live integrations or every state combination."
   },
   "validation": {
-    "catalog": "255 PNG images, 15 roots, 48 recorded passing walkthroughs",
+    "catalog": "262 PNG images, 15 roots, 49 recorded passing walkthroughs",
     "scope": "Offline integrity checks verify the retained results; the capture driver performs the interactive walkthroughs."
   }
 }

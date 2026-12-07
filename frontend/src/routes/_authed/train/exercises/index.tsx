@@ -1,12 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import Fuse from "fuse.js";
-import { Check, ChevronDown, ChevronRight, Globe2, Search, User, X } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, Globe2, Plus, Search, User, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { z } from "zod";
 import { ExerciseThumbnail } from "@/components/exercise-thumbnail";
 import { ActiveFilterChip, FilterChip } from "@/components/patterns/filter-chip";
-import { PageHeader, PageShell } from "@/components/patterns/page-shell";
+import { ActionLabel, PageHeader, PageShell } from "@/components/patterns/page-shell";
 import { EmptyState, ErrorState } from "@/components/patterns/query-states";
 import { AreaTabs } from "@/components/shell/area-tabs";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { graphql } from "@/gql";
 import { gqlRequest } from "@/lib/graphql";
+import { useAuth } from "@/lib/nhost/auth-provider";
 import { cn } from "@/lib/utils";
 
 const ExercisesIndexQuery = graphql(`
@@ -28,6 +29,7 @@ const ExercisesIndexQuery = graphql(`
       equipment
       level
       isPublic
+      archived
       secondaryMuscleGroups {
         muscleGroup
       }
@@ -45,6 +47,7 @@ const exercisesSearchSchema = z.object({
   equipment: z.string().optional(),
   level: z.string().optional(),
   visibility: z.enum(visibilityValues).optional(),
+  showArchived: z.boolean().optional(),
 });
 
 const RecentExercisesQuery = graphql(`
@@ -79,6 +82,7 @@ type Exercise = {
   equipment?: string | null;
   level?: string | null;
   isPublic: boolean;
+  archived?: boolean;
   secondaryMuscleGroups: Array<{ muscleGroup: string }>;
 };
 
@@ -177,6 +181,7 @@ function computeOptions(
 }
 
 function ExercisesRoute() {
+  const { user } = useAuth();
   const searchParams = Route.useSearch();
   const navigate = Route.useNavigate();
   const [activePanel, setActivePanel] = useState<FilterKey | null>(null);
@@ -194,11 +199,16 @@ function ExercisesRoute() {
   const search = searchParams.q ?? "";
 
   const { data, isLoading, error, refetch, isFetching } = useQuery({
-    queryKey: ["exercises", "index"],
+    queryKey: ["exercises", "index", user?.id],
     queryFn: () => gqlRequest(ExercisesIndexQuery),
   });
 
-  const exercises = useMemo<Exercise[]>(() => data?.exercises ?? [], [data]);
+  const showArchived = searchParams.showArchived === true;
+  const hasArchived = data?.exercises.some((exercise) => exercise.archived);
+  const exercises = useMemo<Exercise[]>(
+    () => (data?.exercises ?? []).filter((exercise) => showArchived || !exercise.archived),
+    [data, showArchived],
+  );
   const isFiltered =
     search.trim() !== "" || visibility !== null || Object.values(filters).some((v) => v !== null);
 
@@ -275,7 +285,7 @@ function ExercisesRoute() {
   }
 
   const { data: recentData } = useQuery({
-    queryKey: ["exercises", "recent"],
+    queryKey: ["exercises", "recent", user?.id],
     queryFn: () => gqlRequest(RecentExercisesQuery),
   });
   const lastLogged = useMemo(() => {
@@ -345,7 +355,18 @@ function ExercisesRoute() {
 
   return (
     <PageShell maxWidth="6xl">
-      <PageHeader title="Train" tabs={<AreaTabs area="train" />} />
+      <PageHeader
+        title="Train"
+        tabs={<AreaTabs area="train" />}
+        actions={
+          <Button asChild>
+            <Link to="/train/exercises/new">
+              <Plus />
+              <ActionLabel>New exercise</ActionLabel>
+            </Link>
+          </Button>
+        }
+      />
       <div className="grid items-start gap-5 min-[1100px]:grid-cols-[240px_minmax(0,1fr)]">
         <aside className="hidden min-[1100px]:sticky min-[1100px]:top-6 min-[1100px]:block">
           <FilterRail
@@ -372,6 +393,21 @@ function ExercisesRoute() {
               searchMatchIds={searchMatchIds}
             />
           </div>
+          {hasArchived || showArchived ? (
+            <div>
+              <FilterChip
+                selected={showArchived}
+                onClick={() =>
+                  navigate({
+                    search: (prev) => ({ ...prev, showArchived: showArchived ? undefined : true }),
+                    replace: true,
+                  })
+                }
+              >
+                Show archived
+              </FilterChip>
+            </div>
+          ) : null}
           {isFiltered ? (
             <div className="flex flex-wrap items-center gap-2 text-[13px] text-muted-foreground">
               {activeChips.map((chip) => (
@@ -797,7 +833,7 @@ function GroupedResults({
   const recent = useMemo(
     () =>
       exercises
-        .filter((ex) => lastLogged.has(ex.id))
+        .filter((ex) => !ex.archived && lastLogged.has(ex.id))
         .sort((a, b) => (lastLogged.get(b.id) ?? "").localeCompare(lastLogged.get(a.id) ?? ""))
         .slice(0, 6),
     [exercises, lastLogged],
@@ -878,7 +914,7 @@ function ExerciseRow({
   const meta = [
     showMuscle ? formatEnumValue(exercise.primaryMuscleGroup) : null,
     exercise.equipment ? formatEnumValue(exercise.equipment) : null,
-    lastLoggedLabel(lastLogged),
+    exercise.archived ? "Archived" : lastLoggedLabel(lastLogged),
   ].filter(Boolean);
   return (
     <li className="min-w-0">
@@ -887,7 +923,7 @@ function ExerciseRow({
         params={{ exerciseId: exercise.id }}
         className="group flex min-h-[60px] items-center gap-3 rounded-[10px] px-2 py-1 transition-colors hover:bg-muted/60"
       >
-        <ExerciseThumbnail fileId={exercise.image1FileId} />
+        <ExerciseThumbnail fileId={exercise.image1FileId} privateImage={!exercise.isPublic} />
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="flex min-w-0 items-center gap-1.5">
             <span className="truncate text-sm font-semibold">{exercise.name}</span>

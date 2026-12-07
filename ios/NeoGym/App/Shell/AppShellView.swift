@@ -78,6 +78,7 @@ struct AppShellView: View {
             if dismissedIdleSessionId == previousId { dismissedIdleSessionId = nil }
         }
         .environment(\.storageBaseURL, environment.storageBaseURL)
+        .environment(\.exerciseImageAccess, environment.exerciseImageAccess)
         .environment(\.energyWidgetUpdates, environment.isDemo ? .disabled : .live)
         .onAppear {
             guard !hasAppliedInitialScreen else { return }

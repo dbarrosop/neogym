@@ -1,6 +1,6 @@
 # NeoGym iPhone — illustrated demo guide
 
-**255 actual simulator screenshots · all 15 section roots · 48 verified walkthroughs.**
+**262 actual simulator screenshots · all 15 section roots · 49 verified walkthroughs.**
 
 This is a tour of the current iPhone app, driven through its normal SwiftUI screens
 with the isolated, interactive demo dataset. It is useful both for agents checking
@@ -15,7 +15,7 @@ an account. It is **not** evidence that Apple has approved demo-only review acce
   with fictional inputs in isolated simulator apps, **not system-hosted surfaces
   or verified interactive workflows**. See its [scope and reproduction guide](widgets-watch/README.md).
   These fixtures are not included in the iPhone screenshot or walkthrough counts.
-- **[All workflows on one HTML page](gallery.html)** — 99 visual workflow rows,
+- **[All workflows on one HTML page](gallery.html)** — 103 visual workflow rows,
   grouped into Getting started, Today, Train, Nutrition, Progress and Me. Each row
   shows its screenshots left to right, reusing list/detail/editor views where
   useful. Create, edit and delete have separate rows. Use section links, workflow
@@ -35,9 +35,9 @@ an account. It is **not** evidence that Apple has approved demo-only review acce
   catalog/tooling verification. Later group refreshes can span app/tooling
   revisions, so provenance is tracked per image.
 
-The 99 visual rows are curated from the 48 recorded walkthroughs, not 99 new
+The 103 visual rows are curated from the 49 recorded walkthroughs, not 103 new
 independent capture runs. Shared images retain their original provenance and are
-marked **Reused view**. Every one of the 255 original captures appears on the page.
+marked **Reused view**. Every one of the 262 original captures appears on the page.
 
 The images were captured on **iPhone 17, iOS 27.0, English, portrait**. Dark is
 used unless the walkthrough shows a Light or System preference. The capture
@@ -122,6 +122,7 @@ captures rather than a stitched or altered app screenshot.
 | Edit and delete a workout | Edit fields, reorder/remove exercises, expand notes and confirm deletion | [Edit workout](workflows.md#workout-edit) |
 | Inspect a public template | Read-only public detail and Start session | [Public workout](workflows.md#public-workout) |
 | Find an exercise | Search; Mine/Public, muscle and category filters; no-result state | [Catalog](workflows.md#exercise-catalog) |
+| Manage an exercise | Create and edit a private strength exercise, archive and restore it, confirm deletion, and inspect the new-cardio presets. Built-in exercises have no Edit action. Uploads are available only in signed-in mode. | [Exercise editor](workflows.md#exercise-editor) |
 | Inspect strength history | Instructions, Progress/History, earlier sets and ad-hoc session start | [Exercise detail](workflows.md#exercise-details) |
 | Log cardio | Cardio detail/history, schema-driven metrics form, add/edit/delete entries | [Cardio](workflows.md#cardio) |
 
@@ -133,9 +134,15 @@ the button asks to confirm that specific set. Tapping the set still edits it.
 In the workout editor, hold and drag an exercise row or use its **Options**
 menu to move it up or down. The red minus button removes the exercise.
 
-The native exercise catalog is currently read-only: there is no native exercise
-create/edit form to capture. Bundled demo illustrations do not require Storage or
-an external image request. When no rest is running, the accessory’s **×** button
+Use **New exercise** in Train › Exercises to create a private exercise, or
+**Edit** on a private exercise’s detail to update it. Choose a metrics preset
+when creating a cardio exercise. Built-in exercises are read-only, and editing
+an exercise never switches its logging type. The **Availability** section of Edit
+can archive or restore the exercise, and **Delete exercise** sits at the end of
+the form. Signed-in users can add two private images under **Exercise images**;
+the demo uses illustrations bundled with the app and does not upload.
+
+When no rest is running, the accessory’s **×** button
 hides it without closing the session. **Start rest timer** in the session header
 or logging another set brings back the running timer. The in-app rest works,
 but demo does not request notification permission or create Live Activities.

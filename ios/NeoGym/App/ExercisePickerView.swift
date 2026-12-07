@@ -179,7 +179,7 @@ private struct ExercisePickerRow: View {
                 .font(.title2)
                 .frame(width: 24)
                 .accessibilityHidden(true)
-                ExerciseThumbnail(fileId: exercise.image1FileId)
+                ExerciseThumbnail(fileId: exercise.image1FileId, privateImage: !exercise.isPublic)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(exercise.name)
                         .foregroundStyle(NeoGymTheme.text)

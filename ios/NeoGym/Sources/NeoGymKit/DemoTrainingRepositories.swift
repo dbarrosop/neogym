@@ -108,7 +108,74 @@ public struct DemoExercisesRepository: ExercisesRepositoryProtocol {
         }
     }
 
-    public func exercisePickerExercises() async throws -> [ExerciseListItem] { try await listExercises() }
+    public func editableExercise(id: String) async throws -> ExerciseEditorRecord? {
+        try await store.read { state in
+            guard state.tables[DemoTable.exercises.rawValue]?[id] != nil else { return nil }
+            return try state.exerciseEditorRecord(id)
+        }
+    }
+
+    public func createExercise(_ draft: ExerciseDraft) async throws -> String {
+        try await store.change { state in
+            var fields = try draft.baseFields()
+            try state.checkExerciseName(draft.cleanName)
+            fields["isPublic"] = .bool(false)
+            fields["userId"] = .string(DemoStore.userId)
+            fields["kind"] = .string(draft.isCardio ? "cardio" : "strength")
+            fields["strength"] = draft.isCardio ? .null : draft.strengthFields
+            fields["cardio"] = draft.isCardio ? try draft.cardioFields : .null
+            fields["secondaryMuscleGroups"] = .array(draft.secondaryRows)
+            return state.insert(.exercises, fields)
+        }
+    }
+
+    public func updateExercise(_ draft: ExerciseDraft, original: ExerciseEditorRecord) async throws {
+        try await store.change { state in
+            let record = try state.row(.exercises, original.id)
+            guard record["isPublic"] == .bool(false), record["userId"] == .string(DemoStore.userId) else {
+                throw ExerciseEditorError.readOnly
+            }
+            guard draft.isCardio == (record["kind"] == .string("cardio")) else {
+                throw ExerciseEditorError.kindChanged
+            }
+            var fields = try draft.baseFields(preserving: original.instructions)
+            try state.checkExerciseName(draft.cleanName, excluding: original.id)
+            if !draft.isCardio { fields["strength"] = draft.strengthFields }
+            fields["secondaryMuscleGroups"] = .array(draft.secondaryRows)
+            try state.update(.exercises, original.id, fields)
+        }
+    }
+
+    public func deleteExercise(_ original: ExerciseEditorRecord) async throws {
+        try await store.change { state in
+            guard original.isOwned(by: DemoStore.userId) else { throw ExerciseEditorError.readOnly }
+            let current = try state.exerciseEditorRecord(original.id)
+            if let blocked = current.deleteBlockedReason { throw blocked }
+            let confirmedLinks = Set(original.workoutExercises.map(\.id))
+            guard current.workoutExercises.allSatisfy({ confirmedLinks.contains($0.id) }) else {
+                throw ExerciseEditorError.deleteFailed
+            }
+            for link in current.workoutExercises {
+                let workout = try state.row(.workouts, link.workout.id)
+                let remaining = (workout["exerciseIds"]?.arrayValue ?? []).filter { $0 != .string(original.id) }
+                try state.update(.workouts, link.workout.id, ["exerciseIds": .array(remaining)])
+            }
+            state.remove(.exercises, original.id)
+        }
+    }
+
+    public func setExerciseArchived(id: String, archived: Bool) async throws {
+        try await store.change { state in
+            guard try state.exerciseEditorRecord(id).isOwned(by: DemoStore.userId) else {
+                throw ExerciseEditorError.readOnly
+            }
+            try state.update(.exercises, id, ["archived": .bool(archived)])
+        }
+    }
+
+    public func exercisePickerExercises() async throws -> [ExerciseListItem] {
+        try await listExercises().filter { !$0.isArchived }
+    }
 
     public func recentlyLoggedExerciseIds() async throws -> [String] {
         try await store.read { state in
@@ -129,11 +196,39 @@ public struct DemoExercisesRepository: ExercisesRepositoryProtocol {
     }
 
     public func startAdHocSession(exerciseId: String, startedAt: Date) async throws -> String {
-        try await store.change { try $0.startSession(workoutId: nil, exercises: [exerciseId], startedAt: startedAt) }
+        try await store.change { state in
+            guard try state.row(.exercises, exerciseId)["archived"] != .bool(true) else {
+                throw GraphQLDomainError.transport("Restore this exercise before starting a session with it.")
+            }
+            return try state.startSession(workoutId: nil, exercises: [exerciseId], startedAt: startedAt)
+        }
     }
 }
 
 extension DemoState {
+    func exerciseEditorRecord(_ id: String) throws -> ExerciseEditorRecord {
+        var exercise = try row(.exercises, id)
+        exercise["workoutExercises"] = .array(rows(.workouts).compactMap { workout in
+            guard workout["exerciseIds"]?.arrayValue?.contains(.string(id)) == true else { return nil }
+            return .object(["id": .string(workout.text("id")), "workout": .object([
+                "id": .string(workout.text("id")), "userId": workout["userId"] ?? .null,
+                "isPublic": workout["isPublic"] ?? .bool(false)
+            ])])
+        })
+        exercise["workoutSessionExercises"] = .array(related(.sessionExercises, "exerciseId", id).prefix(1).map {
+            .object(["id": .string($0.text("id"))])
+        })
+        return try decode(ExerciseEditorRecord.self, .object(exercise))
+    }
+
+    func checkExerciseName(_ name: String, excluding id: String? = nil) throws {
+        if rows(.exercises).contains(where: {
+            $0.text("id") != id && $0.text("userId") == DemoStore.userId && $0.text("name") == name
+        }) {
+            throw ExerciseEditorError.duplicateName
+        }
+    }
+
     mutating func saveWorkout(id: String, values: WorkoutFormValues) throws {
         try editable(.workouts, id)
         for exercise in values.exercises { _ = try row(.exercises, exercise.exerciseId) }

@@ -15,6 +15,7 @@ import { CaptureBackend, captureOrigin, galleryMail, LOCAL_AUTH, readOTP } from 
 import catalog from "./catalog.json";
 import { GalleryDriver, guardNetwork, type Manifest, saveManifest } from "./driver";
 import { capturePlanCreation, captureWorkoutCreation } from "./editor-creation";
+import { captureExerciseEditor } from "./exercise-editor";
 import { seedFixtures } from "./fixtures";
 import fixture from "./profile.json";
 import { captureProgressPhotos } from "./progress-photos";
@@ -43,6 +44,8 @@ const TEMPLATE_WORKFLOWS = new Set([
   "plan-edit",
   "plan-create",
 ]);
+
+const EXERCISE_WORKFLOWS = new Set(["exercise-detail", "exercise-editor"]);
 
 const OPTIONS = {
   origin: { type: "string", default: "http://localhost:5173" },
@@ -221,13 +224,18 @@ async function captureProfile(
     } else if (options.group === "progress-photos") {
       // Refresh the existing Body root with its photo summary in the same targeted capture.
       await captureRoots(guide, "body");
+    } else if (options.group === "exercises") {
+      await captureRoots(guide, "exercises");
+      // Match the full run's history without replacing unrelated session frames.
+      await captureSession(guide, backend, ids, false);
     } else if (options.group === "templates") {
       await captureRoots(guide, "workouts");
     }
     const actions: Record<string, () => Promise<void>> = {
       "today-summary": () => captureTodaySummary(guide),
       session: () => captureSession(guide, backend, ids),
-      "exercise-detail": () => captureExerciseDetail(guide, ids),
+      "exercise-detail": () => captureExerciseDetail(guide, ids, options.group !== "exercises"),
+      "exercise-editor": () => captureExerciseEditor(guide, backend),
       "workout-archive": () => captureTemplateArchive(guide, backend, ids, "workout"),
       "plan-archive": () => captureTemplateArchive(guide, backend, ids, "plan"),
       "workout-create": () => captureWorkoutCreation(guide, backend),
@@ -247,7 +255,8 @@ async function captureProfile(
           workflow.id in actions &&
           (options.group === "all" ||
             options.group === workflow.id ||
-            (options.group === "templates" && TEMPLATE_WORKFLOWS.has(workflow.id))),
+            (options.group === "templates" && TEMPLATE_WORKFLOWS.has(workflow.id)) ||
+            (options.group === "exercises" && EXERCISE_WORKFLOWS.has(workflow.id))),
       )
       .reduce(async (previous, workflow) => {
         await previous;
@@ -265,7 +274,7 @@ export async function main() {
   const { values } = parseArgs({ options: OPTIONS, strict: true });
   if (values.help) {
     process.stdout.write(
-      `gallery:capture [--origin http://localhost:5173] [--output DIR] [--profile all|desktop|mobile] [--group all|roots|templates|${catalog.workflows.map(({ id }) => id).join("|")}]\n`,
+      `gallery:capture [--origin http://localhost:5173] [--output DIR] [--profile all|desktop|mobile] [--group all|roots|templates|exercises|${catalog.workflows.map(({ id }) => id).join("|")}]\n`,
     );
     return;
   }
@@ -279,6 +288,7 @@ export async function main() {
     "all",
     "roots",
     "templates",
+    "exercises",
     ...catalog.workflows.map((workflow) => workflow.id),
   ]);
   if (!groups.has(options.group) || !["all", ...Object.keys(VIEWPORTS)].includes(options.profile)) {
@@ -296,7 +306,9 @@ async function runCapture(options: RunOptions) {
   const executablePath = process.env["PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH"];
   // Full software raster avoids incremental/GPU antialiasing differences at card corners.
   const browser = await chromium.launch({
-    args: fixture.rasterArgs,
+    // The local server binds to IPv4. Keep the approved localhost origin for
+    // CORS, without reaching a different application listening on ::1.
+    args: [...fixture.rasterArgs, "--host-resolver-rules=MAP localhost 127.0.0.1"],
     ...(executablePath ? { executablePath } : {}),
   });
   try {

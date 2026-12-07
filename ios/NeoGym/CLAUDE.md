@@ -26,6 +26,11 @@ the display-only `DemoIdentity` to AuthStore, SDK, Keychain or Watch connectivit
 views must not construct live repositories themselves. The stateful actor store
 persists only under app-private `NeoGymDemo/state-v1.json`; demo `@AppStorage`
 and rest timers use the `io.nhost.neogym.demo` suite, not standard defaults.
+Train › Exercises creates private exercises and edits the owner's catalog
+metadata using the same view in live and demo modes. The demo writes to
+`DemoExercisesRepository`; the live editor reads a network-only baseline,
+creates the matching sidecar via nested insert, and keeps logging kind and
+existing cardio schemas fixed. See [Exercises](../../docs/developers/exercises.md).
 Demo has no Health importers, Watch activation/PAT/hints, MCP, notification or
 Live Activity effects; all phone Energy widget saves/reloads must use the
 `energyWidgetUpdates` environment boundary, disabled in demo. Bundled demo
@@ -727,11 +732,17 @@ section records how the iPhone app implements it.
   reads the Storage base URL from the `storageBaseURL` environment value that
   `AppShellView` sets, so rows need no URL plumbing; list, editor and session
   queries select `image1FileId` (sessions also `image2FileId` for the open
-  card's alternating `AlternatingStorageImageView`). Storage files load with
-  plain `AsyncImage` GETs, as on exercise detail. Catalog muscle groups and the
-  shared grouped/search row stack are lazy, so thumbnail work follows visible
-  and nearby rows rather than the whole catalog. Keep laziness at the row
-  boundary; making only muscle cards lazy still eagerly loads a large group.
+  card's alternating `AlternatingStorageImageView`). Public catalog images use
+  `AsyncImage`; private exercises use `PrivateExerciseImage` and the owner-scoped
+  `exerciseImageAccess` environment value. Unflagged surfaces fall back to that
+  authenticated read after an anonymous read fails. Private reads use an ephemeral,
+  uncached transport and decode off the main actor; never add a disk fallback.
+  The live owner's editor saves image changes separately from the form (reserve,
+  upload, then link); demo provides neither private image access nor image editing.
+  Catalog muscle groups and the shared grouped/search row stack are lazy, so
+  thumbnail work follows visible and nearby rows rather than the whole catalog.
+  Keep laziness at the row boundary; making only muscle cards lazy still eagerly
+  loads a large group.
 - **Nutrition slots**: the Log timeline and plan detail share
   `NutritionSlotHeader` (time, title, kcal, trailing control, then a P · C · F
   grams line with accent/carbs/secondary dots aligned under the title) and

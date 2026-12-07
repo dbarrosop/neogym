@@ -33,8 +33,10 @@ nix develop .. --command bun run gallery:serve
 `gallery:serve` runs the normal development app, forces the local Nhost
 subdomain/region and binds to `127.0.0.1:5173` with strict port checking. **Use
 `http://localhost:5173` in the browser**: local Constellation's CORS configuration
-allows that origin, not an arbitrary loopback hostname/port. Stop a conflicting
-dev server yourself rather than killing an unknown listener. The gallery is not
+allows that origin, not an arbitrary loopback hostname/port. Capture pins
+Chromium’s `localhost` lookup to `127.0.0.1` so it uses the intended IPv4
+listener without changing the browser origin. Stop a conflicting dev server
+yourself rather than killing an unknown listener. The gallery is not
 part of the production build and this command does not publish anything.
 
 On Linux, Playwright also needs Chromium's system libraries. In a configured Nix
@@ -72,7 +74,11 @@ in memory, starts with an empty photo history, and deletes its uploads through
 local Storage at teardown. If a capture was interrupted, the guarded local seed
 removes this fixture's leftover reservations and file rows before recreating the
 account; the Storage queue handles their bytes. This verifies visibility and
-cleanup requests, not physical object removal. Do not run captures concurrently; a workspace lock
+cleanup requests, not physical object removal. The exercise editor walkthrough
+also draws a fictional equipment illustration, uploads it through the real
+private image editor, removes its slot link, and deletes the private exercise.
+The custom exercise image cleanup job handles the unlinked file.
+Do not run captures concurrently; a workspace lock
 enforces this. If the process was forcibly killed, remove
 `.nhost-code/tmp/web-gallery.lock` only after confirming it is no longer running.
 
@@ -114,6 +120,10 @@ nix develop .. --command bun run gallery:capture \
 nix develop .. --command bun run gallery:capture \
   --output ../.nhost-code/tmp/web-gallery-baseline --group templates
 
+# Refresh the exercise root, detail and editor, including the preceding session edits
+nix develop .. --command bun run gallery:capture \
+  --output ../.nhost-code/tmp/web-gallery-baseline --group exercises
+
 # Example: inspect just the mobile roots in a fresh diagnostic catalog
 nix develop .. --command bun run gallery:capture \
   --output ../.nhost-code/tmp/web-gallery-mobile-check --profile mobile --group roots
@@ -135,9 +145,10 @@ or the `now`, `energyUpdatedTime`, or `account` fields in `profile.json`, bump
 baseline. Without the bump, old and new fixture data can be mixed in one catalog
 and still validate. For an affected-group refresh on the same profile, copy the
 published manifest and screenshots into scratch first,
-then rerun the group. A targeted run starts from the seed and skips mutations
-from preceding workflows; use a full run when those earlier writes are part of
-the view you need (for example, exercise history after editing a set).
+then rerun the group. A targeted run starts from the seed. The `exercises`
+group also replays the preceding session edits to reproduce the full run's
+exercise history, without replacing the session screenshots. Other groups skip
+preceding workflows unless stated otherwise.
 Byte-identical images retain their files and provenance;
 fully unchanged passing runs also retain the manifest, including the earlier
 recorded verification times. Once the capture opens a compatible scratch catalog,
@@ -268,7 +279,7 @@ cross-browser guarantee.
 | `frontend/scripts/gallery/backend.ts` | Fixed local endpoints, user GraphQL requests, fresh MailHog OTP and deletion of the walkthrough's own photo files through local Storage |
 | `frontend/scripts/gallery/fixtures.ts` | Private user-role fixture mutations and relative dates |
 | `frontend/scripts/gallery/driver.ts` | Readiness/network checks, screenshots and manifest updates |
-| `frontend/scripts/gallery/workflows.ts`, `editor-creation.ts` | Real UI actions and fresh backend outcome checks |
+| `frontend/scripts/gallery/workflows.ts`, `editor-creation.ts`, `exercise-editor.ts` | Real UI actions and fresh backend outcome checks |
 | `frontend/scripts/gallery/progress-photos.ts` | Progress-photo walkthrough: generated illustrations, owner-role photo checks and Storage teardown of its uploads |
 | `tools/gallery.py` | Shared iOS/web HTML/CSS/JS renderer |
 | `tools/web-gallery.py` | Web completeness/integrity gate, ordering (workflow screenshots follow catalog order) and generated indexes |

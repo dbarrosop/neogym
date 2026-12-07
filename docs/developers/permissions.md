@@ -93,10 +93,10 @@ The exercise catalog uses class-table inheritance: `exercises` is the base, `exe
 
 | Role | Action | Columns | Filter / Check | Enforces |
 |---|---|---|---|---|
-| `user` | `select` | `id`, `slug`, `name`, `primary_muscle_group`, `instructions`, `level`, `category`, `kind`, `equipment`, `image_1_file_id`, `image_2_file_id`, `user_id`, `is_public`, `created_at`, `updated_at` | filter: `_or [user_id eq self, is_public eq true]` | A user sees the global public catalog plus any private exercises they created. |
+| `user` | `select` | `id`, `slug`, `name`, `primary_muscle_group`, `instructions`, `level`, `category`, `kind`, `equipment`, `image_1_file_id`, `image_2_file_id`, `user_id`, `is_public`, `archived`, `created_at`, `updated_at` | filter: `_or [user_id eq self, is_public eq true]` | A user sees the global public catalog plus any private exercises they created. |
 | `user` | `insert` | `name`, `primary_muscle_group`, `instructions`, `level`, `category`, `equipment`, `image_1_file_id`, `image_2_file_id` | check: `_and [user_id eq self, is_public eq false]`; `set: user_id = self` | A user can create private exercises only. `user_id` is forced to self (no spoofing). The user cannot set `is_public`, `kind` (generated), or `slug` — only admin populates those. |
-| `user` | `update` | `name`, `primary_muscle_group`, `instructions`, `level`, `category`, `equipment`, `image_1_file_id`, `image_2_file_id` | filter & check: `_and [user_id eq self, is_public eq false]` | A user can only edit their own private exercises. Public catalog rows are admin-only. |
-| `user` | `delete` | — | filter: `_and [user_id eq self, is_public eq false]` | Same scope as update: delete only your private exercises. |
+| `user` | `update` | `archived`, `name`, `primary_muscle_group`, `instructions`, `level`, `category`, `equipment`, `image_1_file_id`, `image_2_file_id` | filter & check: `_and [user_id eq self, is_public eq false]` | A user can only edit their own private exercises. Public catalog rows are admin-only. |
+| `user` | `delete` | — | filter: `_and [user_id eq self, is_public eq false]` | Same scope as update. A session reference or a workout the caller cannot edit blocks deletion; callers may atomically remove links from their own workouts and delete the exercise. |
 
 Note: `user_id` and `is_public` are returnable in select but **not** in the user's insert/update column allowlist — the `set` block on insert is the only way they get populated, and there's no path to flip a private row public.
 
@@ -343,16 +343,27 @@ Select/delete walk `nutritionDay.user_id eq self`. Insert checks the owned day, 
 
 ### `storage.files`
 
-Nhost stores uploaded files in S3-compatible storage. This is the only table where the `public` role appears: an unauthenticated visitor can `GET` an `exercise_images` image by URL without signing in. The separate `progress_photos` bucket is private (see [progress-photo API](progress-photos.md)).
+Nhost stores uploaded files in S3-compatible storage. This is the only table where the `public` role appears: an unauthenticated visitor can `GET` an `exercise_images` image by URL without signing in. The `progress_photos` and `custom_exercise_images` buckets are private (see [progress-photo API](progress-photos.md) and [exercise image API](exercises.md#private-exercise-images)).
 
 | Role | Action | Columns | Filter | Enforces |
 |---|---|---|---|---|
 | `public` | `select` | `id`, `name`, `size`, `bucket_id`, `etag`, `created_at`, `updated_at`, `is_uploaded`, `mime_type`, `uploaded_by_user_id`, `metadata` | filter: `bucket_id eq exercise_images` | Public catalog images are visible to unauthenticated visitors (so the marketing/landing flow works, and the app doesn't have to forge auth headers for image `<img src>`). Files in any other bucket are hidden from public. |
-| `user` | `select` | Same as public | `exercise_images`, or `progress_photos` with both the uploader and reservation owner equal to self | The same Hasura file rule protects GraphQL rows and Storage REST reads. |
-| `user` | `insert` | `id`, `bucket_id`, `name`, `size`, `mime_type`; preset `uploaded_by_user_id` | Progress bucket only; caller's reservation; name `progress-photo.jpg` and MIME `image/jpeg` | A generic GraphQL file insert initializes metadata only. The bucket enforces its size limits on Storage REST uploads, not on `size` supplied to GraphQL. |
+| `user` | `select` | Same as public | `exercise_images`, or a private bucket with both the uploader and the reservation exercise/photo owner equal to self | The same Hasura file rule protects GraphQL rows and Storage REST reads. |
+| `user` | `insert` | `id`, `bucket_id`, `name`, `size`, `mime_type`; preset `uploaded_by_user_id` | Private buckets only; caller's matching reservation; fixed `progress-photo.jpg` or `exercise-image.jpg` name and MIME `image/jpeg` | A generic GraphQL file insert initializes metadata only. The bucket enforces its size limits on Storage REST uploads, not on `size` supplied to GraphQL. |
 | `user` | `delete` | — | Progress bucket only; both uploader and reservation owner equal to self | REST removes the object; a GraphQL metadata delete relies on Storage's cleanup queue. Both cascade the photo row. |
 
-No user update or replacement. The file grants apply to GraphQL and Storage REST; they confer no access to other buckets. The progress-file read and delete filters use the `progressPhoto` reservation relationship, not the admin-only `uploader` relationship. [Account deletion](progress-photos.md#private-reads-and-deletion) nulls the reservation owner, revoking file access without exposing Auth rows to the app role. The `auth.*`, `storage.buckets`, `storage.virus`, `storage.files_to_delete` remain admin-only.
+No user update or in-place file replacement. For custom exercise images, replacement/removal changes the exercise's slot; cleanup removes unlinked files. The file grants apply to GraphQL and Storage REST; they confer no access to other buckets. The progress-file read and delete filters use the `progressPhoto` reservation relationship, not the admin-only `uploader` relationship. [Account deletion](progress-photos.md#private-reads-and-deletion) nulls the reservation owner, revoking file access without exposing Auth rows to the app role. The `auth.*`, `storage.buckets`, `storage.virus`, `storage.files_to_delete` remain admin-only.
+
+### Custom exercise images
+
+`exercise_image_uploads` has owner-only select and insert for private exercises.
+The GraphQL roots are `exerciseImageUpload` / `exerciseImageUploads` and
+`insertExerciseImageUpload` / `insertExerciseImageUploads`. The insert accepts
+only `exercise_id` and `slot`; the database chooses the UUID
+and attaches the file. The file select filter follows the reservation to the
+owning exercise and separately checks the uploader. The slot-assignment trigger
+checks the ready file against the same exercise and slot. The user cannot update
+or delete a reservation or its file directly. See the [exercise image lifecycle](exercises.md#private-exercise-images).
 
 ### Progress photos
 

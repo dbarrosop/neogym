@@ -4,6 +4,7 @@ private struct NativeFormActionToolbar: ViewModifier {
     let submitLabel: String
     let isSubmitting: Bool
     let isSubmitEnabled: Bool
+    let isCancelEnabled: Bool
     let onCancel: () -> Void
     let onSubmit: () -> Void
 
@@ -11,7 +12,7 @@ private struct NativeFormActionToolbar: ViewModifier {
         content.toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button("Cancel", role: .cancel, action: onCancel)
-                    .disabled(isSubmitting)
+                    .disabled(isSubmitting || !isCancelEnabled)
             }
 
             ToolbarItem(placement: .confirmationAction) {
@@ -60,6 +61,7 @@ extension View {
         submitLabel: String,
         isSubmitting: Bool,
         isSubmitEnabled: Bool,
+        isCancelEnabled: Bool = true,
         onCancel: @escaping () -> Void,
         onSubmit: @escaping () -> Void
     ) -> some View {
@@ -67,6 +69,7 @@ extension View {
             submitLabel: submitLabel,
             isSubmitting: isSubmitting,
             isSubmitEnabled: isSubmitEnabled,
+            isCancelEnabled: isCancelEnabled,
             onCancel: onCancel,
             onSubmit: onSubmit
         ))

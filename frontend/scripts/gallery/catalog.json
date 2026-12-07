@@ -149,6 +149,16 @@
       }
     },
     {
+      "id": "exercise-editor",
+      "area": "train",
+      "title": "Create, edit, archive and delete a private exercise",
+      "frames": ["draft", "saved", "edit", "updated", "images", "archive", "delete", "cardio"],
+      "layoutOverrides": {
+        "desktop": { "context": ["root-exercises-root"] },
+        "mobile": { "context": ["root-exercises-root"] }
+      }
+    },
+    {
       "id": "workout-archive",
       "area": "train",
       "title": "Archive and restore a private workout",

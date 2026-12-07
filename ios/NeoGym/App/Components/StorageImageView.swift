@@ -1,15 +1,18 @@
+import NeoGymKit
 import SwiftUI
 
 extension EnvironmentValues {
     /// Nhost Storage base URL for exercise images, set once by the app shell
     /// so rows, pickers and editors can show thumbnails.
     @Entry var storageBaseURL: URL?
+    @Entry var exerciseImageAccess: ExerciseImageAccess?
 }
 
 struct StorageImageView: View {
     let url: URL?
     var aspectRatio: CGFloat = 16 / 9
     var cornerRadius: CGFloat = 18
+    var privateImage = false
 
     var body: some View {
         Group {
@@ -20,6 +23,8 @@ struct StorageImageView: View {
                         .scaledToFill()
                         .accessibilityLabel("Sample exercise illustration")
                 }
+            } else if let url, !url.isFileURL, privateImage {
+                PrivateExerciseImage(fileId: url.lastPathComponent) { StorageImagePlaceholderView() }
             } else if let url, !url.isFileURL {
                 AsyncImage(url: url) { phase in
                     switch phase {
@@ -34,7 +39,7 @@ struct StorageImageView: View {
                             .resizable()
                             .scaledToFill()
                     case .failure:
-                        StorageImagePlaceholderView()
+                        PrivateExerciseImage(fileId: url.lastPathComponent) { StorageImagePlaceholderView() }
                     @unknown default:
                         StorageImagePlaceholderView()
                     }
@@ -57,6 +62,7 @@ struct AlternatingStorageImageView: View {
     var aspectRatio: CGFloat = 16 / 9
     var cornerRadius: CGFloat = 18
     var interval: TimeInterval = 2
+    var privateImages = false
 
     @State private var activeIndex = 0
 
@@ -65,11 +71,11 @@ struct AlternatingStorageImageView: View {
             if urls.isEmpty {
                 StorageImagePlaceholderView()
             } else if urls.count == 1 {
-                StorageImageView(url: urls[0], aspectRatio: aspectRatio, cornerRadius: cornerRadius)
+                StorageImageView(url: urls[0], aspectRatio: aspectRatio, cornerRadius: cornerRadius, privateImage: privateImages)
             } else {
                 TabView(selection: $activeIndex) {
                     ForEach(Array(urls.enumerated()), id: \.offset) { index, url in
-                        StorageImageView(url: url, aspectRatio: aspectRatio, cornerRadius: cornerRadius)
+                        StorageImageView(url: url, aspectRatio: aspectRatio, cornerRadius: cornerRadius, privateImage: privateImages)
                             .tag(index)
                     }
                 }
@@ -121,6 +127,7 @@ struct StorageImagePlaceholderView: View {
 struct ExerciseThumbnail: View {
     let fileId: String?
     var size: CGFloat = 48
+    var privateImage = false
 
     @Environment(\.storageBaseURL) private var storageBaseURL
 
@@ -135,12 +142,16 @@ struct ExerciseThumbnail: View {
                 Image(asset)
                     .resizable()
                     .scaledToFill()
+            } else if let url, !url.isFileURL, privateImage {
+                PrivateExerciseImage(fileId: url.lastPathComponent, thumbnail: true) { glyph }
             } else if let url, !url.isFileURL {
                 AsyncImage(url: url) { phase in
                     if let image = phase.image {
                         image
                             .resizable()
                             .scaledToFill()
+                    } else if phase.error != nil {
+                        PrivateExerciseImage(fileId: url.lastPathComponent, thumbnail: true) { glyph }
                     } else {
                         glyph
                     }
@@ -158,6 +169,39 @@ struct ExerciseThumbnail: View {
         Image(systemName: "photo")
             .font(.title3)
             .foregroundStyle(NeoGymTheme.textTertiary)
+    }
+}
+
+struct PrivateExerciseImage<Placeholder: View>: View {
+    let fileId: String
+    var thumbnail = false
+    @ViewBuilder let placeholder: () -> Placeholder
+
+    @Environment(\.exerciseImageAccess) private var access
+    @State private var displayed: (key: String, image: CGImage)?
+
+    var body: some View {
+        let key = access.map { "\($0.owner):\(fileId)" }
+        Group {
+            if let displayed, displayed.key == key {
+                Image(decorative: displayed.image, scale: 1)
+                    .resizable()
+                    .scaledToFill()
+            } else {
+                placeholder()
+            }
+        }
+        .task(id: key) {
+            displayed = nil
+            guard let access, let key else { return }
+            do {
+                let image = try await access.image(id: fileId, thumbnail: thumbnail)
+                try Task.checkCancellation()
+                displayed = (key, image)
+            } catch {
+                // The placeholder stays visible; never fall back to disk for owner images.
+            }
+        }
     }
 }
 
