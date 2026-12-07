@@ -77,6 +77,7 @@ export function ExerciseForm({
   initial,
   editing = false,
   saving,
+  locked = false,
   error,
   onSubmit,
   onCancel,
@@ -84,6 +85,7 @@ export function ExerciseForm({
   initial: ExerciseDraft;
   editing?: boolean;
   saving: boolean;
+  locked?: boolean;
   error: string | null;
   onSubmit: (draft: ExerciseDraft) => void;
   onCancel: () => void;
@@ -107,7 +109,7 @@ export function ExerciseForm({
 
   function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (saving) {
+    if (saving || locked) {
       return;
     }
     if (!draft.name.trim()) {
@@ -120,7 +122,7 @@ export function ExerciseForm({
 
   return (
     <form id={page?.formId} onSubmit={submit} className="space-y-4">
-      <fieldset disabled={saving} className="grid min-w-0 gap-4">
+      <fieldset disabled={saving || locked} className="grid min-w-0 gap-4">
         <FormSection
           card
           title="Details"
@@ -151,7 +153,7 @@ export function ExerciseForm({
               value={draft.category}
               options={categoryOptions}
               disabled={editing && cardio}
-              empty={editing && !cardio ? "Not specified" : undefined}
+              required
               onChange={(value) => set("category", value)}
             />
             <Choice
@@ -255,6 +257,8 @@ export function ExerciseForm({
         onCancel={onCancel}
         submitLabel={editing ? "Save" : "Create exercise"}
         isSubmitting={saving}
+        submitDisabled={locked}
+        cancelDisabled={locked}
       />
     </form>
   );

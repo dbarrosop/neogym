@@ -80,6 +80,13 @@ test("edit changes just the secondary mappings changed in the draft and preserve
   });
 });
 
+test("exercise writes cannot send an empty category", () => {
+  expect(() => exerciseUpdate("id", { ...draft, category: "" }, draft, [])).toThrow(
+    "Choose a category",
+  );
+  expect(() => exerciseInsert({ ...draft, category: "" })).toThrow("Choose a category");
+});
+
 test("existing cardio schemas are not replaced and the logging kind cannot change", () => {
   const cardio = { ...draft, category: ExerciseCategories_Enum.Cardio };
   expect(exerciseUpdate("id", cardio, cardio, []).isStrength).toBe(false);

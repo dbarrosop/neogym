@@ -66,6 +66,7 @@ interface FormActionsProps {
   cancelLabel?: ReactNode;
   submittingLabel?: ReactNode;
   submitDisabled?: boolean;
+  cancelDisabled?: boolean;
   extraActions?: ReactNode;
   className?: string;
 }
@@ -77,6 +78,7 @@ export function FormActions({
   cancelLabel = "Cancel",
   submittingLabel = "Saving…",
   submitDisabled = false,
+  cancelDisabled = false,
   extraActions,
   className,
 }: FormActionsProps) {
@@ -88,7 +90,7 @@ export function FormActions({
         cancelLabel={cancelLabel}
         submitText={isSubmitting ? submittingLabel : submitLabel}
         onCancel={onCancel}
-        isSubmitting={isSubmitting}
+        cancelDisabled={isSubmitting || cancelDisabled}
         submitDisabled={isSubmitting || submitDisabled}
         stretch={stretch}
       />
@@ -106,7 +108,12 @@ export function FormActions({
   return (
     <div className={cn("flex flex-col gap-2", className)}>
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-        <Button type="button" variant="ghost" onClick={onCancel} disabled={isSubmitting}>
+        <Button
+          type="button"
+          variant="ghost"
+          onClick={onCancel}
+          disabled={isSubmitting || cancelDisabled}
+        >
           {cancelLabel}
         </Button>
         <Button type="submit" disabled={isSubmitting || submitDisabled}>
@@ -123,7 +130,7 @@ interface PageFormButtonsProps {
   cancelLabel: ReactNode;
   submitText: ReactNode;
   onCancel: () => void;
-  isSubmitting: boolean;
+  cancelDisabled: boolean;
   submitDisabled: boolean;
   stretch: boolean;
 }
@@ -134,7 +141,7 @@ function PageFormButtons({
   cancelLabel,
   submitText,
   onCancel,
-  isSubmitting,
+  cancelDisabled,
   submitDisabled,
   stretch,
 }: PageFormButtonsProps) {
@@ -145,7 +152,7 @@ function PageFormButtons({
         type="button"
         variant={stretch ? "outline" : "ghost"}
         onClick={onCancel}
-        disabled={isSubmitting}
+        disabled={cancelDisabled}
         className={size}
       >
         {cancelLabel}

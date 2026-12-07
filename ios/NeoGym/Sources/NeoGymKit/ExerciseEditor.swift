@@ -45,7 +45,7 @@ public enum CardioExercisePreset: String, CaseIterable, Sendable {
 
 public enum ExerciseEditorError: LocalizedError, Sendable {
     case missingExercise, readOnly, incomplete, kindChanged, missingPreset, saveFailed, duplicateName
-    case deleteFailed, usedInSession, usedInOtherWorkout, imageFailed
+    case deleteFailed, usedInSession, usedInOtherWorkout, imageFailed, invalidCategory
 
     public var errorDescription: String? {
         switch self {
@@ -55,7 +55,8 @@ public enum ExerciseEditorError: LocalizedError, Sendable {
         case .kindChanged: "An existing exercise can't switch between strength and cardio."
         case .missingPreset: "The cardio metrics preset couldn't be loaded."
         case .saveFailed: "The exercise could not be saved. It may no longer be available to edit."
-        case .duplicateName: "You already have an exercise with this name."
+        case .duplicateName: "You already have an exercise with this name. Check archived exercises too."
+        case .invalidCategory: "Choose a category."
         case .deleteFailed: "Couldn’t delete this exercise. Reopen the editor to check whether it’s still available or in use."
         case .usedInSession: "This exercise is used in session history and can’t be deleted."
         case .usedInOtherWorkout: "This exercise is used in a workout you can’t edit."
@@ -82,7 +83,7 @@ public struct ExerciseDraft: Sendable, Equatable {
     init(_ exercise: ExerciseEditorRecord) {
         name = exercise.name
         primaryMuscleGroup = exercise.primaryMuscleGroup
-        category = exercise.category ?? ""
+        category = exercise.category ?? "strength"
         equipment = exercise.equipment ?? ""
         level = exercise.level ?? ""
         instructions = exercise.instructions.joined(separator: "\n")
@@ -93,13 +94,18 @@ public struct ExerciseDraft: Sendable, Equatable {
     }
 
     public var isCardio: Bool { category == "cardio" }
-    public var canSave: Bool { !cleanName.isEmpty && ExerciseEditorChoices.muscles.contains(primaryMuscleGroup) }
+    public var canSave: Bool { hasNameAndMuscle && ExerciseEditorChoices.categories.contains(category) }
+
+    private var hasNameAndMuscle: Bool {
+        !cleanName.isEmpty && ExerciseEditorChoices.muscles.contains(primaryMuscleGroup)
+    }
 
     var cleanName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
     var selectedSecondaries: [String] { secondaryMuscles.subtracting([primaryMuscleGroup]).sorted() }
 
     func baseFields(preserving originalInstructions: [String]? = nil) throws -> [String: JSONValue] {
-        guard canSave else { throw ExerciseEditorError.incomplete }
+        guard hasNameAndMuscle else { throw ExerciseEditorError.incomplete }
+        guard ExerciseEditorChoices.categories.contains(category) else { throw ExerciseEditorError.invalidCategory }
         let steps: [String]
         if let originalInstructions, originalInstructions.joined(separator: "\n") == instructions {
             steps = originalInstructions
@@ -109,7 +115,7 @@ public struct ExerciseDraft: Sendable, Equatable {
         }
         return [
             "name": .string(cleanName), "primaryMuscleGroup": .string(primaryMuscleGroup),
-            "category": Self.optionalString(category), "equipment": Self.optionalString(equipment),
+            "category": .string(category), "equipment": Self.optionalString(equipment),
             "level": Self.optionalString(level), "instructions": .array(steps.map(JSONValue.string))
         ]
     }

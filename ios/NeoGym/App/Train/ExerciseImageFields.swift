@@ -9,13 +9,14 @@ import UniformTypeIdentifiers
 struct ExerciseImageFields: View {
     let record: ExerciseEditorRecord
     let access: ExerciseImageAccess
+    @Binding var pendingSlots: Set<Int>
     let onChanged: () -> Void
 
     var body: some View {
         FormSection(header: "Exercise images", footer: "Only you can see your uploads. Image changes save immediately.") {
-            ExerciseImageSlot(recordId: record.id, slot: 1, image: record.image1FileId, access: access, onChanged: onChanged)
+            ExerciseImageSlot(recordId: record.id, slot: 1, image: record.image1FileId, access: access, pendingSlots: $pendingSlots, onChanged: onChanged)
             RowSeparator()
-            ExerciseImageSlot(recordId: record.id, slot: 2, image: record.image2FileId, access: access, onChanged: onChanged)
+            ExerciseImageSlot(recordId: record.id, slot: 2, image: record.image2FileId, access: access, pendingSlots: $pendingSlots, onChanged: onChanged)
         }
     }
 }
@@ -24,16 +25,18 @@ private struct ExerciseImageSlot: View {
     let recordId: String
     let slot: Int
     let access: ExerciseImageAccess
+    @Binding var pendingSlots: Set<Int>
     let onChanged: () -> Void
     @State private var fileId: String?
     @State private var selected: PhotosPickerItem?
     @State private var removing = false
     @State private var error: String?
 
-    init(recordId: String, slot: Int, image: String?, access: ExerciseImageAccess, onChanged: @escaping () -> Void) {
+    init(recordId: String, slot: Int, image: String?, access: ExerciseImageAccess, pendingSlots: Binding<Set<Int>>, onChanged: @escaping () -> Void) {
         self.recordId = recordId
         self.slot = slot
         self.access = access
+        _pendingSlots = pendingSlots
         self.onChanged = onChanged
         _fileId = State(initialValue: image)
     }
@@ -49,12 +52,18 @@ private struct ExerciseImageSlot: View {
                         .clipShape(RoundedRectangle(cornerRadius: NeoGymTheme.radiusMD))
                         .accessibilityLabel("Exercise image \(slot)")
                 }
-                PhotosPicker(selection: $selected, matching: .images, preferredItemEncoding: .current) {
+                PhotosPicker(selection: Binding(get: { selected }, set: { item in
+                    selected = item
+                    if item != nil { pendingSlots.insert(slot) }
+                }), matching: .images, preferredItemEncoding: .current) {
                     Text(fileId == nil ? "Choose image \(slot)" : "Replace image \(slot)")
                 }
                 if fileId != nil {
-                    Button("Remove image \(slot)") { removing = true }
-                        .foregroundStyle(NeoGymTheme.destructive)
+                    Button("Remove image \(slot)") {
+                        pendingSlots.insert(slot)
+                        removing = true
+                    }
+                    .foregroundStyle(NeoGymTheme.destructive)
                 }
                 if selected != nil || removing {
                     ProgressView("Updating image…")
@@ -69,7 +78,10 @@ private struct ExerciseImageSlot: View {
         .task(id: selected) {
             guard let selected else { return }
             error = nil
-            defer { self.selected = nil }
+            defer {
+                self.selected = nil
+                pendingSlots.remove(slot)
+            }
             do {
                 guard let image = try await selected.loadTransferable(type: PickedExerciseImage.self) else {
                     throw ExerciseEditorError.imageFailed
@@ -84,7 +96,10 @@ private struct ExerciseImageSlot: View {
         .task(id: removing) {
             guard removing else { return }
             error = nil
-            defer { removing = false }
+            defer {
+                removing = false
+                pendingSlots.remove(slot)
+            }
             do {
                 try await changeImage(nil)
             } catch where GraphQLDomainError.isCancellation(error) {

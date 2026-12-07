@@ -125,10 +125,13 @@ function baseInput(draft: ExerciseDraft, originalInstructions?: string[]): Exerc
   if (!draft.name.trim() || !draft.primaryMuscleGroup) {
     throw new Error("Enter a name and choose a primary muscle.");
   }
+  if (!draft.category) {
+    throw new Error("Choose a category.");
+  }
   return {
     name: draft.name.trim(),
     primaryMuscleGroup: draft.primaryMuscleGroup,
-    category: draft.category || null,
+    category: draft.category,
     equipment: draft.equipment || null,
     level: draft.level || null,
     instructions:
@@ -192,4 +195,10 @@ export function exerciseUpdate(
     added,
     hasAdded: added.length > 0,
   };
+}
+
+export function exerciseSaveMessage(error: Error | null): string | null {
+  return error?.message.includes("exercises_user_name_uq")
+    ? "You already have an exercise with this name. Check archived exercises too."
+    : (error?.message ?? null);
 }

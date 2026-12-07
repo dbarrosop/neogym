@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 import Nhost
 
@@ -86,7 +87,20 @@ public struct ExerciseImageAccess: Sendable {
         return id
     }
 
-    public func imageBytes(id: String) async throws -> Data {
+    public func image(id: String, thumbnail: Bool) async throws -> CGImage {
+        let bytes = try await imageBytes(id: id)
+        try Task.checkCancellation()
+        let image = try await Self.decode(bytes, thumbnail: thumbnail)
+        try await bearer.checkOwner()
+        return image
+    }
+
+    @concurrent
+    private static func decode(_ bytes: Data, thumbnail: Bool) async throws -> CGImage {
+        try ProgressPhotoImage.display(bytes, thumbnail: thumbnail)
+    }
+
+    private func imageBytes(id: String) async throws -> Data {
         guard ProgressPhoto.canonical(id) else { throw ExerciseEditorError.imageFailed }
         let request = try await authorized(files.appendingPathComponent(id))
         let (status, bytes, _) = try await transport.request(request, limit: ProgressPhotoImage.jpegLimit, image: true)

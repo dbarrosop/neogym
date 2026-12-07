@@ -319,25 +319,44 @@ extension ExercisesRepository {
     }
 
     public func createExercise(_ draft: ExerciseDraft) async throws -> String {
-        let data: CreateExerciseData = try await graphQL.execute(
-            query: Self.createExerciseMutation,
-            variables: ["object": try draft.insertInput()],
-            operationName: "CreateExercise"
-        )
+        let data: CreateExerciseData
+        do {
+            data = try await graphQL.execute(
+                query: Self.createExerciseMutation,
+                variables: ["object": try draft.insertInput()],
+                operationName: "CreateExercise"
+            )
+        } catch {
+            throw Self.exerciseSaveError(error)
+        }
         guard let id = data.insertExercise?.id else { throw ExerciseEditorError.saveFailed }
         return id
     }
 
     public func updateExercise(_ draft: ExerciseDraft, original: ExerciseEditorRecord) async throws {
-        let data: SaveExerciseData = try await graphQL.execute(
-            query: Self.saveExerciseMutation,
-            variables: try draft.updateVariables(original: original),
-            operationName: "SaveExercise"
-        )
+        let data: SaveExerciseData
+        do {
+            data = try await graphQL.execute(
+                query: Self.saveExerciseMutation,
+                variables: try draft.updateVariables(original: original),
+                operationName: "SaveExercise"
+            )
+        } catch {
+            throw Self.exerciseSaveError(error)
+        }
         guard data.updateExercise?.id == original.id,
               draft.isCardio || data.updateExerciseStrength?.exerciseId == original.id else {
             throw ExerciseEditorError.saveFailed
         }
+    }
+
+    private static func exerciseSaveError(_ error: Error) -> Error {
+        let constraint = "exercises_user_name_uq"
+        if case let .graphQLErrors(details) = GraphQLDomainError.map(error),
+           details.contains(where: { $0.constraintName == constraint || $0.message.contains(constraint) }) {
+            return ExerciseEditorError.duplicateName
+        }
+        return error
     }
 
     public func setExerciseArchived(id: String, archived: Bool) async throws {

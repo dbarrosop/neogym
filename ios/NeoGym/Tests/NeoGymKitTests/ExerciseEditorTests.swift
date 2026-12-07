@@ -84,6 +84,110 @@ final class ExerciseEditorTests: XCTestCase {
         }
     }
 
+    func testStrengthEditRequiresCategoryAndDefaultsAnAbsentCategory() throws {
+        var originalFields = record()
+        originalFields["category"] = .null
+        let original = try decode(originalFields)
+        var draft = original.draft
+        XCTAssertTrue(draft.canSave)
+        XCTAssertEqual(try draft.updateVariables(original: original)["set"]?.objectValue?["category"], .string("strength"))
+        draft.category = ""
+        XCTAssertFalse(draft.canSave)
+        XCTAssertThrowsError(try draft.updateVariables(original: original)) { error in
+            XCTAssertEqual(error as? ExerciseEditorError, .invalidCategory)
+        }
+    }
+
+    func testLiveCreateAndEditMapOnlyTheDuplicateNameConstraint() async throws {
+        let reportedName = GraphQLDomainError.graphQLErrors([.init(
+            message: "duplicate key violates unique constraint \"exercises_user_name_uq\""
+        )])
+        let structuredName = GraphQLDomainError.graphQLErrors([.init(
+            message: "Uniqueness violation", constraintName: "exercises_user_name_uq"
+        )])
+        let otherError = GraphQLDomainError.graphQLErrors([.init(message: "Unrelated GraphQL error")])
+        let fake = FakeGraphQLService(replies: [.failure(reportedName), .failure(structuredName), .failure(otherError)])
+        let repository = ExercisesRepository(graphQL: fake)
+        let original = try decode(record())
+        do {
+            _ = try await repository.createExercise(makeDraft())
+            XCTFail("Expected duplicate-name error")
+        } catch { XCTAssertEqual(error as? ExerciseEditorError, .duplicateName) }
+        do {
+            try await repository.updateExercise(original.draft, original: original)
+            XCTFail("Expected duplicate-name error")
+        } catch { XCTAssertEqual(error as? ExerciseEditorError, .duplicateName) }
+        do {
+            try await repository.updateExercise(original.draft, original: original)
+            XCTFail("Expected unrelated error to pass through")
+        } catch { XCTAssertEqual(error as? GraphQLDomainError, otherError) }
+        let requests = await fake.requestsSnapshot()
+        XCTAssertEqual(requests.map(\.operationName), ["CreateExercise", "SaveExercise", "SaveExercise"])
+    }
+
+    func testLiveDeleteSendsOnlyConfirmedLinksAndMapsMutationFailure() async throws {
+        let deleted: FakeGraphQLReply = .json(.object(["deleteExercise": .object(["id": .string("exercise")])]))
+        let fake = FakeGraphQLService(replies: [deleted, deleted, .failure(GraphQLDomainError.graphQLErrors([
+            .init(message: "Foreign key violation")
+        ]))])
+        let repository = ExercisesRepository(graphQL: fake)
+        var linked = record()
+        linked["workoutExercises"] = .array([workoutLink("one"), workoutLink("two")])
+        try await repository.deleteExercise(decode(linked))
+        try await repository.deleteExercise(decode(record()))
+        do {
+            try await repository.deleteExercise(decode(linked))
+            XCTFail("Expected delete failure")
+        } catch { XCTAssertEqual(error as? ExerciseEditorError, .deleteFailed) }
+        let requests = await fake.requestsSnapshot()
+        XCTAssertEqual(requests.map(\.operationName), ["DeleteExercise", "DeleteExercise", "DeleteExercise"])
+        XCTAssertEqual(requests[0].variables, ["id": .string("exercise"), "links": .array([.string("one"), .string("two")]), "hasLinks": .bool(true)])
+        XCTAssertEqual(requests[1].variables, ["id": .string("exercise"), "links": .array([]), "hasLinks": .bool(false)])
+        XCTAssertTrue(requests[0].query.contains("@include(if: $hasLinks)"))
+    }
+
+    func testLiveDeleteBlocksSessionAndOtherOwnersBeforeSendingRequest() async throws {
+        let fake = FakeGraphQLService()
+        let repository = ExercisesRepository(graphQL: fake)
+        let cases: [(String, JSONValue, ExerciseEditorError)] = [
+            ("workoutSessionExercises", .object(["id": .string("session-link")]), .usedInSession),
+            ("workoutExercises", workoutLink("other-link", owner: "other"), .usedInOtherWorkout)
+        ]
+        for (relationship, link, expected) in cases {
+            var fields = record()
+            fields[relationship] = .array([link])
+            do {
+                try await repository.deleteExercise(decode(fields))
+                XCTFail("Expected delete to be blocked")
+            } catch { XCTAssertEqual(error as? ExerciseEditorError, expected) }
+        }
+        let requests = await fake.requestsSnapshot()
+        XCTAssertTrue(requests.isEmpty)
+    }
+
+    func testLiveArchiveChecksResponseAndPickerRequestsActiveExercises() async throws {
+        let updated: FakeGraphQLReply = .json(.object(["updateExercise": .object(["id": .string("exercise"), "archived": .bool(true)])]))
+        let fake = FakeGraphQLService(replies: [updated, updated, .json(.object(["exercises": .array([])]))])
+        let repository = ExercisesRepository(graphQL: fake)
+        try await repository.setExerciseArchived(id: "exercise", archived: true)
+        do {
+            try await repository.setExerciseArchived(id: "exercise", archived: false)
+            XCTFail("The returned archive flag didn't match the request")
+        } catch { XCTAssertEqual(error as? ExerciseEditorError, .saveFailed) }
+        _ = try await repository.exercisePickerExercises()
+        let requests = await fake.requestsSnapshot()
+        XCTAssertEqual(requests.map(\.operationName), ["SetExerciseArchived", "SetExerciseArchived", "ExercisePickerExercises"])
+        XCTAssertEqual(requests[0].variables, ["id": .string("exercise"), "archived": .bool(true)])
+        XCTAssertEqual(requests[1].variables, ["id": .string("exercise"), "archived": .bool(false)])
+        XCTAssertTrue(requests[2].query.contains("archived: { _eq: false }"))
+    }
+
+    private func workoutLink(_ id: String, owner: String = "owner") -> JSONValue {
+        .object(["id": .string(id), "workout": .object([
+            "id": .string("workout-\(id)"), "userId": .string(owner), "isPublic": .bool(false)
+        ])])
+    }
+
     func testDemoCreatesEditsAndPersistsPrivateExerciseWithoutChangingHistoryOrCardioSchema() async throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }

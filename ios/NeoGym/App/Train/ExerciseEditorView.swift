@@ -21,10 +21,12 @@ struct ExerciseEditorView: View {
     @State private var confirmingDelete = false
     @State private var updatingArchive = false
     @State private var archived = false
+    @State private var pendingImages: Set<Int> = []
 
     private var editing: Bool { exerciseId != nil }
     private var ready: Bool { !editing || original != nil }
-    private var busy: Bool { saving || deleting || updatingArchive }
+    private var mutatingExercise: Bool { saving || deleting || updatingArchive }
+    private var busy: Bool { mutatingExercise || !pendingImages.isEmpty }
 
     var body: some View {
         Group {
@@ -41,7 +43,8 @@ struct ExerciseEditorView: View {
                     }
                     if let original {
                         if let imageAccess, imageAccess.owner == userId {
-                            ExerciseImageFields(record: original, access: imageAccess, onChanged: onExerciseChanged)
+                            ExerciseImageFields(record: original, access: imageAccess, pendingSlots: $pendingImages, onChanged: onExerciseChanged)
+                                .disabled(confirmingDelete)
                         }
                         availability(original)
                         VStack(alignment: .leading, spacing: NeoGymTheme.spacingSM) {
@@ -50,12 +53,12 @@ struct ExerciseEditorView: View {
                                 .foregroundStyle(NeoGymTheme.textSecondary)
                             FormDeleteButton(
                                 title: deleting ? "Deleting…" : "Delete exercise",
-                                isDisabled: !original.canDelete
+                                isDisabled: busy || !original.canDelete
                             ) { confirmingDelete = true }
                         }
                     }
                 }
-                .disabled(busy)
+                .disabled(mutatingExercise)
             } else if let loadError {
                 AppErrorStateView(title: "Couldn’t open exercise", message: loadError) { loadAttempt += 1 }
             } else {
@@ -67,8 +70,9 @@ struct ExerciseEditorView: View {
         .navigationBarBackButtonHidden()
         .nativeFormActionToolbar(
             submitLabel: editing ? "Save" : "Create exercise",
-            isSubmitting: busy,
-            isSubmitEnabled: ready && draft.canSave,
+            isSubmitting: mutatingExercise,
+            isSubmitEnabled: ready && draft.canSave && !busy,
+            isCancelEnabled: !busy,
             onCancel: onCancel,
             onSubmit: submit
         )
@@ -101,7 +105,7 @@ struct ExerciseEditorView: View {
                 choice(
                     "Category", $draft.category,
                     options: editing ? ExerciseEditorChoices.categories.filter { $0 != "cardio" } : ExerciseEditorChoices.categories,
-                    empty: editing ? "Not specified" : nil
+                    empty: nil
                 )
             }
             RowSeparator()
@@ -219,6 +223,7 @@ struct ExerciseEditorView: View {
                 Button(archived ? "Restore exercise" : "Archive exercise") {
                     setArchived(!archived, record: record)
                 }
+                .disabled(busy)
             }
         }
     }

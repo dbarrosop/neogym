@@ -33,8 +33,8 @@ read-only. Saving opens the exercise detail, and the exercise is available in
 workout and session pickers. The iPhone demo uses the same screens and saves
 changes only to its local demo store.
 
-Both editors require a name and a primary muscle, and support secondary
-muscles, category, equipment, level, and instructions (one step per line).
+Both editors require a name, primary muscle, and category (default: Strength),
+and support secondary muscles, equipment, level, and instructions (one step per line).
 Strength forms also expose force, mechanic, and per-side weight. For new cardio
 exercises, choose a **Distance**, **Stairs**, or **Intervals** logging preset;
 all require duration and offer different optional metrics. The presets shipped
@@ -73,10 +73,11 @@ is deleted. The iPhone demo applies the same checks to its local store.
 
 After creating a private exercise, open **Edit → Exercise images** to add,
 replace, or remove either of its two images. Those actions save immediately,
-independently of the form's Save button. The apps prepare JPEGs without source
-metadata. Only the owner can fetch the uploaded images; built-in catalog
-images remain public and unchanged. The offline iPhone demo has no photo picker
-or Storage writes.
+independently of the form's Save button. Save and Cancel are disabled while
+an image change is in progress; leaving the editor by other navigation cancels
+pending work. The apps prepare JPEGs without source metadata. Only the owner
+can fetch the uploaded images; built-in catalog images remain public and
+unchanged. The offline iPhone demo has no photo picker or Storage writes.
 
 Each upload reserves a new server-issued ID with `insertExerciseImageUpload`
 for the owned exercise and slot 1 or 2. Clients upload one multipart JPEG as

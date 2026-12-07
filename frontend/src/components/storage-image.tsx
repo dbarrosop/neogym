@@ -106,7 +106,13 @@ function PrivateStorageImageRequest({
       onSettled?.();
     }
   }, [failed, onSettled]);
-  return src && !failed ? (
+  if (failed) {
+    return fallback ?? <Fallback className={className} />;
+  }
+  if (!src) {
+    return fallback ?? <div aria-hidden="true" className={cn("bg-muted/40", className)} />;
+  }
+  return (
     <img
       src={src}
       alt={alt}
@@ -115,8 +121,6 @@ function PrivateStorageImageRequest({
       onLoad={onSettled}
       onError={() => setFailed(true)}
     />
-  ) : (
-    (fallback ?? <Fallback className={className} />)
   );
 }
 

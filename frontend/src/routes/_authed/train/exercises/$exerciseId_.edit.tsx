@@ -14,11 +14,13 @@ import {
   DeleteExerciseMutation,
   EditExerciseQuery,
   type ExerciseDraft,
+  exerciseSaveMessage,
   exerciseUpdate,
   newExerciseDraft,
   SaveExerciseMutation,
   SetExerciseArchivedMutation,
 } from "@/lib/exercise-editor";
+import type { ExerciseImageSlot } from "@/lib/exercise-images";
 import { gqlRequest } from "@/lib/graphql";
 import { useInvalidateExerciseReads } from "@/lib/hooks/use-exercise-write";
 import { useAuth } from "@/lib/nhost/auth-provider";
@@ -83,6 +85,7 @@ function EditExerciseEditor({ exercise, userId }: { exercise: EditableExercise; 
   const navigate = useNavigate();
   const invalidate = useInvalidateExerciseReads();
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [pendingImages, setPendingImages] = useState<ReadonlySet<ExerciseImageSlot>>(new Set());
   const [archived, setArchived] = useState(exercise.archived);
   const workoutLinks = exercise.workoutExercises;
   const workoutCount = new Set(workoutLinks.map(({ workout }) => workout.id)).size;
@@ -100,7 +103,7 @@ function EditExerciseEditor({ exercise, userId }: { exercise: EditableExercise; 
     ...newExerciseDraft,
     name: exercise.name,
     primaryMuscleGroup: exercise.primaryMuscleGroup,
-    category: exercise.category ?? "",
+    category: exercise.category ?? newExerciseDraft.category,
     equipment: exercise.equipment ?? "",
     level: exercise.level ?? "",
     instructions: exercise.instructions.join("\n"),
@@ -167,7 +170,9 @@ function EditExerciseEditor({ exercise, userId }: { exercise: EditableExercise; 
       invalidate(true);
     },
   });
-  const busy = mutation.isPending || removal.isPending || archive.isPending;
+  const saving = mutation.isPending || removal.isPending || archive.isPending;
+  const imagesPending = pendingImages.size > 0;
+  const busy = saving || imagesPending;
   return (
     <FormPage
       title="Edit exercise"
@@ -185,8 +190,11 @@ function EditExerciseEditor({ exercise, userId }: { exercise: EditableExercise; 
       <ExerciseForm
         initial={initial}
         editing
-        saving={busy}
-        error={removal.error?.message ?? archive.error?.message ?? mutation.error?.message ?? null}
+        saving={saving}
+        locked={imagesPending}
+        error={
+          removal.error?.message ?? archive.error?.message ?? exerciseSaveMessage(mutation.error)
+        }
         onCancel={backToDetail}
         onSubmit={(draft) => {
           removal.reset();
@@ -198,7 +206,18 @@ function EditExerciseEditor({ exercise, userId }: { exercise: EditableExercise; 
         id={exercise.id}
         image1={exercise.image1FileId}
         image2={exercise.image2FileId}
-        disabled={busy}
+        disabled={saving || confirmDelete}
+        onPendingChange={(slot, pending) =>
+          setPendingImages((current) => {
+            const next = new Set(current);
+            if (pending) {
+              next.add(slot);
+            } else {
+              next.delete(slot);
+            }
+            return next;
+          })
+        }
         onChange={() => invalidate(true)}
       />
       <FormSection

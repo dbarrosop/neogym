@@ -25,10 +25,20 @@ Object.assign(globalThis, {
 
 let navigation: unknown;
 let owner = "owner";
-let denySave = true;
+let saveError: string | null = "Couldn’t save; try again.";
 let denyDelete = true;
 let usedInSession = true;
 let archived = false;
+const uploads = new Map<number, (id: string) => void>();
+const imageReads = new Map<string, { resolve: (body: Blob) => void; reject: () => void }>();
+mock.module("@/lib/exercise-images", () => ({
+  writeExerciseImage: (_id: string, slot: number) =>
+    new Promise((resolve) => uploads.set(slot, resolve)),
+  fetchPrivateExerciseImage: (id: string) =>
+    new Promise<Blob>((resolve, reject) => {
+      imageReads.set(id, { resolve, reject: () => reject(new Error("Read failed")) });
+    }),
+}));
 const requests: Array<{ name: string | undefined; variables: unknown }> = [];
 const back = {
   to: "/train/exercises/$exerciseId",
@@ -76,8 +86,8 @@ mock.module("@/lib/graphql", () => ({
           },
         };
       case "SaveExercise": {
-        if (denySave) {
-          throw new Error("Couldn’t save; try again.");
+        if (saveError) {
+          throw new Error(saveError);
         }
         return { updateExercise: { id: "exercise" } };
       }
@@ -162,6 +172,52 @@ function clickButton(scope: ParentNode, label: string) {
   button.click();
 }
 
+function pickImage(slot: number) {
+  const control = field<HTMLInputElement>(`Image ${slot}`);
+  Object.defineProperty(control, "files", {
+    configurable: true,
+    value: [new File(["test"], "image.jpg", { type: "image/jpeg" })],
+  });
+  control.dispatchEvent(new window.Event("change", { bubbles: true }));
+}
+
+async function assertImagesWhileEditing() {
+  const actions = () => [
+    ...container.querySelectorAll<HTMLButtonElement>("[data-slot=form-page-actions] button"),
+  ];
+  const assertLocked = () => {
+    assert(actions().some((button) => button.textContent === "Save"));
+    assert(actions().some((button) => button.textContent === "Cancel"));
+    assert(actions().every((button) => button.disabled));
+  };
+  const savesBefore = requests.filter(({ name }) => name === "SaveExercise").length;
+  await settle(() => pickImage(1));
+  await settle(() => pickImage(2));
+  assert.equal(uploads.size, 2);
+  assertLocked();
+  assert(container.textContent?.includes("Updating image…"));
+  await settle(() => {
+    actions()
+      .find((button) => button.textContent === "Cancel")
+      ?.click();
+    submit("Save");
+  });
+  assert.equal(requests.filter(({ name }) => name === "SaveExercise").length, savesBefore);
+  assert.equal(navigation, undefined);
+  await settle(() => uploads.get(1)?.("first-image"));
+  assertLocked();
+  assert(imageReads.has("first-image"));
+  assert.equal(container.querySelector(".lucide-image-off"), null);
+  await settle(() => imageReads.get("first-image")?.resolve(new Blob(["JPEG"])));
+  assert(container.querySelector('img[alt="Exercise image 1"]'));
+  await settle(() => uploads.get(2)?.("second-image"));
+  assert(actions().every((button) => !button.disabled));
+  assert(imageReads.has("second-image"));
+  assert.equal(container.querySelector(".lucide-image-off"), null);
+  await settle(() => imageReads.get("second-image")?.reject());
+  assert(container.querySelector(".lucide-image-off"));
+}
+
 try {
   await show(NewExercise);
   await settle(() => input("Name", "Hill intervals"));
@@ -211,7 +267,14 @@ try {
   assert.equal(navigation, undefined);
   assert.equal(container.querySelector("[role=alert]")?.textContent, "Couldn’t save; try again.");
   assert.equal(field<HTMLInputElement>("Name").value, "Revised intervals");
-  denySave = false;
+  saveError = 'duplicate key violates unique constraint "exercises_user_name_uq"';
+  await settle(() => submit("Save"));
+  assert.equal(
+    container.querySelector("[role=alert]")?.textContent,
+    "You already have an exercise with this name. Check archived exercises too.",
+  );
+  saveError = null;
+  await assertImagesWhileEditing();
   await settle(() => submit("Save"));
   assert.deepEqual(navigation, back);
 

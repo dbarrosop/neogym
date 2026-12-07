@@ -12,12 +12,14 @@ export function ExerciseImagesEditor({
   image2,
   disabled,
   onChange,
+  onPendingChange,
 }: {
   id: string;
   image1: string | null | undefined;
   image2: string | null | undefined;
   disabled: boolean;
   onChange: () => void;
+  onPendingChange: (slot: ExerciseImageSlot, pending: boolean) => void;
 }) {
   return (
     <FormSection
@@ -26,8 +28,22 @@ export function ExerciseImagesEditor({
       description="Add up to two images. Only you can see your uploads. Image changes save immediately."
     >
       <div className="grid gap-5 sm:grid-cols-2">
-        <ImageSlot id={id} slot={1} existing={image1} disabled={disabled} onChange={onChange} />
-        <ImageSlot id={id} slot={2} existing={image2} disabled={disabled} onChange={onChange} />
+        <ImageSlot
+          id={id}
+          slot={1}
+          existing={image1}
+          disabled={disabled}
+          onChange={onChange}
+          onPendingChange={onPendingChange}
+        />
+        <ImageSlot
+          id={id}
+          slot={2}
+          existing={image2}
+          disabled={disabled}
+          onChange={onChange}
+          onPendingChange={onPendingChange}
+        />
       </div>
     </FormSection>
   );
@@ -39,12 +55,14 @@ function ImageSlot({
   existing,
   disabled,
   onChange,
+  onPendingChange,
 }: {
   id: string;
   slot: ExerciseImageSlot;
   existing: string | null | undefined;
   disabled: boolean;
   onChange: () => void;
+  onPendingChange: (slot: ExerciseImageSlot, pending: boolean) => void;
 }) {
   const control = useId();
   const [fileId, setFileId] = useState(existing);
@@ -61,6 +79,7 @@ function ImageSlot({
     active.current = request;
     setError(undefined);
     setPending(true);
+    onPendingChange(slot, true);
     try {
       const image = await writeExerciseImage(id, slot, source, request.signal);
       if (!request.signal.aborted) {
@@ -75,6 +94,7 @@ function ImageSlot({
       active.current = null;
       if (!request.signal.aborted) {
         setPending(false);
+        onPendingChange(slot, false);
       }
     }
   }

@@ -195,8 +195,7 @@ struct PrivateExerciseImage<Placeholder: View>: View {
             displayed = nil
             guard let access, let key else { return }
             do {
-                let bytes = try await access.imageBytes(id: fileId)
-                let image = try ProgressPhotoImage.display(bytes, thumbnail: thumbnail)
+                let image = try await access.image(id: fileId, thumbnail: thumbnail)
                 try Task.checkCancellation()
                 displayed = (key, image)
             } catch {

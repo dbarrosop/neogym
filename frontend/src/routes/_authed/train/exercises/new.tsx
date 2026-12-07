@@ -6,6 +6,7 @@ import {
   CreateExerciseMutation,
   type ExerciseDraft,
   exerciseInsert,
+  exerciseSaveMessage,
   newExerciseDraft,
 } from "@/lib/exercise-editor";
 import { gqlRequest } from "@/lib/graphql";
@@ -39,7 +40,7 @@ function NewExerciseEditor() {
       <ExerciseForm
         initial={newExerciseDraft}
         saving={mutation.isPending}
-        error={mutation.error?.message ?? null}
+        error={exerciseSaveMessage(mutation.error)}
         onCancel={() => navigate({ to: "/train/exercises", replace: true })}
         onSubmit={(draft) =>
           mutation.mutate(draft, {

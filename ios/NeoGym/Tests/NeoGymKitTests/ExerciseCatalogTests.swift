@@ -138,6 +138,21 @@ final class ExercisesListViewModelTests: XCTestCase {
         ])
     }
 
+    func testArchivedExercisesRequireOptInAndClearAllHidesThemAgain() async {
+        let archived = ExerciseListItem(id: "archive", name: "Archived", primaryMuscleGroup: "chest", isPublic: false, archived: true)
+        let viewModel = ExercisesListViewModel(repository: StubExercisesRepository(exercises: sampleExercises + [archived]))
+
+        await viewModel.load()
+        XCTAssertTrue(viewModel.hasArchived)
+        XCTAssertFalse(viewModel.filteredExercises.contains(archived))
+        viewModel.showArchived = true
+        XCTAssertTrue(viewModel.filteredExercises.contains(archived))
+        viewModel.clearAll()
+        XCTAssertFalse(viewModel.showArchived)
+        XCTAssertFalse(viewModel.filteredExercises.contains(archived))
+        XCTAssertTrue(viewModel.hasArchived)
+    }
+
     func testClearAllResetsFilterState() async {
         let viewModel = ExercisesListViewModel(repository: StubExercisesRepository(exercises: sampleExercises))
 
