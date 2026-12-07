@@ -35,9 +35,9 @@ an account. It is **not** evidence that Apple has approved demo-only review acce
   catalog/tooling verification. Later group refreshes can span app/tooling
   revisions, so provenance is tracked per image.
 
-The 102 visual rows are curated from the 49 recorded walkthroughs, not 102 new
+The 103 visual rows are curated from the 49 recorded walkthroughs, not 103 new
 independent capture runs. Shared images retain their original provenance and are
-marked **Reused view**. Every one of the 260 original captures appears on the page.
+marked **Reused view**. Every one of the 262 original captures appears on the page.
 
 The images were captured on **iPhone 17, iOS 27.0, English, portrait**. Dark is
 used unless the walkthrough shows a Light or System preference. The capture
