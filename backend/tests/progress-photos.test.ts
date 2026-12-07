@@ -404,7 +404,7 @@ function uuid(id: string): string {
 }
 
 function backdate(
-	table: "public.progress_photos" | "storage.files",
+	table: "public.progress_photos" | "public.exercise_image_uploads" | "storage.files",
 	id: string,
 ) {
 	sql(
@@ -951,6 +951,13 @@ test("custom exercise images require a matching owner, exercise, and slot", asyn
 		const reserveFor = (id: string, slot: number, account: Account) => gql<{
 			insertExerciseImageUpload: { id: string };
 		}>(CONSTELLATION, reserveImage, { object: { exerciseId: id, slot } }, bearer(account));
+		const reserveSlot = async (slot: number) => {
+			const result = await reserveFor(exerciseId, slot, owner);
+			expect(result.errors).toBeUndefined();
+			assert(result.data?.insertExerciseImageUpload.id);
+			return result.data.insertExerciseImageUpload.id;
+		};
+		const customInput = (id: string) => ({ ...fileInput(id), bucketId: bucket, name: filename });
 		for (const invalid of [
 			await reserveFor(exerciseId, 1, other),
 			await reserveFor(publicExercise, 1, owner),
@@ -966,9 +973,46 @@ test("custom exercise images require a matching owner, exercise, and slot", asyn
 		sql(`UPDATE public.exercise_image_uploads SET created_at = now() - interval '2 hours' WHERE id = ${uuid(expiredId)}`);
 		expect((await upload(bucket, JPEG, bearer(owner), expiredId, filename)).response.ok).toBe(false);
 
-		const reservation = await reserveFor(exerciseId, 1, owner);
-		assert(reservation.data?.insertExerciseImageUpload.id);
-		const fileId = reservation.data.insertExerciseImageUpload.id;
+		const fileId = await reserveSlot(1);
+		const png = Uint8Array.from(atob(
+			"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jP9sAAAAASUVORK5CYII=",
+		), (char) => char.charCodeAt(0));
+		for (const result of [
+			await upload(bucket, JPEG, bearer(owner), fileId, "wrong-name.jpg"),
+			await upload(bucket, png, bearer(owner), fileId, filename, "image/png"),
+		]) {
+			expect(result.response.ok).toBe(false);
+			expect(objectExists(fileId)).toBe(false);
+		}
+		for (const url of [HASURA, CONSTELLATION]) {
+			for (const [object, account] of [
+				[customInput(orphanId), owner],
+				[customInput(fileId), other],
+				[{ ...customInput(fileId), name: "wrong-name.jpg" }, owner],
+				[{ ...customInput(fileId), mimeType: "image/png" }, owner],
+				[{ ...customInput(fileId), isUploaded: true }, owner],
+			] as const) {
+				expect((await gql(url, INSERT_FILE, { object }, bearer(account))).errors).toBeDefined();
+				expect(objectExists(object.id)).toBe(false);
+			}
+		}
+
+		const pendingId = await reserveSlot(2);
+		files.add(pendingId);
+		const pending = await gql<{ insertFile: { id: string; isUploaded: boolean } }>(
+			HASURA, INSERT_FILE, { object: customInput(pendingId) }, bearer(owner),
+		);
+		expect(pending.errors).toBeUndefined();
+		expect(pending.data?.insertFile).toMatchObject({ id: pendingId, isUploaded: false });
+		const progressId = await reserve(owner);
+		await uploadedFixture(progressId);
+		for (const file of [pendingId, progressId]) {
+			const result = await gql(CONSTELLATION, linkImage, {
+				id: exerciseId, set: { image2FileId: file },
+			}, bearer(owner));
+			expect(result.errors).toBeDefined();
+		}
+
 		const set = { image1FileId: fileId };
 		expect((await gql(CONSTELLATION, linkImage, { id: exerciseId, set }, bearer(owner))).errors).toBeDefined();
 		expect((await upload(bucket, JPEG, bearer(other), fileId, filename)).response.ok).toBe(false);
@@ -996,17 +1040,63 @@ test("custom exercise images require a matching owner, exercise, and slot", asyn
 		}
 		expect((await fetchLocal(`${STORAGE}/${fileId}/presignedurl`, { headers: bearer(owner) })).ok).toBe(false);
 
-		const dropped = await gql(CONSTELLATION, linkImage, { id: exerciseId, set: { image1FileId: null } }, bearer(owner));
-		expect(dropped.errors).toBeUndefined();
-		expect(dropped.data).toEqual({ updateExercise: { id: exerciseId, image1FileId: null, image2FileId: null } });
-		backdate("storage.files", fileId);
-		sql("SELECT public.cleanup_custom_exercise_images()");
+		for (const changes of [{ isPublic: true, userId: null }, { userId: other.id }]) {
+			const result = await gql(HASURA, linkImage, { id: exerciseId, set: changes }, admin);
+			expect(result.errors?.[0]?.message).toContain("Exercise image must be a public catalog file");
+		}
+		for (const changes of [
+			{ metadata: { custom: "not allowed" } },
+			{ uploadedByUserId: other.id },
+			{ bucketId: "exercise_images" },
+		]) {
+			const result = await gql(HASURA,
+				`mutation Set($id: uuid!, $set: files_set_input!) {
+					updateFile(pk_columns: { id: $id }, _set: $set) { id }
+				}`,
+				{ id: fileId, set: changes }, admin,
+			);
+			expect(result.errors?.[0]?.message).toContain("A custom exercise file cannot change");
+		}
+
+		const freshUnlinked = await reserveSlot(2);
+		const staleUnlinked = await reserveSlot(2);
+		for (const id of [freshUnlinked, staleUnlinked]) {
+			expect((await upload(bucket, JPEG, bearer(owner), id, filename)).response.status).toBe(201);
+		}
+		for (const id of [fileId, staleUnlinked, pendingId]) {
+			backdate("storage.files", id);
+			backdate("public.exercise_image_uploads", id);
+		}
+		expect(sql(`SELECT jobname, schedule FROM cron.job
+			WHERE active AND jobname = 'neogym-custom-exercise-images'`)).toBe("neogym-custom-exercise-images|12 * * * *");
+		const state = sql(`BEGIN;
+			SELECT public.cleanup_custom_exercise_images();
+			SELECT json_build_array(
+				(SELECT count(*) FROM storage.files WHERE id = ${uuid(fileId)}),
+				(SELECT count(*) FROM storage.files WHERE id = ${uuid(freshUnlinked)}),
+				(SELECT count(*) FROM storage.files WHERE id IN (${uuid(staleUnlinked)}, ${uuid(pendingId)})),
+				(SELECT count(*) FROM storage.files_to_delete WHERE id IN (${uuid(staleUnlinked)}, ${uuid(pendingId)})),
+				(SELECT count(*) FROM public.exercise_image_uploads WHERE id = ${uuid(expiredId)})
+			);
+			ROLLBACK;`);
+		expect(JSON.parse(state)).toEqual([1, 1, 0, 2, 0]);
+
+		const uploadQuery = `query Upload($id: uuid!) { exerciseImageUpload(id: $id) { id } }`;
+		for (const url of [HASURA, CONSTELLATION]) {
+			const lookup = await gql(url, uploadQuery, { id: fileId }, bearer(owner));
+			expect(lookup.errors).toBeUndefined();
+			expect(lookup.data).toEqual({ exerciseImageUpload: { id: fileId } });
+		}
+		const deleted = await gql(CONSTELLATION,
+			`mutation Remove($id: uuid!) { deleteExercise(id: $id) { id } }`,
+			{ id: exerciseId }, bearer(owner));
+		expect(deleted.errors).toBeUndefined();
+		expect(deleted.data).toEqual({ deleteExercise: { id: exerciseId } });
 		expect((await fetchLocal(`${STORAGE}/${fileId}`, { headers: bearer(owner) })).status).toBe(404);
-		// The job queues object deletion asynchronously; leave the queue to Storage.
-		files.delete(fileId);
+		expect(sql(`SELECT count(*) FROM public.exercise_image_uploads WHERE exercise_id = ${uuid(exerciseId)}`)).toBe("0");
 	} finally {
 		for (const id of exercises) {
 			await adminGql("mutation($id: uuid!) { deleteExercise(id: $id) { id } }", { id });
 		}
 	}
-});
+}, 30_000);

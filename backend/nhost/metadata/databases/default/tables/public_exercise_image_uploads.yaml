@@ -15,7 +15,15 @@ configuration:
     file_id: fileId
   custom_name: exerciseImageUploads
   custom_root_fields:
+    delete: deleteExerciseImageUploads
+    delete_by_pk: deleteExerciseImageUpload
+    insert: insertExerciseImageUploads
     insert_one: insertExerciseImageUpload
+    select: exerciseImageUploads
+    select_aggregate: exerciseImageUploadsAggregate
+    select_by_pk: exerciseImageUpload
+    update: updateExerciseImageUploads
+    update_by_pk: updateExerciseImageUpload
 object_relationships:
   - name: exercise
     using:

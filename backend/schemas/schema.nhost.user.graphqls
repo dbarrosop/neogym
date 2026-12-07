@@ -5177,7 +5177,7 @@ type mutation_root {
   """
   insert data into the table: "exercise_image_uploads"
   """
-  insert_exerciseImageUploads(
+  insertExerciseImageUploads(
     """
     the rows to be inserted
     """
@@ -8934,7 +8934,7 @@ type query_root {
   """
   fetch data from the table: "exercise_image_uploads" using primary key columns
   """
-  exerciseImageUploads_by_pk(id: uuid!): exerciseImageUploads
+  exerciseImageUpload(id: uuid!): exerciseImageUploads
   """
   fetch data from the table: "exercise_levels"
   """
@@ -11432,7 +11432,7 @@ type subscription_root {
   """
   fetch data from the table: "exercise_image_uploads" using primary key columns
   """
-  exerciseImageUploads_by_pk(id: uuid!): exerciseImageUploads
+  exerciseImageUpload(id: uuid!): exerciseImageUploads
   """
   fetch data from the table in a streaming manner: "exercise_image_uploads"
   """

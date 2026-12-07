@@ -5409,6 +5409,20 @@ type mutation_root {
     on_conflict: exerciseImageUploads_on_conflict
   ): exerciseImageUploads
   """
+  insert data into the table: "exercise_image_uploads"
+  """
+  insertExerciseImageUploads(
+    """
+    the rows to be inserted
+    """
+    objects: [exerciseImageUploads_insert_input!]!
+
+    """
+    upsert condition
+    """
+    on_conflict: exerciseImageUploads_on_conflict
+  ): exerciseImageUploads_mutation_response
+  """
   insert a single row into the table: "exercise_secondary_muscle_groups"
   """
   insertExerciseSecondaryMuscleGroup(
@@ -6136,20 +6150,6 @@ type mutation_root {
     """
     on_conflict: workouts_on_conflict
   ): workouts_mutation_response
-  """
-  insert data into the table: "exercise_image_uploads"
-  """
-  insert_exerciseImageUploads(
-    """
-    the rows to be inserted
-    """
-    objects: [exerciseImageUploads_insert_input!]!
-
-    """
-    upsert condition
-    """
-    on_conflict: exerciseImageUploads_on_conflict
-  ): exerciseImageUploads_mutation_response
   """
   update single row of the table: "body_measurements"
   """
@@ -8861,6 +8861,10 @@ type query_root {
     where: exerciseForces_bool_exp
   ): exerciseForces_aggregate!
   """
+  fetch data from the table: "exercise_image_uploads" using primary key columns
+  """
+  exerciseImageUpload(id: uuid!): exerciseImageUploads
+  """
   fetch data from the table: "exercise_image_uploads"
   """
   exerciseImageUploads(
@@ -8889,10 +8893,6 @@ type query_root {
     """
     where: exerciseImageUploads_bool_exp
   ): [exerciseImageUploads!]!
-  """
-  fetch data from the table: "exercise_image_uploads" using primary key columns
-  """
-  exerciseImageUploads_by_pk(id: uuid!): exerciseImageUploads
   """
   fetch data from the table: "exercise_levels" using primary key columns
   """
@@ -11359,6 +11359,10 @@ type subscription_root {
     where: exerciseForces_bool_exp
   ): [exerciseForces!]!
   """
+  fetch data from the table: "exercise_image_uploads" using primary key columns
+  """
+  exerciseImageUpload(id: uuid!): exerciseImageUploads
+  """
   fetch data from the table: "exercise_image_uploads"
   """
   exerciseImageUploads(
@@ -11387,10 +11391,6 @@ type subscription_root {
     """
     where: exerciseImageUploads_bool_exp
   ): [exerciseImageUploads!]!
-  """
-  fetch data from the table: "exercise_image_uploads" using primary key columns
-  """
-  exerciseImageUploads_by_pk(id: uuid!): exerciseImageUploads
   """
   fetch data from the table in a streaming manner: "exercise_image_uploads"
   """

@@ -5206,6 +5206,8 @@ export type Mutation_Root = {
   insertExerciseCardio?: Maybe<ExercisesCardio>;
   /** insert a single row into the table: "exercise_image_uploads" */
   insertExerciseImageUpload?: Maybe<ExerciseImageUploads>;
+  /** insert data into the table: "exercise_image_uploads" */
+  insertExerciseImageUploads?: Maybe<ExerciseImageUploads_Mutation_Response>;
   /** insert a single row into the table: "exercise_secondary_muscle_groups" */
   insertExerciseSecondaryMuscleGroup?: Maybe<ExerciseSecondaryMuscleGroups>;
   /** insert data into the table: "exercise_secondary_muscle_groups" */
@@ -5310,8 +5312,6 @@ export type Mutation_Root = {
   insertWorkoutSessions?: Maybe<WorkoutSessions_Mutation_Response>;
   /** insert data into the table: "workouts" */
   insertWorkouts?: Maybe<Workouts_Mutation_Response>;
-  /** insert data into the table: "exercise_image_uploads" */
-  insert_exerciseImageUploads?: Maybe<ExerciseImageUploads_Mutation_Response>;
   /** update single row of the table: "body_measurements" */
   updateBodyMeasurement?: Maybe<BodyMeasurements>;
   /** update data of the table: "body_measurements" */
@@ -5830,6 +5830,13 @@ export type Mutation_RootInsertExerciseImageUploadArgs = {
 
 
 /** mutation root */
+export type Mutation_RootInsertExerciseImageUploadsArgs = {
+  objects: Array<ExerciseImageUploads_Insert_Input>;
+  on_conflict?: InputMaybe<ExerciseImageUploads_On_Conflict>;
+};
+
+
+/** mutation root */
 export type Mutation_RootInsertExerciseSecondaryMuscleGroupArgs = {
   object: ExerciseSecondaryMuscleGroups_Insert_Input;
   on_conflict?: InputMaybe<ExerciseSecondaryMuscleGroups_On_Conflict>;
@@ -6190,13 +6197,6 @@ export type Mutation_RootInsertWorkoutSessionsArgs = {
 export type Mutation_RootInsertWorkoutsArgs = {
   objects: Array<Workouts_Insert_Input>;
   on_conflict?: InputMaybe<Workouts_On_Conflict>;
-};
-
-
-/** mutation root */
-export type Mutation_RootInsert_ExerciseImageUploadsArgs = {
-  objects: Array<ExerciseImageUploads_Insert_Input>;
-  on_conflict?: InputMaybe<ExerciseImageUploads_On_Conflict>;
 };
 
 
@@ -9509,10 +9509,10 @@ export type Query_Root = {
   exerciseForces: Array<ExerciseForces>;
   /** fetch aggregated fields from the table: "exercise_forces" */
   exerciseForcesAggregate: ExerciseForces_Aggregate;
+  /** fetch data from the table: "exercise_image_uploads" using primary key columns */
+  exerciseImageUpload?: Maybe<ExerciseImageUploads>;
   /** fetch data from the table: "exercise_image_uploads" */
   exerciseImageUploads: Array<ExerciseImageUploads>;
-  /** fetch data from the table: "exercise_image_uploads" using primary key columns */
-  exerciseImageUploads_by_pk?: Maybe<ExerciseImageUploads>;
   /** fetch data from the table: "exercise_levels" using primary key columns */
   exerciseLevel?: Maybe<ExerciseLevels>;
   /** fetch data from the table: "exercise_levels" */
@@ -9831,17 +9831,17 @@ export type Query_RootExerciseForcesAggregateArgs = {
 };
 
 
+export type Query_RootExerciseImageUploadArgs = {
+  id: Scalars['uuid']['input'];
+};
+
+
 export type Query_RootExerciseImageUploadsArgs = {
   distinct_on?: InputMaybe<Array<ExerciseImageUploads_Select_Column>>;
   limit?: InputMaybe<Scalars['Int']['input']>;
   offset?: InputMaybe<Scalars['Int']['input']>;
   order_by?: InputMaybe<Array<ExerciseImageUploads_Order_By>>;
   where?: InputMaybe<ExerciseImageUploads_Bool_Exp>;
-};
-
-
-export type Query_RootExerciseImageUploads_By_PkArgs = {
-  id: Scalars['uuid']['input'];
 };
 
 
@@ -10665,10 +10665,10 @@ export type Subscription_Root = {
   exerciseForcesAggregate: ExerciseForces_Aggregate;
   /** fetch data from the table in a streaming manner: "exercise_forces" */
   exerciseForces_stream: Array<ExerciseForces>;
+  /** fetch data from the table: "exercise_image_uploads" using primary key columns */
+  exerciseImageUpload?: Maybe<ExerciseImageUploads>;
   /** fetch data from the table: "exercise_image_uploads" */
   exerciseImageUploads: Array<ExerciseImageUploads>;
-  /** fetch data from the table: "exercise_image_uploads" using primary key columns */
-  exerciseImageUploads_by_pk?: Maybe<ExerciseImageUploads>;
   /** fetch data from the table in a streaming manner: "exercise_image_uploads" */
   exerciseImageUploads_stream: Array<ExerciseImageUploads>;
   /** fetch data from the table: "exercise_levels" using primary key columns */
@@ -11092,17 +11092,17 @@ export type Subscription_RootExerciseForces_StreamArgs = {
 };
 
 
+export type Subscription_RootExerciseImageUploadArgs = {
+  id: Scalars['uuid']['input'];
+};
+
+
 export type Subscription_RootExerciseImageUploadsArgs = {
   distinct_on?: InputMaybe<Array<ExerciseImageUploads_Select_Column>>;
   limit?: InputMaybe<Scalars['Int']['input']>;
   offset?: InputMaybe<Scalars['Int']['input']>;
   order_by?: InputMaybe<Array<ExerciseImageUploads_Order_By>>;
   where?: InputMaybe<ExerciseImageUploads_Bool_Exp>;
-};
-
-
-export type Subscription_RootExerciseImageUploads_By_PkArgs = {
-  id: Scalars['uuid']['input'];
 };
 
 

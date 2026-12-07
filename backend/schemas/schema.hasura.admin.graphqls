@@ -9489,6 +9489,19 @@ type mutation_root {
     where: exerciseForces_bool_exp!
   ): exerciseForces_mutation_response
   """
+  delete single row from the table: "exercise_image_uploads"
+  """
+  deleteExerciseImageUpload(id: uuid!): exerciseImageUploads
+  """
+  delete data from the table: "exercise_image_uploads"
+  """
+  deleteExerciseImageUploads(
+    """
+    filter the rows which have to be deleted
+    """
+    where: exerciseImageUploads_bool_exp!
+  ): exerciseImageUploads_mutation_response
+  """
   delete single row from the table: "exercise_levels"
   """
   deleteExerciseLevel(value: String!): exerciseLevels
@@ -9922,19 +9935,6 @@ type mutation_root {
     """
     where: workouts_bool_exp!
   ): workouts_mutation_response
-  """
-  delete data from the table: "exercise_image_uploads"
-  """
-  delete_exerciseImageUploads(
-    """
-    filter the rows which have to be deleted
-    """
-    where: exerciseImageUploads_bool_exp!
-  ): exerciseImageUploads_mutation_response
-  """
-  delete single row from the table: "exercise_image_uploads"
-  """
-  delete_exerciseImageUploads_by_pk(id: uuid!): exerciseImageUploads
   """
   delete data from the table: "exercise_strength_history_rows"
   """
@@ -10508,6 +10508,20 @@ type mutation_root {
     """
     on_conflict: exerciseImageUploads_on_conflict
   ): exerciseImageUploads
+  """
+  insert data into the table: "exercise_image_uploads"
+  """
+  insertExerciseImageUploads(
+    """
+    the rows to be inserted
+    """
+    objects: [exerciseImageUploads_insert_input!]!
+
+    """
+    upsert condition
+    """
+    on_conflict: exerciseImageUploads_on_conflict
+  ): exerciseImageUploads_mutation_response
   """
   insert a single row into the table: "exercise_levels"
   """
@@ -11433,20 +11447,6 @@ type mutation_root {
     on_conflict: workouts_on_conflict
   ): workouts_mutation_response
   """
-  insert data into the table: "exercise_image_uploads"
-  """
-  insert_exerciseImageUploads(
-    """
-    the rows to be inserted
-    """
-    objects: [exerciseImageUploads_insert_input!]!
-
-    """
-    upsert condition
-    """
-    on_conflict: exerciseImageUploads_on_conflict
-  ): exerciseImageUploads_mutation_response
-  """
   insert data into the table: "exercise_strength_history_rows"
   """
   insert_exerciseStrengthHistoryRows(
@@ -12147,6 +12147,39 @@ type mutation_root {
     """
     where: exerciseForces_bool_exp!
   ): exerciseForces_mutation_response
+  """
+  update single row of the table: "exercise_image_uploads"
+  """
+  updateExerciseImageUpload(
+    """
+    increments the numeric columns with given value of the filtered values
+    """
+    _inc: exerciseImageUploads_inc_input
+
+    """
+    sets the columns of the filtered rows to the given values
+    """
+    _set: exerciseImageUploads_set_input
+  pk_columns: exerciseImageUploads_pk_columns_input!): exerciseImageUploads
+  """
+  update data of the table: "exercise_image_uploads"
+  """
+  updateExerciseImageUploads(
+    """
+    increments the numeric columns with given value of the filtered values
+    """
+    _inc: exerciseImageUploads_inc_input
+
+    """
+    sets the columns of the filtered rows to the given values
+    """
+    _set: exerciseImageUploads_set_input
+
+    """
+    filter the rows which have to be updated
+    """
+    where: exerciseImageUploads_bool_exp!
+  ): exerciseImageUploads_mutation_response
   """
   update single row of the table: "exercise_levels"
   """
@@ -13468,39 +13501,6 @@ type mutation_root {
     """
     updates: [exerciseForces_updates!]!
   ): [exerciseForces_mutation_response]
-  """
-  update data of the table: "exercise_image_uploads"
-  """
-  update_exerciseImageUploads(
-    """
-    increments the numeric columns with given value of the filtered values
-    """
-    _inc: exerciseImageUploads_inc_input
-
-    """
-    sets the columns of the filtered rows to the given values
-    """
-    _set: exerciseImageUploads_set_input
-
-    """
-    filter the rows which have to be updated
-    """
-    where: exerciseImageUploads_bool_exp!
-  ): exerciseImageUploads_mutation_response
-  """
-  update single row of the table: "exercise_image_uploads"
-  """
-  update_exerciseImageUploads_by_pk(
-    """
-    increments the numeric columns with given value of the filtered values
-    """
-    _inc: exerciseImageUploads_inc_input
-
-    """
-    sets the columns of the filtered rows to the given values
-    """
-    _set: exerciseImageUploads_set_input
-  pk_columns: exerciseImageUploads_pk_columns_input!): exerciseImageUploads
   """
   update multiples rows of table: "exercise_image_uploads"
   """
@@ -16404,6 +16404,10 @@ type query_root {
     where: exerciseForces_bool_exp
   ): exerciseForces_aggregate!
   """
+  fetch data from the table: "exercise_image_uploads" using primary key columns
+  """
+  exerciseImageUpload(id: uuid!): exerciseImageUploads
+  """
   fetch data from the table: "exercise_image_uploads"
   """
   exerciseImageUploads(
@@ -16435,7 +16439,7 @@ type query_root {
   """
   fetch aggregated fields from the table: "exercise_image_uploads"
   """
-  exerciseImageUploads_aggregate(
+  exerciseImageUploadsAggregate(
     """
     distinct select on columns
     """
@@ -16461,10 +16465,6 @@ type query_root {
     """
     where: exerciseImageUploads_bool_exp
   ): exerciseImageUploads_aggregate!
-  """
-  fetch data from the table: "exercise_image_uploads" using primary key columns
-  """
-  exerciseImageUploads_by_pk(id: uuid!): exerciseImageUploads
   """
   fetch data from the table: "exercise_levels" using primary key columns
   """
@@ -20480,6 +20480,10 @@ type subscription_root {
     where: exerciseForces_bool_exp
   ): [exerciseForces!]!
   """
+  fetch data from the table: "exercise_image_uploads" using primary key columns
+  """
+  exerciseImageUpload(id: uuid!): exerciseImageUploads
+  """
   fetch data from the table: "exercise_image_uploads"
   """
   exerciseImageUploads(
@@ -20511,7 +20515,7 @@ type subscription_root {
   """
   fetch aggregated fields from the table: "exercise_image_uploads"
   """
-  exerciseImageUploads_aggregate(
+  exerciseImageUploadsAggregate(
     """
     distinct select on columns
     """
@@ -20537,10 +20541,6 @@ type subscription_root {
     """
     where: exerciseImageUploads_bool_exp
   ): exerciseImageUploads_aggregate!
-  """
-  fetch data from the table: "exercise_image_uploads" using primary key columns
-  """
-  exerciseImageUploads_by_pk(id: uuid!): exerciseImageUploads
   """
   fetch data from the table in a streaming manner: "exercise_image_uploads"
   """

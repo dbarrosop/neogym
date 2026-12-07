@@ -314,8 +314,10 @@ Most cascades are `ON DELETE CASCADE` from a private/user-owned root, so deletin
 | `progress_photos.user_id` → `auth.users.id` | `ON DELETE SET NULL` | Account deletion immediately hides the reservation and revokes file access; a `pg_cron` job removes the remaining rows. |
 | `progress_photos.file_id` → `storage.files.id` | `ON DELETE CASCADE` | Deleting the Storage file row removes its reservation; it does not prove the bytes are gone. |
 | `progress_photos.label_value` → `progress_photo_labels.value` | `ON DELETE RESTRICT` | A label cannot be deleted while a photo references it. |
-| `workout_exercises.exercise_id` → `exercises.id` | `ON DELETE RESTRICT` | Deleting a catalog exercise that's used in any workout/session is forbidden — the user has to remove or replace it first. |
-| `workout_session_exercises.exercise_id` → `exercises.id` | `ON DELETE RESTRICT` | Same reason, for session-level rows. |
+| `exercise_image_uploads.exercise_id` → `exercises.id` | `ON DELETE CASCADE` | Deleting the exercise removes the reservation and immediately revokes file reads. The scheduled job later queues the unlinked file for Storage cleanup. |
+| `exercise_image_uploads.file_id` → `storage.files.id` | `ON DELETE CASCADE` | Deleting the Storage row removes the attached reservation; it does not prove that the bytes are gone. |
+| `workout_exercises.exercise_id` → `exercises.id` | `ON DELETE RESTRICT` | The owner can unlink confirmed rows from their own workouts and delete a private exercise in one mutation. Any remaining reference blocks the delete. |
+| `workout_session_exercises.exercise_id` → `exercises.id` | `ON DELETE RESTRICT` | Session references block deletion to preserve training history. |
 | `workout_sessions.workout_id` → `workouts.id` | `ON DELETE SET NULL` | Deleting a workout detaches every session it seeded — they become ad-hoc, keeping their logged entries. The init migration used `CASCADE`, which silently destroyed session history; migration `1790000460000` switched to `SET NULL` to match the "template, not a contract" framing in [`sessions.md`](sessions.md). |
 | `meal_ingredients.food_id` → `foods.id` | `ON DELETE RESTRICT` | A food used by any meal template cannot be deleted until the template reference is removed. This includes public foods referenced by users. |
 | `nutrition_plan_meals.meal_id` → `meals.id` | `ON DELETE RESTRICT` | A meal used by a daily plan template cannot be deleted until the plan slot is removed. |
@@ -343,5 +345,8 @@ The table summarizes domain-specific triggers; standard `updated_at` setters are
 | `nutrition_log_entries` | `check_public_nutrition_log_entry_plan_food_provenance` | `BEFORE INSERT OR UPDATE OF nutrition_plan_food_id, nutrition_log_meal_id, food_id` | Allows `nutrition_plan_food_id` only on standalone log entries and rejects rows whose `food_id` differs from the referenced direct plan-food slot. |
 | `storage.files` | `attach_progress_photo_upload` | `AFTER INSERT` (progress bucket) | Rejects IDs queued for deletion, then claims a current, unused reservation with the same ID and matching uploader before any bytes are accepted. |
 | `storage.files` | `keep_progress_photo_file_identity` | `BEFORE UPDATE OF id, bucket_id, uploaded_by_user_id, metadata` | Prevents reassigning progress file identity, moving a file into/out of the bucket, or persisting custom Storage metadata. |
+| `storage.files` | `attach_custom_exercise_upload` | `AFTER INSERT` (custom exercise bucket) | Rejects IDs queued for deletion and claims a current, unused reservation for the uploader's private exercise; requires `exercise-image.jpg` and `image/jpeg`. |
+| `storage.files` | `keep_custom_exercise_file_identity` | `BEFORE UPDATE OF id, bucket_id, uploaded_by_user_id, metadata` | Prevents changing custom exercise file identity, moving a file into/out of the bucket, or persisting custom Storage metadata. |
+| `exercises` | `validate_exercise_images` | `BEFORE INSERT OR UPDATE OF image_1_file_id, image_2_file_id, user_id, is_public` | Allows public catalog images, or ready uploads belonging to the owner, private exercise, and exact slot. Rejects other buckets and pending uploads. |
 
 The `pg_jsonschema` extension (`CREATE EXTENSION` in migration `1790000400000`) provides the three functions used here: `jsonschema_is_valid`, `jsonb_matches_schema`, `jsonschema_validation_errors`.

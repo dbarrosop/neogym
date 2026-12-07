@@ -10835,11 +10835,11 @@ type mutation_root {
   """
   delete single row from the table: "exercise_image_uploads"
   """
-  delete_exerciseImageUploads_by_pk(id: uuid!): exerciseImageUploads
+  deleteExerciseImageUpload(id: uuid!): exerciseImageUploads
   """
   delete data from the table: "exercise_image_uploads"
   """
-  delete_exerciseImageUploads(
+  deleteExerciseImageUploads(
     """
     filter the rows which have to be deleted
     """
@@ -10862,7 +10862,7 @@ type mutation_root {
   """
   insert data into the table: "exercise_image_uploads"
   """
-  insert_exerciseImageUploads(
+  insertExerciseImageUploads(
     """
     the rows to be inserted
     """
@@ -10876,7 +10876,7 @@ type mutation_root {
   """
   update single row of the table: "exercise_image_uploads"
   """
-  update_exerciseImageUploads_by_pk(
+  updateExerciseImageUpload(
     """
     increments the numeric columns with given value of the filtered values
     """
@@ -10890,7 +10890,7 @@ type mutation_root {
   """
   update data of the table: "exercise_image_uploads"
   """
-  update_exerciseImageUploads(
+  updateExerciseImageUploads(
     """
     increments the numeric columns with given value of the filtered values
     """
@@ -16487,11 +16487,11 @@ type query_root {
   """
   fetch data from the table: "exercise_image_uploads" using primary key columns
   """
-  exerciseImageUploads_by_pk(id: uuid!): exerciseImageUploads
+  exerciseImageUpload(id: uuid!): exerciseImageUploads
   """
   fetch aggregated fields from the table: "exercise_image_uploads"
   """
-  exerciseImageUploads_aggregate(
+  exerciseImageUploadsAggregate(
     """
     distinct select on columns
     """
@@ -20563,11 +20563,11 @@ type subscription_root {
   """
   fetch data from the table: "exercise_image_uploads" using primary key columns
   """
-  exerciseImageUploads_by_pk(id: uuid!): exerciseImageUploads
+  exerciseImageUpload(id: uuid!): exerciseImageUploads
   """
   fetch aggregated fields from the table: "exercise_image_uploads"
   """
-  exerciseImageUploads_aggregate(
+  exerciseImageUploadsAggregate(
     """
     distinct select on columns
     """

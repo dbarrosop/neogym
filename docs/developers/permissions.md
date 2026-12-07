@@ -357,7 +357,9 @@ No user update or in-place file replacement. For custom exercise images, replace
 ### Custom exercise images
 
 `exercise_image_uploads` has owner-only select and insert for private exercises.
-The insert accepts only `exercise_id` and `slot`; the database chooses the UUID
+The GraphQL roots are `exerciseImageUpload` / `exerciseImageUploads` and
+`insertExerciseImageUpload` / `insertExerciseImageUploads`. The insert accepts
+only `exercise_id` and `slot`; the database chooses the UUID
 and attaches the file. The file select filter follows the reservation to the
 owning exercise and separately checks the uploader. The slot-assignment trigger
 checks the ready file against the same exercise and slot. The user cannot update
