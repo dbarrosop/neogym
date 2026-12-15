@@ -2141,7 +2141,7 @@
     {
       "id": "watch-end-of-day-pending",
       "platform": "watch",
-      "title": "End of day · provisional Health estimate",
+      "title": "End of day · provisional Health estimate (same Last sync label)",
       "kind": "watch-page",
       "variant": "pending",
       "appearance": "dark",
