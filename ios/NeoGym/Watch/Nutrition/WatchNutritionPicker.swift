@@ -14,11 +14,14 @@ struct WatchNutritionPicker: View {
     @State private var foods: [Food] = []
     @State private var meals: [Meal] = []
     @State private var state: Loadable<WatchLogLibrary> = .idle
+    @State private var recent: WatchRecentLogs?
 
     var body: some View {
-        WatchLogChoices(section: $section, state: state, foods: foods, meals: meals,
+        WatchLogChoices(section: $section, state: state, foods: foods, meals: meals, recent: recent,
                         day: day, retry: { Task { await load() } }, submit: submit)
             .task(id: section) { await load() }
+            // Optional: a failed read leaves only the full library.
+            .task { recent = try? await model.recentLogs() }
     }
 
     private func load() async {
@@ -41,6 +44,7 @@ struct WatchLogChoices: View {
     let state: Loadable<WatchLogLibrary>
     let foods: [Food]
     let meals: [Meal]
+    var recent: WatchRecentLogs?
     let day: String
     let retry: () -> Void
     let submit: (WatchNutritionChange) -> Void
@@ -49,22 +53,12 @@ struct WatchLogChoices: View {
     var body: some View {
         ScrollView {
             LazyVStack(spacing: 6) {
-                HStack(spacing: 4) {
-                    ForEach(WatchLogLibrary.allCases, id: \.self) { choice in
-                        Button {
-                            section = choice
-                            query = ""
-                        } label: {
-                            Text(choice.rawValue).frame(minHeight: 44)
-                        }
-                        .buttonStyle(.watchCapsule(section == choice ? .primary : .secondary))
-                        .accessibilityAddTraits(section == choice ? .isSelected : [])
-                    }
-                }
+                segment
                 if let error = state.errorMessage {
                     WatchNote(text: error)
                     Button("Retry", action: retry).buttonStyle(.watchCapsule())
                 } else if state.value == section {
+                    recentChoices
                     TextField("Search", text: $query)
                     choices
                 } else {
@@ -76,19 +70,73 @@ struct WatchLogChoices: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 
+    /// One track with a thumb: lighter than two capsules, still 44 pt tall.
+    private var segment: some View {
+        HStack(spacing: 2) {
+            ForEach(WatchLogLibrary.allCases, id: \.self) { choice in
+                let selected = section == choice
+                Button {
+                    section = choice
+                    query = ""
+                } label: {
+                    Text(choice.rawValue)
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(selected ? .white : WatchPalette.textSecondary)
+                        .frame(maxWidth: .infinity, minHeight: 40)
+                        .background(selected ? WatchPalette.accentFill : .clear, in: Capsule())
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(selected ? .isSelected : [])
+            }
+        }
+        .padding(2)
+        .background(WatchPalette.fill, in: Capsule())
+    }
+
+    /// Recently logged items of this section, above Search, until a query is typed.
+    @ViewBuilder private var recentChoices: some View {
+        if query.isEmpty, let recent {
+            let rows: [(WatchNutritionDraft.Item, String, String)] = section == .foods
+                ? recent.foods(in: foods).map { (.food($0), $0.name, foodDetail($0)) }
+                : recent.meals(in: meals).map { (.meal($0), $0.name, mealDetail($0)) }
+            if !rows.isEmpty {
+                header("Recent")
+                ForEach(rows, id: \.1) { row in choice(row.0, row.1, row.2) }
+                header("All \(section.rawValue.lowercased())")
+            }
+        }
+    }
+
+    private func header(_ text: String) -> some View {
+        Text(text)
+            .font(.caption)
+            .foregroundStyle(WatchPalette.textSecondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 6)
+            .padding(.top, 2)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    private func foodDetail(_ food: Food) -> String {
+        let kcal = NutritionMacroText.whole(NutritionMath.normalizeNumeric(food.kcalPer100g))
+        return "\(kcal) kcal / 100 g" + (food.isPublic ? "" : " · Mine")
+    }
+
+    private func mealDetail(_ meal: Meal) -> String {
+        "\(NutritionMacroText.whole(meal.macroTotals.kcal)) kcal"
+    }
+
     @ViewBuilder private var choices: some View {
         if section == .foods {
             let matches = foods.filter { query.isEmpty || $0.name.localizedStandardContains(query) }
             if matches.isEmpty { empty }
-            ForEach(matches) { food in
-                let kcal = NutritionMacroText.whole(NutritionMath.normalizeNumeric(food.kcalPer100g))
-                choice(.food(food), food.name, "\(kcal) kcal / 100 g" + (food.isPublic ? "" : " · Mine"))
-            }
+            ForEach(matches) { food in choice(.food(food), food.name, foodDetail(food)) }
         } else {
             let matches = meals.filter { $0.matchesSearch(query) }
             if matches.isEmpty { empty }
             ForEach(matches) { meal in
-                choice(.meal(meal), meal.name, "\(NutritionMacroText.whole(meal.macroTotals.kcal)) kcal")
+                choice(.meal(meal), meal.name, mealDetail(meal))
                     .disabled(meal.mealIngredients.isEmpty)
             }
         }

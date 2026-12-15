@@ -18,7 +18,7 @@ The companion has its own versioned registry and manifest.
 | iPhone Balance widget views | 13 | Small/medium Home Screen; inline/rectangular/circular Lock Screen; small/medium Light and signed-out states; missing energy, prior-day inline/circular data, intake without a plan |
 | Rest Live Activity regions | 8 | Lock Screen, expanded, compact and minimal regions; each running and Rest over |
 | Watch app pages | 15 | Today, End of day, Account, Account debug controls, Health access, Connect, reauthentication, Auth error, phone signed-out, clearing, local-session error, Diagnostics, empty Today, provisional Health estimate and retained-data refresh failure |
-| [Watch nutrition](gallery.html#watch-nutrition) | 18 | Summary, collapsed and expanded logged slots, time, amount and food edit on both 46 mm and 40 mm; planned slot, picker, adding food, logged meal, ingredient edit and empty log on 46 mm |
+| [Watch nutrition](gallery.html#watch-nutrition) | 18 | Summary with the one-tap planned slot, collapsed and expanded logged slots with item names and the "Also planned" line, time, amount and food edit on both 46 mm and 40 mm; planned slot, picker with Recent foods, adding food, logged meal, ingredient edit and empty log on 46 mm |
 | Watch complication views | 9 | Rectangular/circular with fresh, prior-day and not-connected data; stale rectangular, missing-energy rectangular and circular without a plan |
 
 Click any thumbnail to inspect the original full-resolution PNG. Phone captures

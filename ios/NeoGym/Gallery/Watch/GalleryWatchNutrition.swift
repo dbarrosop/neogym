@@ -10,7 +10,9 @@ struct GalleryWatchNutrition: View {
     @ViewBuilder var body: some View {
         switch page {
         case "nutrition-overview":
-            WatchNutritionOverview(payload: fixture.day, day: "Today", add: {}, log: {})
+            WatchNutritionOverview(payload: fixture.day, day: "Today",
+                                   now: IntakeGrouping.currentTimeInputValue(GalleryFixtures.now, calendar: GalleryFixtures.calendar),
+                                   add: {}, log: {}, logSlot: { _ in })
                 .navigationTitle("Nutrition")
         case "nutrition-day", "nutrition-logged", "nutrition-empty":
             ScrollViewReader { proxy in
@@ -36,7 +38,8 @@ struct GalleryWatchNutrition: View {
             .navigationBarTitleDisplayMode(.inline)
         case "nutrition-foods":
             WatchLogChoices(section: .constant(.foods), state: .loaded(.foods), foods: fixture.foods,
-                            meals: [], day: "Today", retry: {}, submit: { _ in })
+                            meals: [], recent: WatchRecentLogs(foodIds: ["Banana", "Greek yogurt"], mealIds: []),
+                            day: "Today", retry: {}, submit: { _ in })
         case "nutrition-time":
             WatchEatenTime(time: .constant("10:15"))
         case "nutrition-amount":

@@ -107,7 +107,7 @@ private struct WatchSignedInPages: View {
                     .navigationTitle("Nutrition")
                     .tag(Page.nutrition)
                 WatchEndOfDayPage(runtime: runtime, account: account)
-                    .navigationTitle("Today")
+                    .navigationTitle("End of day")
                     .tag(Page.estimate)
                 WatchAccountPage(runtime: runtime, account: account, actions: actions)
                     .navigationTitle("Account")

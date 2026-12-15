@@ -79,6 +79,27 @@ final class NutritionLogTimelineTests: XCTestCase {
         XCTAssertNil(NutritionTimeline.closestLoggedId([], to: "12:00"))
     }
 
+    func testWatchSuggestsNearestOpenPlannedSlotAndSummarisesSlotNames() {
+        let day = NutritionDay(
+            id: "d", logDate: "2026-11-12", nutritionPlanId: "p",
+            nutritionLogMeals: [NutritionLogMeal(id: "g", name: "Breakfast bowl", slotTime: "07:15:00", position: 0)],
+            nutritionLogEntries: [entry("banana", time: "07:15:00")]
+        )
+        let items = NutritionTimeline.items(day: day, selectedPlan: plan)
+        // 07:15 has logged food, so it is never suggested.
+        XCTAssertEqual(NutritionTimeline.suggestedPlannedSlot(items, near: "07:20")?.key, "13:00")
+        // A late lunch is still offered before dinner; ties favour the earlier slot.
+        XCTAssertEqual(NutritionTimeline.suggestedPlannedSlot(items, near: "14:30")?.key, "13:00")
+        XCTAssertEqual(NutritionTimeline.suggestedPlannedSlot(items, near: "17:15")?.key, "13:00")
+        XCTAssertEqual(NutritionTimeline.suggestedPlannedSlot(items, near: "17:16")?.key, "21:30")
+        // Another day: the first open slot.
+        XCTAssertEqual(NutritionTimeline.suggestedPlannedSlot(items, near: nil)?.key, "13:00")
+        XCTAssertNil(NutritionTimeline.suggestedPlannedSlot(NutritionTimeline.items(day: day, selectedPlan: nil), near: "12:00"))
+
+        XCTAssertEqual(NutritionTimeline.itemNames(items[0]), "Breakfast bowl, banana")
+        XCTAssertEqual(NutritionTimeline.itemNames(items[2]), "rice")
+    }
+
     func testNextPlannedSlotSkipsSlotsWithSameTimeFood() throws {
         let day = NutritionDay(
             id: "d", logDate: "2026-11-12", nutritionPlanId: "p",

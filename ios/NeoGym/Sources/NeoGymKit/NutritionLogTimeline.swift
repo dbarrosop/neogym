@@ -88,6 +88,40 @@ public extension NutritionTimeline {
         return closest?.id
     }
 
+    /// Watch Nutrition page suggestion: the planned slot with nothing logged at
+    /// its time that is nearest the given local time (ties favour the earlier
+    /// slot), so a meal eaten a little late is still offered. Without a time
+    /// (another day) it is the first such slot. Untimed slots are offered only
+    /// when no timed slot is open.
+    static func suggestedPlannedSlot(
+        _ items: [NutritionTimelineItem], near time: String?
+    ) -> NutritionPlanTimeSlot<NutritionPlanEntry>? {
+        let open = items.compactMap { item -> NutritionPlanTimeSlot<NutritionPlanEntry>? in
+            if case .planned(let slot, hasLoggedFood: false) = item { return slot }
+            return nil
+        }
+        guard let time, let now = IntakeGrouping.minutesOfDay(time) else { return open.first }
+        var best: (slot: NutritionPlanTimeSlot<NutritionPlanEntry>, distance: Int)?
+        for slot in open {
+            guard let minute = IntakeGrouping.minutesOfDay(slot.key) else { continue }
+            let distance = abs(minute - now)
+            if distance < (best?.distance ?? Int.max) { best = (slot, distance) }
+        }
+        return best?.slot ?? open.first
+    }
+
+    /// "Breakfast bowl, Banana": what a collapsed slot contains, meals first.
+    static func itemNames(_ item: NutritionTimelineItem) -> String {
+        switch item {
+        case let .logged(slot):
+            let names = slot.mealGroups.map(\.name)
+                + slot.entries.filter { $0.kind == .standalone }.map(\.entry.snapshotFoodName)
+            return names.joined(separator: ", ")
+        case let .planned(slot, _):
+            return slot.entries.map(\.displayLabel).joined(separator: ", ")
+        }
+    }
+
     /// Open by default: the latest logged slot and the next planned slot.
     static func defaultExpandedIds(_ items: [NutritionTimelineItem]) -> Set<String> {
         var ids = Set<String>()

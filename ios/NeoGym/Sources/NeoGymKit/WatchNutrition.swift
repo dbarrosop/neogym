@@ -89,6 +89,7 @@ public final class WatchNutritionModel: ObservableObject {
     public var busy: Bool { state.isLoading || isSaving }
 
     private let repository: NutritionFoodMealRepository
+    private let graphQL: any GraphQLServicing
     private var intake: DailyIntakeViewModel
     private let didSave: @MainActor () -> Void
 
@@ -99,6 +100,7 @@ public final class WatchNutritionModel: ObservableObject {
         let scoped = WatchNutritionGraphQL(base: graphQL, canAccess: canAccess, onFailure: onFailure)
         let repository = NutritionFoodMealRepository(graphQL: scoped, dayOnly: true)
         self.repository = repository
+        self.graphQL = scoped
         let selection = NutritionLogDateSelection(now: now)
         self.selection = selection
         intake = DailyIntakeViewModel(date: selection.date, repository: repository)
@@ -127,6 +129,17 @@ public final class WatchNutritionModel: ObservableObject {
     public func foods() async throws -> [Food] { try await repository.listFoods() }
     public func meals() async throws -> [Meal] { try await repository.listMeals() }
     public func plans() async throws -> [NutritionPlan] { try await repository.listPlans().filter { !$0.isArchived } }
+
+    /// Library IDs of the most recently logged standalone foods and meal groups,
+    /// newest first and deduplicated. Only IDs are read; names and macros come
+    /// from the current library so a recent row logs today's recipe.
+    public func recentLogs() async throws -> WatchRecentLogs {
+        let data: WatchRecentLogsData = try await graphQL.execute(
+            query: WatchRecentLogs.query, variables: nil, operationName: "WatchRecentLogs"
+        )
+        return WatchRecentLogs(foodIds: data.nutritionLogEntries.compactMap(\.foodId),
+                               mealIds: data.nutritionLogMeals.compactMap(\.mealId))
+    }
 
     /// Returns nil for a confirmed write, even if the following read failed.
     /// A draft opened on a different day or on a since-replaced row cannot save.
@@ -201,6 +214,54 @@ public final class WatchNutritionModel: ObservableObject {
                                                 slotTime: draft.time)
         }
     }
+}
+
+public struct WatchRecentLogs: Sendable, Equatable {
+    public static let limit = 5
+    public let foodIds: [String]
+    public let mealIds: [String]
+
+    public init(foodIds: [String], mealIds: [String]) {
+        self.foodIds = Self.unique(foodIds)
+        self.mealIds = Self.unique(mealIds)
+    }
+
+    public func foods(in library: [Food]) -> [Food] { Self.pick(foodIds, from: library) }
+    public func meals(in library: [Meal]) -> [Meal] {
+        Self.pick(mealIds, from: library.filter { !$0.mealIngredients.isEmpty })
+    }
+
+    private static func unique(_ ids: [String]) -> [String] {
+        var seen = Set<String>()
+        return ids.filter { seen.insert($0).inserted }
+    }
+
+    private static func pick<T: Identifiable>(_ ids: [String], from library: [T]) -> [T] where T.ID == String {
+        let byId = Dictionary(library.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        return Array(ids.compactMap { byId[$0] }.prefix(limit))
+    }
+
+    static let query = """
+    query WatchRecentLogs {
+      nutritionLogEntries(
+        where: { foodId: { _is_null: false }, nutritionLogMealId: { _is_null: true } }
+        order_by: [{ createdAt: desc }]
+        limit: 40
+      ) {
+        foodId
+      }
+      nutritionLogMeals(where: { mealId: { _is_null: false } }, order_by: [{ createdAt: desc }], limit: 20) {
+        mealId
+      }
+    }
+    """
+}
+
+private struct WatchRecentLogsData: Decodable, Sendable {
+    struct Entry: Decodable, Sendable { let foodId: String? }
+    struct Group: Decodable, Sendable { let mealId: String? }
+    let nutritionLogEntries: [Entry]
+    let nutritionLogMeals: [Group]
 }
 
 /// Check the live watch identity at each request boundary, including the

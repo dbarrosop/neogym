@@ -140,13 +140,20 @@ the previous 6 local calendar days.
 ## Watch day log
 
 The signed-in watch's **Nutrition** page shows logged kcal and protein, carbs and
-fat for the selected local day, alongside plan totals when present. **Day log**
+fat for the selected local day, alongside plan totals when present. With a
+selected plan, a card under the macros offers one planned slot with nothing
+logged at its time and a one-tap **Log** at the plan's slot time: today, the open
+slot nearest the current local time (so a late lunch is still offered, the
+earlier slot winning a tie); on another date, the first open slot. This is
+nearest-time, unlike iPhone Today's later-only **Next in plan**. **Day log**
 pushes the scrollable timeline; arrows change dates, and tapping a non-today
 date returns to today. The date selection also applies to **+**. Choose an active
 plan or clear the link below the timeline. Already-linked archived plans still
 supply targets and slots. A dashed planned slot logs all its items at once.
-Planned slots that share a time with logged food start collapsed and ask before
-appending. The watch does not edit templates or clear an entire day.
+Planned slots that share a time with logged food collapse to one "Also planned"
+line under the logged card and ask before appending. Planned outlines use a
+dashed strong border (3.9:1 on black). Collapsed headers list the slot's item
+names under the time and kcal; logged headers carry a check glyph. The watch does not edit templates or clear an entire day.
 
 On opening a date, only the **Logged** slot nearest the watch's local time of
 day starts expanded. The earlier time wins a tie; untimed entries start collapsed.
@@ -155,7 +162,12 @@ time and kcal stay visible. The clock does not move the selection while browsing
 and manual choices survive edits and successful same-day refreshes. Changing
 dates or reopening Day log resets the choices.
 
-**+** opens searchable saved foods and meals. Time defaults to now. Use −/+
+**+** opens searchable saved foods and meals behind a Foods/Meals segmented
+track. Up to five **Recent** items of the selected kind sit above Search: the
+`WatchRecentLogs` query reads only the IDs of recent standalone food entries and
+logged meal groups, resolved against the current library (deleted or empty
+meals drop out); a failed read leaves just the full list. Successful logs, saves
+and deletes play a success haptic; failures play an error haptic with the alert. Time defaults to now. Use −/+
 for 10 g steps, or tap the amount for the Digital Crown and exact text input.
 Tap the time beside Log or Save to open the time picker. Tap a logged food
 to edit grams/time or delete it. A meal's editor changes its display name

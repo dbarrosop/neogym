@@ -10,6 +10,8 @@ struct WatchNutritionPage: View {
     @State private var dayLogOpen = false
     @State private var presentation: NutritionPresentation?
     @State private var warning: String?
+    @State private var saved = 0
+    @State private var failed = 0
 
     private var day: String {
         model.date == model.selection.today ? "Today" : DateOnly.formatShort(model.date)
@@ -63,6 +65,8 @@ struct WatchNutritionPage: View {
             .nutritionWarning($warning)
         }
         .nutritionWarning($warning, enabled: presentation == nil)
+        .sensoryFeedback(.success, trigger: saved)
+        .sensoryFeedback(.error, trigger: failed)
     }
 
     @ViewBuilder private func content(_ payload: DailyIntakePayload) -> some View {
@@ -77,9 +81,13 @@ struct WatchNutritionPage: View {
             )
             .id(model.date)
         } else {
-            WatchNutritionOverview(payload: payload, day: day, add: { present(.add) }) {
-                dayLogOpen = true
-            }
+            // Today suggests the open planned slot nearest the clock; other days the first.
+            WatchNutritionOverview(
+                payload: payload, day: day,
+                now: model.date == model.selection.today ? IntakeGrouping.currentTimeInputValue() : nil,
+                add: { present(.add) }, log: { dayLogOpen = true },
+                logSlot: { submit(.logSlot($0, confirmedOverlap: false)) }
+            )
         }
     }
 
@@ -95,8 +103,10 @@ struct WatchNutritionPage: View {
             if let message = await model.perform(change, for: date) {
                 if model.state.errorMessage != nil { presentation = nil }
                 warning = message
+                failed += 1
             } else {
                 presentation = nil
+                saved += 1
             }
         }
     }
@@ -130,8 +140,11 @@ private extension View {
 struct WatchNutritionOverview: View {
     let payload: DailyIntakePayload
     let day: String
+    /// Local "HH:mm" when the displayed date is today, otherwise nil.
+    let now: String?
     let add: () -> Void
     let log: () -> Void
+    let logSlot: (NutritionPlanTimeSlot<NutritionPlanEntry>) -> Void
 
     @ScaledMetric(relativeTo: .caption) private var smallLabel: CGFloat = 12
 
@@ -166,6 +179,11 @@ struct WatchNutritionOverview: View {
                     macro("Fat", eaten.fat, goal?.fat, WatchPalette.textSecondary)
                 }
                 .font(compact ? .system(size: smallLabel) : .caption)
+                if let slot = NutritionTimeline.suggestedPlannedSlot(
+                    NutritionTimeline.items(day: payload.day, selectedPlan: payload.selectedPlan), near: now
+                ) {
+                    nextSlot(slot)
+                }
                 HStack(spacing: 8) {
                     Button(action: log) {
                         Label(day == "Today" ? "Day log" : day, systemImage: "list.bullet")
@@ -184,6 +202,43 @@ struct WatchNutritionOverview: View {
             }
             .padding(.horizontal, 4)
         }
+    }
+
+    /// One tap logs the suggested slot at its planned time. Only slots with
+    /// nothing logged at their time are suggested, so no confirmation is needed.
+    private func nextSlot(_ slot: NutritionPlanTimeSlot<NutritionPlanEntry>) -> some View {
+        let names = slot.entries.map(\.displayLabel).joined(separator: ", ")
+        let kcal = NutritionMacroText.whole(slot.totals.kcal)
+        return HStack(spacing: 6) {
+            VStack(alignment: .leading, spacing: 1) {
+                ViewThatFits(in: .horizontal) {
+                    Text("\(slot.label) · \(kcal) kcal").fixedSize()
+                    Text(slot.label).fixedSize()
+                }
+                .font(.caption2)
+                .foregroundStyle(WatchPalette.textSecondary)
+                Text(names).font(.footnote.weight(.semibold)).lineLimit(1)
+            }
+            .monospacedDigit()
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Planned at \(slot.label): \(names), \(kcal) kilocalories")
+            Button { logSlot(slot) } label: {
+                Text("Log")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 12)
+                    .frame(minWidth: 44, minHeight: 36)
+                    .background(WatchPalette.accentFill, in: Capsule())
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Log \(slot.label) from plan")
+        }
+        .padding(.leading, 9)
+        .padding(.trailing, 4)
+        .background(WatchPalette.card, in: RoundedRectangle(cornerRadius: 14))
     }
 
     private func macro(_ name: String, _ amount: Double, _ target: Double?, _ tint: Color) -> some View {

@@ -86,7 +86,8 @@ private struct WatchFixtureView: View {
         switch scene.page {
         case "account", "account-debug": return "Account"
         case "diagnostics": return "Diagnostics"
-        case "today", "today-empty", "end-of-day", "end-of-day-pending", "end-of-day-error": return "Today"
+        case "today", "today-empty": return "Today"
+        case "end-of-day", "end-of-day-pending", "end-of-day-error": return "End of day"
         default: return "NeoGym"
         }
     }

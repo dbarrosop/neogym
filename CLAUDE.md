@@ -197,7 +197,8 @@ server revocation. A Nhost Cloud dashboard PAT is not an app-user Auth PAT.
 Signed-in watch users page vertically between
 Today (balance so far = logged consumed minus active+resting burned, the
 resting/active bar and In/Out), Nutrition (daily intake against the selected plan,
-Day log and + for saved foods/meals), End of day (the ≈ Net/Burned estimate card, the
+a one-tap Log for the open planned slot nearest the clock, Day log and + for
+recent/saved foods/meals), End of day (its own title; the ≈ Net/Burned estimate card, the
 7-day average net, Refresh and the sync time) and Account (initial, uncached Auth
 name, "Signed in from iPhone", Health status and watch-only sign-out). The
 watch Day log opens only the logged slot nearest the current local time;

@@ -158,11 +158,12 @@ and `NeoGym.app/PlugIns/NeoGymWidgets.appex`.
 A paired iPhone is required for companion installation; the watch subsequently
 uses its own internet connection and privately rotating Nhost SDK session.
 
-**Nutrition on the watch.** From Today, turn the Crown to Nutrition. Tap **+**
-for a saved food or meal, or **Day log** for dated entries and planned slots.
+**Nutrition on the watch.** From Today, turn the Crown to Nutrition. With a plan
+selected, tap **Log** on the planned slot card under the macros to log it at its
+planned time. Tap **+** for a recent or saved food or meal, or **Day log** for dated entries and planned slots.
 Use the arrows to change days; tap the date to return to today. Choose or change
 the day's plan below the timeline. Only the logged time closest to now starts
-expanded. Tap any **Logged** header to show or hide its foods and meals, then
+expanded; collapsed headers name their items. Tap any logged header to show or hide its foods and meals, then
 tap an item to edit it. Use −/+ for 10 g steps or tap the amount to adjust by
 Crown or enter exact grams. Tap the time beside Log or Save to change it.
 A meal's foods are below its time and Save button. Delete asks first. These

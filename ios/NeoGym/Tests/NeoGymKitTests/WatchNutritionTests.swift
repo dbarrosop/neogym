@@ -168,6 +168,31 @@ final class WatchNutritionTests: XCTestCase {
         XCTAssertEqual(requests.map(\.operationName), ["WatchNutritionDay", "PlansIndex", "MealsIndex", "FoodsIndex"])
     }
 
+    func testRecentLogsReadOnlyIdsAndResolveAgainstTheCurrentLibrary() async throws {
+        let fake = FakeGraphQLService(replies: [.json(.object([
+            "nutritionLogEntries": .array(["b", "a", "b", "gone", "c", "d", "e", "f"].map {
+                .object(["foodId": .string($0)])
+            }),
+            "nutritionLogMeals": .array([.object(["mealId": .string("empty")]), .object(["mealId": .string("bowl")])])
+        ]))])
+        let recent = try await model(fake).recentLogs()
+        XCTAssertEqual(recent.foodIds, ["b", "a", "gone", "c", "d", "e", "f"])
+        let library = ["a", "b", "c", "d", "e", "f"].map {
+            Food(id: $0, name: $0, isPublic: true, kcalPer100g: .integer(1), fatPer100g: .integer(0),
+                 carbsPer100g: .integer(0), proteinPer100g: .integer(0), fiberPer100g: .integer(0),
+                 sugarPer100g: .integer(0))
+        }
+        XCTAssertEqual(recent.foods(in: library).map(\.id), ["b", "a", "c", "d", "e"])
+        let bowl = Meal(id: "bowl", name: "Bowl", mealIngredients: [
+            MealIngredient(id: "i", foodId: "a", grams: .integer(100), position: 0, food: library[0])
+        ])
+        XCTAssertEqual(recent.meals(in: [Meal(id: "empty", name: "Empty"), bowl]).map(\.id), ["bowl"])
+        let requests = await fake.requestsSnapshot()
+        XCTAssertEqual(requests.map(\.operationName), ["WatchRecentLogs"])
+        XCTAssertTrue(requests[0].query.contains("nutritionLogMealId: { _is_null: true }"))
+        XCTAssertFalse(requests[0].query.contains("snapshot"))
+    }
+
     func testMidnightRefreshDoesNotRetargetAnOpenEditor() async throws {
         let fake = FakeGraphQLService(replies: [day, empty])
         let first = try XCTUnwrap(DateOnly.parse(date))

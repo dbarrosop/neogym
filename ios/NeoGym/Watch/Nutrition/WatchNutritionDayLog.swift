@@ -33,7 +33,9 @@ struct WatchNutritionDayLog: View {
                     case .logged(let slot):
                         let expanded = loggedOverrides[item.id] ?? (closest == item.id)
                         VStack(alignment: .leading, spacing: 5) {
-                            WatchSlotToggle(time: slot.label, status: "Logged", kcal: slot.totals.kcal, expanded: expanded) {
+                            WatchSlotToggle(time: slot.label, kcal: slot.totals.kcal,
+                                            detail: NutritionTimeline.itemNames(item), logged: true,
+                                            expanded: expanded) {
                                 loggedOverrides[item.id] = !expanded
                             }
                             .background(WatchPalette.card, in: RoundedRectangle(cornerRadius: 14))
@@ -133,11 +135,32 @@ struct WatchPlannedSlot: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             if overlap {
-                WatchSlotToggle(time: slot.label, status: "Planned", kcal: slot.totals.kcal, expanded: expanded) {
-                    expanded.toggle()
+                // Same time as logged food: one quiet line under the logged card.
+                Button { expanded.toggle() } label: {
+                    HStack(spacing: 5) {
+                        ViewThatFits(in: .horizontal) {
+                            Text("Also planned · \(NutritionMacroText.whole(slot.totals.kcal)) kcal").fixedSize()
+                            Text("Planned · \(NutritionMacroText.whole(slot.totals.kcal)) kcal").fixedSize()
+                            Text("Planned").fixedSize()
+                        }
+                        .font(.caption)
+                        .foregroundStyle(WatchPalette.textSecondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        Image(systemName: expanded ? "chevron.up" : "chevron.down")
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(WatchPalette.textSecondary)
+                            .accessibilityHidden(true)
+                    }
+                    .padding(.horizontal, 9)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Also planned at \(slot.label), \(NutritionMacroText.whole(slot.totals.kcal)) kilocalories")
+                .accessibilityValue(expanded ? "Expanded" : "Collapsed")
+                .accessibilityHint(expanded ? "Hide planned items" : "Show planned items")
             } else {
-                WatchSlotHeading(time: slot.label, status: "Planned", kcal: slot.totals.kcal)
+                WatchSlotHeading(time: slot.label, kcal: slot.totals.kcal, detail: "Planned", logged: false)
                     .padding([.horizontal, .top], 9)
             }
             if !overlap || expanded {
@@ -147,7 +170,7 @@ struct WatchPlannedSlot: View {
         .monospacedDigit()
         .overlay {
             RoundedRectangle(cornerRadius: 16)
-                .strokeBorder(WatchPalette.separator, style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                .strokeBorder(WatchPalette.strongBorder, style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
                 .allowsHitTesting(false)
         }
     }
@@ -175,8 +198,9 @@ struct WatchPlannedSlot: View {
                 if overlap { confirming = true }
                 else { log(.logSlot(slot, confirmedOverlap: false)) }
             } label: {
-                Text("Log \(slot.label)").frame(minHeight: 44)
+                Text("Log").frame(minHeight: 44)
             }
+            .accessibilityLabel("Log \(slot.label)")
             .buttonStyle(.watchCapsule(next && !overlap ? .primary : .secondary))
             .confirmationDialog("Log at \(slot.label)?", isPresented: $confirming, titleVisibility: .visible) {
                 Button("Add planned items") { log(.logSlot(slot, confirmedOverlap: true)) }
@@ -190,22 +214,23 @@ struct WatchPlannedSlot: View {
 
 private struct WatchSlotToggle: View {
     let time: String
-    let status: String
     let kcal: Double
+    let detail: String
+    let logged: Bool
     let expanded: Bool
     let toggle: () -> Void
 
     var body: some View {
         Button(action: toggle) {
             HStack(spacing: 5) {
-                WatchSlotHeading(time: time, status: status, kcal: kcal)
+                WatchSlotHeading(time: time, kcal: kcal, detail: detail, logged: logged)
                 Image(systemName: expanded ? "chevron.up" : "chevron.down")
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(WatchPalette.textSecondary)
                     .accessibilityHidden(true)
             }
             .padding(.horizontal, 9)
-            .padding(.vertical, 3)
+            .padding(.vertical, 6)
             .frame(minHeight: 48)
             .contentShape(Rectangle())
         }
@@ -215,37 +240,61 @@ private struct WatchSlotToggle: View {
     }
 }
 
+/// Time and kcal on the first line; what the slot holds (or "Planned") below.
+/// Logged slots carry a check glyph; the solid/dashed card is the other cue.
 private struct WatchSlotHeading: View {
     let time: String
-    let status: String
     let kcal: Double
+    let detail: String
+    let logged: Bool
+
+    private var kcalText: String { "\(NutritionMacroText.whole(kcal)) kcal" }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            ViewThatFits(in: .horizontal) {
-                titleLine
-                titleLine.font(.caption2.width(.condensed))
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(time).fontWeight(.semibold)
-                    Text(status).foregroundStyle(WatchPalette.accentSoftText)
+        // 40 mm: when time and kcal cannot share a line, kcal leads the second.
+        ViewThatFits(in: .horizontal) {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 4) {
+                    timeLabel
+                    Spacer(minLength: 4)
+                    Text(kcalText).foregroundStyle(WatchPalette.textSecondary).fixedSize()
+                }
+                detailLabel(detail)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                timeLabel
+                if logged {
+                    Text("\(kcalText) · \(detail)").foregroundStyle(WatchPalette.textSecondary).lineLimit(1)
+                } else {
+                    Text(kcalText).foregroundStyle(WatchPalette.textSecondary).lineLimit(1)
+                    detailLabel(detail)
                 }
             }
-            Text("\(NutritionMacroText.whole(kcal)) kcal")
-                .foregroundStyle(WatchPalette.textSecondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .font(.caption)
         .monospacedDigit()
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(time), \(logged ? "Logged" : "Planned"), "
+            + (logged ? "\(detail), " : "") + "\(NutritionMacroText.whole(kcal)) kilocalories")
         .accessibilityAddTraits(.isHeader)
     }
 
-    private var titleLine: some View {
+    private var timeLabel: some View {
         HStack(spacing: 4) {
+            if logged {
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.caption2)
+                    .foregroundStyle(WatchPalette.accentSoftText)
+            }
             Text(time).fontWeight(.semibold).fixedSize()
-            Spacer(minLength: 0)
-            Text(status).foregroundStyle(WatchPalette.accentSoftText).fixedSize()
         }
+    }
+
+    private func detailLabel(_ text: String) -> some View {
+        Text(text)
+            .foregroundStyle(logged ? WatchPalette.textSecondary : WatchPalette.accentSoftText)
+            .lineLimit(1)
     }
 }
 
