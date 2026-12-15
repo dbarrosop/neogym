@@ -199,7 +199,7 @@ Today (balance so far = logged consumed minus active+resting burned, the
 resting/active bar and In/Out), Nutrition (daily intake against the selected plan,
 a one-tap Log for the open planned slot nearest the clock, Day log and + for
 recent/saved foods/meals), End of day (its own title; the ≈ Net/Burned estimate card, the
-7-day average net, Refresh and the sync time) and Account (initial, uncached Auth
+7-day average net, and the sync time beside an icon-only Refresh) and Account (initial, uncached Auth
 name, "Signed in from iPhone", Health status and watch-only sign-out). The
 watch Day log opens only the logged slot nearest the current local time;
 each logged header toggles its contents independently. An Allow

@@ -109,22 +109,45 @@ struct WatchEndOfDayPage<Runtime: WatchPageRuntime, Account: WatchPageAccount>: 
                 WatchValueRow(label: "7-day avg", value: display?.sevenDayAverage ?? KcalText.missing)
                     .padding(.horizontal, 4)
 
-                Button {
-                    Task { await runtime.refreshFromPage() }
-                } label: {
-                    Label("Refresh", systemImage: "arrow.clockwise")
+                // Sync time and an icon-only Refresh share one row so the page fits.
+                HStack(spacing: 4) {
+                    Group {
+                        if let snapshot = runtime.snapshot {
+                            Text(snapshot.pendingBackend == true
+                                 ? "Health estimate \(snapshot.updatedAt, style: .time)"
+                                 : "Synced \(snapshot.updatedAt, style: .time)")
+                        } else {
+                            Text("Not synced yet")
+                        }
+                    }
+                    .font(WatchType.small)
+                    .foregroundStyle(WatchPalette.textTertiary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    Button {
+                        Task { await runtime.refreshFromPage() }
+                    } label: {
+                        Group {
+                            if runtime.isRefreshing {
+                                ProgressView()
+                            } else {
+                                Image(systemName: "arrow.clockwise")
+                                    .font(.system(size: 17, weight: .semibold))
+                                    .foregroundStyle(WatchPalette.accentText)
+                            }
+                        }
+                        .frame(width: 44, height: 44)
+                        .background(WatchPalette.fill, in: Circle())
+                        .contentShape(Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(runtime.isRefreshing || !runtime.contextReady || account.isReadingProfile)
+                    .accessibilityLabel("Refresh")
+                    .accessibilityHint("Reads today's numbers again")
                 }
-                .buttonStyle(.watchCapsule())
-                .disabled(runtime.isRefreshing || !runtime.contextReady || account.isReadingProfile)
-                .accessibilityHint("Reads today's numbers again")
+                .padding(.leading, 4)
 
-                if let snapshot = runtime.snapshot {
-                    Text(snapshot.pendingBackend == true
-                         ? "Health estimate \(snapshot.updatedAt, style: .time)"
-                         : "Synced \(snapshot.updatedAt, style: .time)")
-                        .font(WatchType.small)
-                        .foregroundStyle(WatchPalette.textTertiary)
-                }
                 if let error = account.profileError {
                     WatchNote(text: "\(error) Tap Refresh to retry.")
                 }

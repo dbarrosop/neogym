@@ -158,7 +158,7 @@ struct WatchNutritionOverview: View {
         let eaten = payload.loggedTotals
         let goal = payload.targetTotals
         return ScrollView {
-            VStack(alignment: .leading, spacing: compact ? 4 : 7) {
+            VStack(alignment: .leading, spacing: compact ? 4 : 5) {
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
                     Text(NutritionMacroText.whole(eaten.kcal))
                         .font(compact ? .title3.bold() : .title2.bold())
@@ -173,27 +173,36 @@ struct WatchNutritionOverview: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
                 .accessibilityElement(children: .combine)
-                VStack(spacing: compact ? 2 : 4) {
+                // Three columns rather than three rows keep the page on one screen.
+                HStack(alignment: .top, spacing: compact ? 6 : 8) {
                     macro("Protein", eaten.protein, goal?.protein, WatchPalette.chart1)
                     macro("Carbs", eaten.carbs, goal?.carbs, WatchPalette.carbs)
                     macro("Fat", eaten.fat, goal?.fat, WatchPalette.textSecondary)
                 }
-                .font(compact ? .system(size: smallLabel) : .caption)
                 if let slot = NutritionTimeline.suggestedPlannedSlot(
                     NutritionTimeline.items(day: payload.day, selectedPlan: payload.selectedPlan), near: now
                 ) {
                     nextSlot(slot)
                 }
+                // Compact 34 pt controls keep the whole page on one screen.
                 HStack(spacing: 8) {
                     Button(action: log) {
                         Label(day == "Today" ? "Day log" : day, systemImage: "list.bullet")
-                            .frame(minHeight: 44)
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(WatchPalette.accentText)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                            .frame(maxWidth: .infinity, minHeight: 34)
+                            .background(WatchPalette.fill, in: Capsule())
+                            .contentShape(Capsule())
                     }
-                    .buttonStyle(.watchCapsule())
+                    .buttonStyle(.plain)
                     Button(action: add) {
-                        Image(systemName: "plus").font(.headline)
-                            .frame(width: 44, height: 44)
+                        Image(systemName: "plus").font(.body.weight(.semibold))
+                            .foregroundStyle(.white)
+                            .frame(width: 34, height: 34)
                             .background(WatchPalette.accentFill, in: Circle())
+                            .contentShape(Circle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Log food or meal for \(day)")
@@ -228,33 +237,33 @@ struct WatchNutritionOverview: View {
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 12)
-                    .frame(minWidth: 44, minHeight: 36)
+                    .frame(minWidth: 44, minHeight: 30)
                     .background(WatchPalette.accentFill, in: Capsule())
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
+                    .contentShape(Capsule())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Log \(slot.label) from plan")
         }
         .padding(.leading, 9)
         .padding(.trailing, 4)
+        .padding(.vertical, 4)
         .background(WatchPalette.card, in: RoundedRectangle(cornerRadius: 14))
     }
 
     private func macro(_ name: String, _ amount: Double, _ target: Double?, _ tint: Color) -> some View {
         let value = NutritionMacroText.whole(amount)
         let goal = target.map { NutritionMacroText.whole($0) }
-        return VStack(spacing: 1) {
-            HStack(spacing: 3) {
-                Text(name).foregroundStyle(WatchPalette.textSecondary)
-                Spacer(minLength: 0)
-                Text(value).fontWeight(.semibold)
-                if let goal { Text("/ \(goal)").foregroundStyle(WatchPalette.textSecondary) }
-                Text("g").foregroundStyle(WatchPalette.textSecondary)
+        return VStack(alignment: .leading, spacing: 2) {
+            Text(name)
+                .font(.system(size: smallLabel))
+                .foregroundStyle(WatchPalette.textSecondary)
+            HStack(alignment: .firstTextBaseline, spacing: 0) {
+                Text(value).font(.footnote.weight(.semibold))
+                Text(goal.map { "/\($0)" } ?? " g")
+                    .font(.system(size: smallLabel))
+                    .foregroundStyle(WatchPalette.textSecondary)
             }
             .monospacedDigit()
-            .lineLimit(1)
-            .minimumScaleFactor(0.8)
             if let target, target > 0 {
                 GeometryReader { bounds in
                     Capsule().fill(WatchPalette.fill)
@@ -265,6 +274,9 @@ struct WatchNutritionOverview: View {
                 .frame(height: 3)
             }
         }
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(name), \(value) grams" + (goal.map { " of \($0)" } ?? ""))
     }

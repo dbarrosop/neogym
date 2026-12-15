@@ -206,7 +206,7 @@ from a privileged Nhost Cloud dashboard PAT. Watch-only sign-out erases it.
 Signed-in users page vertically between Today (balance so far = consumed minus
 burned, the resting/active bar, In and Out), Nutrition (daily intake, day log
 and quick add), End of day (the ≈ Net/Burned
-estimate, the 7-day average net, Refresh and the sync time) and Account (a
+estimate, the 7-day average net, and the sync time beside an icon-only Refresh) and Account (a
 locally cached name, revalidated by uncached Auth `GET /user` in the background,
 "Signed in from iPhone", Health status and watch-only sign-out; blank names
 become “Athlete”). An Allow Health access page comes first until read access has

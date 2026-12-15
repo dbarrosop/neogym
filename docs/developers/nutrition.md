@@ -140,7 +140,7 @@ the previous 6 local calendar days.
 ## Watch day log
 
 The signed-in watch's **Nutrition** page shows logged kcal and protein, carbs and
-fat for the selected local day, alongside plan totals when present. With a
+fat (three compact columns) for the selected local day, alongside plan totals when present. The page is sized to fit one screen on 40 and 46 mm without scrolling. With a
 selected plan, a card under the macros offers one planned slot with nothing
 logged at its time and a one-tap **Log** at the plan's slot time: today, the open
 slot nearest the current local time (so a late lunch is still offered, the
