@@ -122,6 +122,7 @@ private struct WatchSignedInPages: View {
         // Never start nutrition traffic just because Today appeared.
         .onChange(of: shouldReadNutrition, initial: true) { _, ready in
             if ready { Task { await nutrition.load() } }
+            else { nutrition.cancelDayRead() }
         }
     }
 

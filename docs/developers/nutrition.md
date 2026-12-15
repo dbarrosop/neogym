@@ -180,7 +180,12 @@ on the phone or web.
 `WatchNutritionModel` uses the watch's managed SDK session, not a phone relay.
 `WatchNutritionDay` reads one date with its linked plan; catalogs load on demand.
 The stack is scoped to the signed-in owner. Requests check eligibility before
-and after execution. The day, libraries and drafts are in memory only. There
+and after execution. Foreground account checks pause day reads without a
+connection error or loss of the previous same-day view. Leaving the page or
+entering the background cancels a standalone read. A new eligible trigger
+replaces a read that is at least 30 seconds old and ignores late results.
+Neither cancellation nor replacement applies to a write or its read-back.
+The day, libraries and drafts are in memory only. There
 is no offline write queue. The shared `DailyIntakeViewModel` handles missing-day
 creation, provenance, slot materialization and reload. A failed write confirmation
 requires checking the log again, not a blind retry. Confirmed writes request a

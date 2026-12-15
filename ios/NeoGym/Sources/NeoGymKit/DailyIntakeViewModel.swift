@@ -87,10 +87,16 @@ public final class DailyIntakeViewModel: ObservableObject {
         await setDate(IntakeGrouping.addLocalDateDays(date, days: days))
     }
 
+    /// The watch coordinates replaceable reads and needs the original error
+    /// to distinguish a paused account check from a network failure.
+    func loadFresh() async throws {
+        state = .loaded(try await repository.openDailyIntake(date: date))
+    }
+
     public func load() async {
         state = .loading(previous: state.value)
         do {
-            state = .loaded(try await repository.openDailyIntake(date: date))
+            try await loadFresh()
         } catch where GraphQLDomainError.isCancellation(error) {
             state = state.cancellationFallback
         } catch {

@@ -89,7 +89,14 @@ public final class WatchNutritionModel: ObservableObject {
     public var busy: Bool { state.isLoading || isSaving }
 
     private let repository: NutritionFoodMealRepository
-    private let graphQL: any GraphQLServicing
+    private let graphQL: WatchNutritionGraphQL
+    private struct DayRead {
+        let startedAt: Date
+        let candidate: DailyIntakeViewModel
+        let task: Task<Void, Error>
+        let previous: Loadable<DailyIntakePayload>
+    }
+    private var dayRead: DayRead?
     private var intake: DailyIntakeViewModel
     private let didSave: @MainActor () -> Void
 
@@ -108,22 +115,47 @@ public final class WatchNutritionModel: ObservableObject {
     }
 
     public func load(date: String? = nil, now: Date = AppClock.now()) async {
-        guard !busy else { return }
+        guard !isSaving, graphQL.canAccess() else { return }
+        if let dayRead {
+            guard WatchRefreshSchedule.isStaleRefresh(startedAt: dayRead.startedAt, now: now) else { return }
+            cancelDayRead()
+        }
         var next = selection
         next.refreshToday(now: now)
         if let date { next.select(date) }
-        if next.date != intake.date {
-            state = .idle
-            intake = DailyIntakeViewModel(date: next.date, repository: repository)
-        }
+        if next.date != selection.date { state = .idle }
         selection = next
-        state = .loading(previous: state.value)
-        await intake.load()
-        if case .loaded = intake.state {
-            state = intake.state
-        } else {
-            state = .failed(message: "Couldn’t load the log. Check your connection.", previous: state.value)
+
+        // A replaced request can finish late. Isolate its model as well as its
+        // result: future mutations must use the day that actually won the read.
+        let candidate = DailyIntakeViewModel(date: next.date, repository: repository)
+        let task = Task { try await candidate.loadFresh() }
+        let previous = state
+        dayRead = DayRead(startedAt: now, candidate: candidate, task: task, previous: previous)
+        state = .loading(previous: previous.value)
+        let result = await task.result
+        guard dayRead?.candidate === candidate else { return }
+        dayRead = nil
+        switch result {
+        case .success where graphQL.canAccess():
+            intake = candidate
+            state = candidate.state
+        case .failure(let error) where !(error is WatchNutritionAccessPaused) && graphQL.canAccess():
+            state = .failed(message: "Couldn’t load the log. Check your connection.", previous: previous.value)
+        default:
+            // Account validation is temporary, not a network error. Preserve
+            // any unconfirmed-write warning rather than enabling a second Log.
+            state = previous
         }
+    }
+
+    /// The next eligible page/foreground transition starts a new read. Never
+    /// interrupt a write, including its creation or read-back steps.
+    public func cancelDayRead() {
+        guard let dayRead else { return }
+        self.dayRead = nil
+        dayRead.task.cancel()
+        state = dayRead.previous
     }
 
     public func foods() async throws -> [Food] { try await repository.listFoods() }
@@ -264,6 +296,8 @@ private struct WatchRecentLogsData: Decodable, Sendable {
     let nutritionLogMeals: [Group]
 }
 
+private struct WatchNutritionAccessPaused: Error {}
+
 /// Check the live watch identity at each request boundary, including the
 /// follow-up operations after creating a missing day.
 private struct WatchNutritionGraphQL: GraphQLServicing {
@@ -275,14 +309,16 @@ private struct WatchNutritionGraphQL: GraphQLServicing {
         _ type: T.Type, query: String, variables: [String: JSONValue]?, operationName: String?
     ) async throws -> T {
         try Task.checkCancellation()
-        guard await canAccess() else { throw GraphQLDomainError.missingData(operationName: operationName) }
+        guard await canAccess() else { throw WatchNutritionAccessPaused() }
+        let result: T
         do {
-            let result = try await base.execute(type, query: query, variables: variables, operationName: operationName)
-            guard await canAccess() else { throw GraphQLDomainError.missingData(operationName: operationName) }
-            return result
+            result = try await base.execute(type, query: query, variables: variables, operationName: operationName)
         } catch {
-            if !(error is CancellationError) { await onFailure(error) }
+            if !Task.isCancelled, !(error is CancellationError) { await onFailure(error) }
             throw error
         }
+        try Task.checkCancellation()
+        guard await canAccess() else { throw WatchNutritionAccessPaused() }
+        return result
     }
 }

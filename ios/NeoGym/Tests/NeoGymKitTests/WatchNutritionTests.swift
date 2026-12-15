@@ -227,23 +227,24 @@ final class WatchNutritionTests: XCTestCase {
         let fake = FakeGraphQLService(replies: [
             empty, .json(.object(["insertNutritionDay": .object(["id": .string("new-day")])]))
         ])
-        let paused = PausedDayCreation(fake: fake)
+        let paused = PausedReply(fake: fake, pauseAt: 2)
         let log = model(paused) { self.allowed }
         await log.load(date: date)
         let change = WatchNutritionChange.selectPlan(NutritionPlan(id: "plan", name: "Training"))
         let pending = Task {
             // End the wait even if a regression rejects the change before the request.
-            defer { paused.creating.continuation.finish() }
+            defer { paused.started.continuation.finish() }
             return await log.perform(change, for: log.date)
         }
-        for await _ in paused.creating.stream { break }
+        await paused.waitForRequest()
         XCTAssertTrue(log.busy)
         let duplicate = await log.perform(change, for: log.date)
         XCTAssertNotNil(duplicate)
-        await log.load(date: "2026-06-26")
+        log.cancelDayRead()
+        await log.load(date: "2026-06-26", now: AppClock.now().addingTimeInterval(60))
         XCTAssertEqual(log.date, date)
         allowed = false
-        paused.resume.continuation.finish()
+        await paused.release()
         let result = await pending.value
         XCTAssertNotNil(result)
         XCTAssertEqual(saves, 0)
@@ -263,18 +264,117 @@ final class WatchNutritionTests: XCTestCase {
     }
 }
 
-private struct PausedDayCreation: GraphQLServicing {
+extension WatchNutritionTests {
+    func testAccountValidationKeepsSameDayAndRejectsLatePayload() async {
+        let fake = FakeGraphQLService(replies: [day, empty, empty])
+        let paused = PausedReply(fake: fake, pauseAt: 2)
+        let log = model(paused) { self.allowed }
+        await log.load(date: date)
+        allowed = false
+        await log.load()
+        XCTAssertEqual(log.state.value?.loggedTotals.kcal, 250)
+        XCTAssertNil(log.state.errorMessage)
+        let requests = await fake.requestsSnapshot()
+        XCTAssertEqual(requests.count, 1)
+
+        allowed = true
+        let pending = Task {
+            defer { paused.started.continuation.finish() }
+            await log.load()
+        }
+        await paused.waitForRequest()
+        allowed = false
+        await paused.release()
+        await pending.value
+        XCTAssertEqual(log.state.value?.loggedTotals.kcal, 250)
+        XCTAssertNil(log.state.errorMessage)
+        XCTAssertFalse(log.busy)
+
+        allowed = true
+        await log.load()
+        XCTAssertNil(log.state.value?.day)
+        XCTAssertNil(log.state.errorMessage)
+    }
+
+    func testNewTriggerReplacesOnlyStaleReadAndLateReplyCannotChangeMutationDay() async throws {
+        let fake = FakeGraphQLService(replies: [
+            empty, day, .json(.object(["deleteNutritionLogMeal": .object(["id": .string("log-meal-1")])])), empty
+        ])
+        let paused = PausedReply(fake: fake, pauseAt: 1)
+        let log = model(paused)
+        let start = try XCTUnwrap(DateOnly.parse(date))
+        let first = Task {
+            defer { paused.started.continuation.finish() }
+            await log.load(now: start)
+        }
+        await paused.waitForRequest()
+        await log.load(now: start.addingTimeInterval(5))
+        XCTAssertTrue(log.busy)
+        let requests = await fake.requestsSnapshot()
+        XCTAssertEqual(requests.count, 1)
+        await log.load(now: start.addingTimeInterval(31))
+        XCTAssertEqual(log.state.value?.loggedTotals.kcal, 250)
+        await paused.release()
+        await first.value
+        XCTAssertNil(log.state.errorMessage)
+        let group = try XCTUnwrap(log.state.value?.day?.nutritionLogMeals.first)
+        let result = await log.perform(.delete(.group(group)), for: date, now: start.addingTimeInterval(32))
+        XCTAssertNil(result)
+        let operations = await fake.requestsSnapshot().map(\.operationName)
+        XCTAssertEqual(operations, ["WatchNutritionDay", "WatchNutritionDay", "DeleteNutritionLogMeal", "WatchNutritionDay"])
+    }
+
+    func testCancelledReadRestoresUnconfirmedWriteWarning() async throws {
+        let fake = FakeGraphQLService(replies: [day, .missingData, empty])
+        let paused = PausedReply(fake: fake, pauseAt: 3)
+        let log = model(paused)
+        await log.load(date: date)
+        let group = try XCTUnwrap(log.state.value?.day?.nutritionLogMeals.first)
+        _ = await log.perform(.delete(.group(group)), for: date)
+        let warning = try XCTUnwrap(log.state.errorMessage)
+        let pending = Task {
+            defer { paused.started.continuation.finish() }
+            await log.load()
+        }
+        await paused.waitForRequest()
+        log.cancelDayRead()
+        XCTAssertFalse(log.busy)
+        await paused.release()
+        await pending.value
+        XCTAssertEqual(log.state.errorMessage, warning)
+    }
+}
+
+/// Deliberately ignores task cancellation until the test releases the reply.
+private actor PausedReply: GraphQLServicing {
     let fake: FakeGraphQLService
-    let creating = AsyncStream<Void>.makeStream()
-    let resume = AsyncStream<Void>.makeStream()
+    private let pauseAt: Int
+    let started = AsyncStream<Void>.makeStream()
+    private var continuation: CheckedContinuation<Void, Never>?
+
+    init(fake: FakeGraphQLService, pauseAt: Int) {
+        self.fake = fake
+        self.pauseAt = pauseAt
+    }
+
+    func waitForRequest() async {
+        for await _ in started.stream { break }
+    }
+
+    func release() {
+        continuation?.resume()
+        continuation = nil
+    }
 
     func execute<T: Decodable & Sendable>(
         _ type: T.Type, query: String, variables: [String: JSONValue]?, operationName: String?
     ) async throws -> T {
         let reply = try await fake.execute(type, query: query, variables: variables, operationName: operationName)
-        if operationName == "CreateNutritionDay" {
-            creating.continuation.yield()
-            for await _ in resume.stream { break }
+        if await fake.requestsSnapshot().count == pauseAt {
+            await withCheckedContinuation {
+                continuation = $0
+                started.continuation.yield()
+            }
         }
         return reply
     }
