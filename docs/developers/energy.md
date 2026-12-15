@@ -543,8 +543,8 @@ Today pages and complication eventually use post-sync values, including food
 logs recorded on another device. An observer delivery first attempts a local
 seven-day Health read; for a same-owner snapshot whose last known server row was
 imported or absent, today's valid metric totals can be saved and displayed before
-any account or backend request. The watch app's End of day page labels this
-provisional value "Health estimate <time>"; neither complication family marks it. A
+any account or backend request. The watch app's End of day page shows it under
+the same "Last sync <time>" label as a backend read; no surface marks it as provisional. A
 manual/edited row or legacy snapshot without known provenance is never overlaid.
 The last-known server intake remains unchanged; a server-side manual edit
 since the last backend read can briefly differ until fresh reconciliation.

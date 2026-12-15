@@ -304,8 +304,8 @@ before its network reconciliation and saves an estimate only when its same-owner
 same-day backend snapshot says today's row is imported or absent. Manually
 edited rows and older snapshots with unknown provenance are not overlaid;
 intake remains the last known server value. This is provisional until a fresh
-backend read: the watch app's End of day page labels it "Health estimate <time>",
-but neither complication family marks provisional values. Phone-side manual
+backend read, but no watch surface marks it as provisional: End of day shows
+"Last sync <time>" for it and for backend reads. Phone-side manual
 edits made since the last server read may briefly supersede it. A file-backed
 watchOS background URLSession upload sends one idempotent GraphQL upsert for the
 last seven dates instead of holding a chain of GraphQL calls through suspension. Hasura inserts missing dates and

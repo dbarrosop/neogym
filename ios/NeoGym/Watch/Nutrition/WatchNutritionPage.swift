@@ -179,6 +179,7 @@ struct WatchNutritionOverview: View {
                     macro("Carbs", eaten.carbs, goal?.carbs, WatchPalette.carbs)
                     macro("Fat", eaten.fat, goal?.fat, WatchPalette.textSecondary)
                 }
+                .padding(.bottom, compact ? 3 : 8)
                 if let slot = NutritionTimeline.suggestedPlannedSlot(
                     NutritionTimeline.items(day: payload.day, selectedPlan: payload.selectedPlan), near: now
                 ) {

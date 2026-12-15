@@ -365,9 +365,9 @@ The estimate retains server intake; `WatchLocalEnergyPolicy.overlay` merges a
 pending estimate with a backend read after a failed sync or a newer local read.
 Only energy totals and their timestamp stay local; intake, resting baseline,
 plan kcal and 7-day average net always use that fresh backend result (including
-nil values). The watch app's End of day page labels it
-"Health estimate <time>" until a fresh backend reconciliation. Neither
-complication family marks provisional estimates. The app requests `reloadTimelines`
+nil values). The watch app's End of day page shows the same
+"Last sync <time>" label for it as for a backend read; no surface marks
+provisional estimates. The app requests `reloadTimelines`
 only when displayed values, owner or pending status change, or after clearing
 on sign-out. `WatchWidgetReloadGate` allows at most one background app request
 per 15 minutes, persisting the time and deferred flag in watch-only defaults;

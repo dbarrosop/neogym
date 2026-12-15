@@ -113,9 +113,8 @@ struct WatchEndOfDayPage<Runtime: WatchPageRuntime, Account: WatchPageAccount>: 
                 HStack(spacing: 4) {
                     Group {
                         if let snapshot = runtime.snapshot {
-                            Text(snapshot.pendingBackend == true
-                                 ? "Health estimate \(snapshot.updatedAt, style: .time)"
-                                 : "Synced \(snapshot.updatedAt, style: .time)")
+                            // Provisional Health estimates and backend reads share one label.
+                            Text("Last sync \(snapshot.updatedAt, style: .time)")
                         } else {
                             Text("Not synced yet")
                         }
@@ -130,14 +129,14 @@ struct WatchEndOfDayPage<Runtime: WatchPageRuntime, Account: WatchPageAccount>: 
                     } label: {
                         Group {
                             if runtime.isRefreshing {
-                                ProgressView()
+                                ProgressView().scaleEffect(0.6)
                             } else {
                                 Image(systemName: "arrow.clockwise")
-                                    .font(.system(size: 17, weight: .semibold))
+                                    .font(.system(size: 13, weight: .semibold))
                                     .foregroundStyle(WatchPalette.accentText)
                             }
                         }
-                        .frame(width: 44, height: 44)
+                        .frame(width: 30, height: 30)
                         .background(WatchPalette.fill, in: Circle())
                         .contentShape(Circle())
                     }

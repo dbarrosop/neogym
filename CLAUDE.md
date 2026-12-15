@@ -292,8 +292,8 @@ and refreshes energy even if the account name is unchanged. The watch saves a
 fresh token-free, today-only App Group snapshot after each successful backend
 read. On an eligible HealthKit delivery it first reads local daily totals and,
 only for a same-owner snapshot known to represent an imported or absent backend
-row, saves a provisional Health estimate (labeled on the watch app's End of day
-page) and requests WidgetKit reload when visible values change. Manual/edited or
+row, saves a provisional Health estimate (shown under End of day's ordinary
+"Last sync <time>" label) and requests WidgetKit reload when visible values change. Manual/edited or
 legacy unknown-provenance rows are never locally overlaid. In the background it enqueues one seven-day, idempotent
 GraphQL upsert via a file-backed watchOS background URLSession upload; Hasura's
 conflict predicate updates only rows still labeled "Imported from Apple Health"
@@ -320,8 +320,8 @@ receipts prove the watch face updated. The rectangular complication's title
 changes from "Balance so far" to "Balance at <time>" once its snapshot is an hour
 old, using a pre-scheduled timeline entry. An unchanged-value backend read may
 leave that displayed time unchanged until WidgetKit requests another timeline.
-Neither complication family marks provisional Health estimates; only the watch
-app's End of day page labels them.
+No watch surface marks provisional Health estimates; End of day shows
+"Last sync <time>" for both provisional and backend snapshots.
 The widget has no Keychain or HealthKit access;
 blocking auth changes/sign-out clear its snapshot. Watch App Group and HealthKit background-delivery signing
 capabilities must be provisioned for physical-device validation. The watch
