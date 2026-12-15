@@ -161,7 +161,9 @@ uses its own internet connection and privately rotating Nhost SDK session.
 **Nutrition on the watch.** From Today, turn the Crown to Nutrition. With a plan
 selected, tap **Log** on the planned slot card under the macros to log it at its
 planned time. Tap **+** for a recent or saved food or meal, or **Day log** for dated entries and planned slots.
-Use the arrows to change days; tap the date to return to today. Choose or change
+Use the arrows to change days; tap the date to return to today. A browsed date
+also applies to quick Log and **+**. Check the date beside the calories and
+on the planned card before logging. Choose or change
 the day's plan below the timeline. Only the logged time closest to now starts
 expanded; collapsed headers name their items. Tap any logged header to show or hide its foods and meals, then
 tap an item to edit it. Use −/+ for 10 g steps or tap the amount to adjust by

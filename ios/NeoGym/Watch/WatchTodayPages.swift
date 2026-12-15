@@ -81,7 +81,7 @@ struct WatchEndOfDayPage<Runtime: WatchPageRuntime, Account: WatchPageAccount>: 
     var body: some View {
         let display = todayDisplay(runtime)
         ScrollView {
-            VStack(spacing: 8) {
+            VStack(spacing: 5) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("By end of day")
                         .font(WatchType.caption)
@@ -138,7 +138,8 @@ struct WatchEndOfDayPage<Runtime: WatchPageRuntime, Account: WatchPageAccount>: 
                         }
                         .frame(width: 30, height: 30)
                         .background(WatchPalette.fill, in: Circle())
-                        .contentShape(Circle())
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .disabled(runtime.isRefreshing || !runtime.contextReady || account.isReadingProfile)

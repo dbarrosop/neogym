@@ -148,14 +148,19 @@ for an explicit check. Neither client repeats the write.
 ## Watch day log
 
 The signed-in watch's **Nutrition** page shows logged kcal and protein, carbs and
-fat (three compact columns) for the selected local day, alongside plan totals when present. The page is sized to fit one screen on 40 and 46 mm without scrolling. With a
-selected plan, a card under the macros offers one planned slot with nothing
+fat (three compact columns) for the selected local day, alongside plan totals
+when present. The summary fits one screen at the default text size on 40 and
+46 mm; the smaller watch puts P, C and F beside the values and keeps full
+VoiceOver names. Log, Day log and **+** have separate hit areas at least
+44 pt tall. With a selected plan, a card offers one planned slot with nothing
 logged at its time and a one-tap **Log** at the plan's slot time: today, the open
 slot nearest the current local time (so a late lunch is still offered, the
 earlier slot winning a tie); on another date, the first open slot. This is
 nearest-time, unlike iPhone Today's later-only **Next in plan**. **Day log**
 pushes the scrollable timeline; arrows change dates, and tapping a non-today
-date returns to today. The date selection also applies to **+**. Choose an active
+date returns to today. The date selection also applies to **+** and one-tap
+Log after leaving Day log. A non-today date appears beside the calories and
+in the planned card; VoiceOver names the day on both actions. Choose an active
 plan or clear the link below the timeline. Already-linked archived plans still
 supply targets and slots. A dashed planned slot logs all its items at once.
 Planned slots that share a time with logged food collapse to one "Also planned"
