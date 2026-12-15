@@ -178,7 +178,8 @@ final class WatchNutritionTests: XCTestCase {
         let recent = try await model(fake).recentLogs()
         XCTAssertEqual(recent.foodIds, ["b", "a", "gone", "c", "d", "e", "f"])
         let library = ["a", "b", "c", "d", "e", "f"].map {
-            Food(id: $0, name: $0, isPublic: true, kcalPer100g: .integer(1), fatPer100g: .integer(0),
+            // Public and private foods can share a name; both must keep their identity.
+            Food(id: $0, name: "Banana", isPublic: $0 != "b", kcalPer100g: .integer(1), fatPer100g: .integer(0),
                  carbsPer100g: .integer(0), proteinPer100g: .integer(0), fiberPer100g: .integer(0),
                  sugarPer100g: .integer(0))
         }

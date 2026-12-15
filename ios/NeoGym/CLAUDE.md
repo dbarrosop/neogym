@@ -282,7 +282,9 @@ choices are per visit; iPhone's latest-logged default is separate.
 The Nutrition page's one-tap planned card uses `NutritionTimeline.suggestedPlannedSlot`
 (nearest open slot to now, never one with same-time logged food, so it needs no
 overlap confirmation). The Add picker's Recent rows come from `recentLogs()`,
-an ID-only read resolved against the loaded library. Writes play
+an ID-only read resolved against the loaded library. Recent rows use the item
+ID, not the name. Keep each loaded library (even an empty one) for the life
+of the Add sheet, including while pushing and popping editors. Writes play
 `.sensoryFeedback` success/error haptics from `WatchNutritionPage`.
 Never automatically retry a log write. See [Watch day log](../../docs/developers/nutrition.md#watch-day-log).
 The [watch gallery](../../docs/ios/widgets-watch/README.md) includes 40 mm and

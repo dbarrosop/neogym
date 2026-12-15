@@ -11,30 +11,46 @@ struct WatchNutritionPicker: View {
     let day: String
     let submit: (WatchNutritionChange) -> Void
     @State private var section = WatchLogLibrary.foods
-    @State private var foods: [Food] = []
-    @State private var meals: [Meal] = []
-    @State private var state: Loadable<WatchLogLibrary> = .idle
+    @State private var foods: Loadable<[Food]> = .idle
+    @State private var meals: Loadable<[Meal]> = .idle
     @State private var recent: WatchRecentLogs?
 
+    private var state: Loadable<WatchLogLibrary> {
+        section == .foods ? foods.map { _ in .foods } : meals.map { _ in .meals }
+    }
+
     var body: some View {
-        WatchLogChoices(section: $section, state: state, foods: foods, meals: meals, recent: recent,
-                        day: day, retry: { Task { await load() } }, submit: submit)
-            .task(id: section) { await load() }
-            // Optional: a failed read leaves only the full library.
-            .task { recent = try? await model.recentLogs() }
+        WatchLogChoices(section: $section, state: state, foods: foods.value ?? [], meals: meals.value ?? [],
+                        recent: recent, day: day, retry: { Task { await load() } }, submit: submit)
+            .task(id: section) {
+                // An empty library is also a completed load. Keep the list
+                // mounted when returning from an editor in this sheet.
+                if state.value == nil { await load() }
+            }
+            .task {
+                if recent == nil { recent = try? await model.recentLogs() }
+            }
     }
 
     private func load() async {
-        state = .loading()
         let current = section
         do {
             switch current {
-            case .foods: foods = try await model.foods()
-            case .meals: meals = try await model.meals()
+            case .foods:
+                foods = .loading()
+                let result = try await model.foods()
+                if !Task.isCancelled { foods = .loaded(result) }
+            case .meals:
+                meals = .loading()
+                let result = try await model.meals()
+                if !Task.isCancelled { meals = .loaded(result) }
             }
-            if current == section, !Task.isCancelled { state = .loaded(current) }
         } catch {
-            if current == section, !Task.isCancelled { state = .failed(message: "Couldn’t open library.") }
+            guard !Task.isCancelled else { return }
+            switch current {
+            case .foods: foods = .failed(message: "Couldn’t open foods.")
+            case .meals: meals = .failed(message: "Couldn’t open meals.")
+            }
         }
     }
 }
@@ -97,14 +113,25 @@ struct WatchLogChoices: View {
     /// Recently logged items of this section, above Search, until a query is typed.
     @ViewBuilder private var recentChoices: some View {
         if query.isEmpty, let recent {
-            let rows: [(WatchNutritionDraft.Item, String, String)] = section == .foods
-                ? recent.foods(in: foods).map { (.food($0), $0.name, foodDetail($0)) }
-                : recent.meals(in: meals).map { (.meal($0), $0.name, mealDetail($0)) }
-            if !rows.isEmpty {
-                header("Recent")
-                ForEach(rows, id: \.1) { row in choice(row.0, row.1, row.2) }
-                header("All \(section.rawValue.lowercased())")
+            if section == .foods {
+                recentRows(recent.foods(in: foods)) { food in
+                    choice(.food(food), food.name, foodDetail(food))
+                }
+            } else {
+                recentRows(recent.meals(in: meals)) { meal in
+                    choice(.meal(meal), meal.name, mealDetail(meal))
+                }
             }
+        }
+    }
+
+    @ViewBuilder private func recentRows<Item: Identifiable, Row: View>(
+        _ items: [Item], @ViewBuilder row: @escaping (Item) -> Row
+    ) -> some View {
+        if !items.isEmpty {
+            header("Recent")
+            ForEach(items, content: row)
+            header("All \(section.rawValue.lowercased())")
         }
     }
 
