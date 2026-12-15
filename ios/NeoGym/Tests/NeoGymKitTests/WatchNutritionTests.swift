@@ -261,6 +261,8 @@ final class WatchNutritionTests: XCTestCase {
         XCTAssertNotNil(error)
         XCTAssertEqual(saves, 0)
         XCTAssertNotNil(log.state.errorMessage)
+        let requests = await fake.requestsSnapshot()
+        XCTAssertEqual(requests.map(\.operationName), ["WatchNutritionDay", "DeleteNutritionLogMeal"])
     }
 }
 

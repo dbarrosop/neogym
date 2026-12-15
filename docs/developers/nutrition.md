@@ -137,6 +137,14 @@ charts draw each metric's readings with an independent 7-day rolling average;
 each rolling body point uses available measurements from that point's date plus
 the previous 6 local calendar days.
 
+## Missing log receipts
+
+A missing update or delete receipt for a logged row (or a missing day-plan
+update receipt) is not success. On iPhone the log reloads once, reports that
+the change could not be confirmed, and closes editors for rows that disappeared.
+If the read fails, refresh manually before retrying. The watch instead asks
+for an explicit check. Neither client repeats the write.
+
 ## Watch day log
 
 The signed-in watch's **Nutrition** page shows logged kcal and protein, carbs and

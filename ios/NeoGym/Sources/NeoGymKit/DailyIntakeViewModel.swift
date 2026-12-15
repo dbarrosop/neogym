@@ -57,7 +57,11 @@ public final class DailyIntakeViewModel: ObservableObject {
     public private(set) var date: String
     private let repository: any NutritionFoodMealRepositoryProtocol
 
-    public init(date: String, repository: any NutritionFoodMealRepositoryProtocol) {
+    @Published public private(set) var receiptRefreshCount = 0
+    private let reloadOnMissingReceipt: Bool
+
+    public init(date: String, repository: any NutritionFoodMealRepositoryProtocol, reloadOnMissingReceipt: Bool = true) {
+        self.reloadOnMissingReceipt = reloadOnMissingReceipt
         self.date = IntakeGrouping.isValidLocalDate(date) ? date : IntakeGrouping.formatLocalDate()
         self.repository = repository
     }
@@ -159,8 +163,7 @@ public final class DailyIntakeViewModel: ObservableObject {
             await load()
             return true
         } catch {
-            mutationState = .failed(message: GraphQLDomainError.map(error).localizedDescription, previous: nil)
-            return false
+            return await existingRowFailed(error)
         }
     }
 
@@ -318,8 +321,7 @@ public final class DailyIntakeViewModel: ObservableObject {
             await load()
             return true
         } catch {
-            mutationState = .failed(message: GraphQLDomainError.map(error).localizedDescription, previous: nil)
-            return false
+            return await existingRowFailed(error)
         }
     }
 
@@ -344,8 +346,7 @@ public final class DailyIntakeViewModel: ObservableObject {
             await load()
             return true
         } catch {
-            mutationState = .failed(message: GraphQLDomainError.map(error).localizedDescription, previous: nil)
-            return false
+            return await existingRowFailed(error)
         }
     }
 
@@ -368,8 +369,7 @@ public final class DailyIntakeViewModel: ObservableObject {
             await load()
             return true
         } catch {
-            mutationState = .failed(message: GraphQLDomainError.map(error).localizedDescription, previous: nil)
-            return false
+            return await existingRowFailed(error)
         }
     }
 
@@ -381,8 +381,7 @@ public final class DailyIntakeViewModel: ObservableObject {
             await load()
             return true
         } catch {
-            mutationState = .failed(message: GraphQLDomainError.map(error).localizedDescription, previous: nil)
-            return false
+            return await existingRowFailed(error)
         }
     }
 
@@ -394,8 +393,7 @@ public final class DailyIntakeViewModel: ObservableObject {
             await load()
             return true
         } catch {
-            mutationState = .failed(message: GraphQLDomainError.map(error).localizedDescription, previous: nil)
-            return false
+            return await existingRowFailed(error)
         }
     }
 
@@ -421,6 +419,24 @@ public final class DailyIntakeViewModel: ObservableObject {
 }
 
 private extension DailyIntakeViewModel {
+    /// A concurrent editor may have removed the target. Reconcile with a read,
+    /// never a second write. The watch owns its own explicit-check flow.
+    func existingRowFailed(_ error: Error) async -> Bool {
+        let domain = GraphQLDomainError.map(error)
+        guard case .missingData = domain, reloadOnMissingReceipt else {
+            mutationState = .failed(message: domain.localizedDescription)
+            return false
+        }
+        do {
+            try await loadFresh()
+            receiptRefreshCount += 1
+            mutationState = .failed(message: "Couldn’t confirm the change. Check the refreshed log before trying again.")
+        } catch {
+            mutationState = .failed(message: "Couldn’t confirm the change or refresh the log. Pull to refresh before trying again.")
+        }
+        return false
+    }
+
     private func materializeSelectedPlan(
         _ selectedPlan: NutritionPlan,
         slotTimeByKey: [String: String],

@@ -61,6 +61,17 @@ struct DailyIntakeView: View {
             await loadWeek()
         }
         .onChange(of: reloadToken) { Task { await reload() } }
+        .onChange(of: viewModel.receiptRefreshCount) {
+            // A missing receipt can refresh away the row being edited. The
+            // banner belongs to the day, not to an editor for a vanished row.
+            Task { await loadWeek() }
+            if let item = editingEntry, !viewModel.allEntries.contains(where: { $0.id == item.entry.id }) {
+                editingEntry = nil
+            }
+            if let item = editingGroup, viewModel.day?.nutritionLogMeals.contains(where: { $0.id == item.group.id }) != true {
+                editingGroup = nil
+            }
+        }
         .refreshable { await reload() }
         .toolbar { toolbar }
         .sheet(item: $logRequest) { request in

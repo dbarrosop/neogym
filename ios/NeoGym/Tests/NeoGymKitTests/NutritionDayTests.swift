@@ -395,6 +395,36 @@ final class NutritionDayMutationRepositoryTests: XCTestCase {
 
 @MainActor
 final class DailyIntakeViewModelTests: XCTestCase {
+    func testMissingDeleteReceiptExplainsAndRefreshesWithoutRetry() async {
+        func log(_ days: [JSONValue]) -> FakeGraphQLReply {
+            .json(.object(["nutritionDays": .array(days), "nutritionPlans": .array([]),
+                           "meals": .array([]), "foods": .array([]), "dailyEnergyEntries": .array([])]))
+        }
+        let fake = FakeGraphQLService(replies: [
+            log([nutritionDayFixture]), .json(.object(["deleteNutritionLogEntry": .null])), log([])
+        ])
+        let model = DailyIntakeViewModel(date: "2026-06-27", repository: NutritionFoodMealRepository(graphQL: fake))
+        await model.load()
+        XCTAssertTrue(model.allEntries.contains { $0.id == "entry-2" })
+        let deleted = await model.deleteEntry(id: "entry-2")
+        XCTAssertFalse(deleted)
+        XCTAssertTrue(model.allEntries.isEmpty)
+        XCTAssertNil(model.state.errorMessage)
+        XCTAssertEqual(model.mutationState.errorMessage, "Couldn’t confirm the change. Check the refreshed log before trying again.")
+        let requests = await fake.requestsSnapshot()
+        XCTAssertEqual(requests.map(\.operationName), ["DailyIntakeLog", "DeleteNutritionLogEntry", "DailyIntakeLog"])
+    }
+
+    func testMissingEditReceiptAndFailedRefreshDoesNotClaimSuccess() async {
+        let fake = FakeGraphQLService(replies: [.json(.object(["updateNutritionLogMeal": .null])), .missingData])
+        let model = DailyIntakeViewModel(date: "2026-06-27", repository: NutritionFoodMealRepository(graphQL: fake))
+        let updated = await model.updateMealGroup(id: "gone", name: "Lunch", position: 0, slotTime: "12:30")
+        XCTAssertFalse(updated)
+        XCTAssertTrue(model.mutationState.errorMessage?.contains("Pull to refresh") == true)
+        let requests = await fake.requestsSnapshot()
+        XCTAssertEqual(requests.map(\.operationName), ["UpdateNutritionLogMeal", "DailyIntakeLog"])
+    }
+
     func testViewModelLogsFoodWithDefaultNextPositionAndRefreshes() async throws {
         let fake = FakeGraphQLService(replies: [
             .json(.object([

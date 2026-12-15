@@ -649,7 +649,7 @@ public extension NutritionFoodMealRepository {
     }
 
     func updateNutritionDayPlan(dayId: String, nutritionPlanId: String?) async throws {
-        let _: UpdateNutritionDayData = try await graphQL.execute(
+        let data: UpdateNutritionDayData = try await graphQL.execute(
             query: Self.updateNutritionDayPlanMutation,
             variables: [
                 "id": GraphQLScalars.uuid(dayId),
@@ -657,6 +657,9 @@ public extension NutritionFoodMealRepository {
             ],
             operationName: "UpdateNutritionDayPlan"
         )
+        guard data.updateNutritionDay != nil else {
+            throw GraphQLDomainError.missingData(operationName: "UpdateNutritionDayPlan")
+        }
     }
 
     func deleteNutritionDay(id: String) async throws {
@@ -724,35 +727,47 @@ public extension NutritionFoodMealRepository {
     }
 
     func updateLogEntry(id: String, values: LogEntryUpdateValues) async throws {
-        let _: UpdateNutritionLogEntryData = try await graphQL.execute(
+        let data: UpdateNutritionLogEntryData = try await graphQL.execute(
             query: Self.updateNutritionLogEntryMutation,
             variables: ["id": GraphQLScalars.uuid(id), "set": Self.logEntryUpdateSet(values)],
             operationName: "UpdateNutritionLogEntry"
         )
+        guard data.updateNutritionLogEntry != nil else {
+            throw GraphQLDomainError.missingData(operationName: "UpdateNutritionLogEntry")
+        }
     }
 
     func updateLogMeal(id: String, values: LogMealUpdateValues) async throws {
-        let _: UpdateNutritionLogMealData = try await graphQL.execute(
+        let data: UpdateNutritionLogMealData = try await graphQL.execute(
             query: Self.updateNutritionLogMealMutation,
             variables: ["id": GraphQLScalars.uuid(id), "set": Self.logMealUpdateSet(values)],
             operationName: "UpdateNutritionLogMeal"
         )
+        guard data.updateNutritionLogMeal != nil else {
+            throw GraphQLDomainError.missingData(operationName: "UpdateNutritionLogMeal")
+        }
     }
 
     func deleteLogEntry(id: String) async throws {
-        let _: DeleteNutritionLogEntryData = try await graphQL.execute(
+        let data: DeleteNutritionLogEntryData = try await graphQL.execute(
             query: Self.deleteNutritionLogEntryMutation,
             variables: ["id": GraphQLScalars.uuid(id)],
             operationName: "DeleteNutritionLogEntry"
         )
+        guard data.deleteNutritionLogEntry != nil else {
+            throw GraphQLDomainError.missingData(operationName: "DeleteNutritionLogEntry")
+        }
     }
 
     func deleteLogMeal(id: String) async throws {
-        let _: DeleteNutritionLogMealData = try await graphQL.execute(
+        let data: DeleteNutritionLogMealData = try await graphQL.execute(
             query: Self.deleteNutritionLogMealMutation,
             variables: ["id": GraphQLScalars.uuid(id)],
             operationName: "DeleteNutritionLogMeal"
         )
+        guard data.deleteNutritionLogMeal != nil else {
+            throw GraphQLDomainError.missingData(operationName: "DeleteNutritionLogMeal")
+        }
     }
 }
 
@@ -824,7 +839,7 @@ private struct DailyIntakeLogData: Decodable, Sendable {
     let foods: [Food]
 }
 private struct InsertNutritionDayData: Decodable, Sendable { let insertNutritionDay: MutationIdPayload? }
-private struct UpdateNutritionDayData: Decodable, Sendable { let updateNutritionDay: MutationIdPayload }
+private struct UpdateNutritionDayData: Decodable, Sendable { let updateNutritionDay: MutationIdPayload? }
 private struct DeleteNutritionDayData: Decodable, Sendable { let deleteNutritionDay: MutationIdPayload? }
 private struct InsertNutritionLogEntryData: Decodable, Sendable { let insertNutritionLogEntry: MutationIdPayload? }
 private struct InsertNutritionLogMealData: Decodable, Sendable { let insertNutritionLogMeal: MutationIdPayload? }
@@ -832,10 +847,10 @@ private struct InsertSelectedPlanLogData: Decodable, Sendable {
     let insertNutritionLogMeals: AffectedRowsPayload?
     let insertNutritionLogEntries: AffectedRowsPayload?
 }
-private struct UpdateNutritionLogEntryData: Decodable, Sendable { let updateNutritionLogEntry: MutationIdPayload }
-private struct UpdateNutritionLogMealData: Decodable, Sendable { let updateNutritionLogMeal: MutationIdPayload }
-private struct DeleteNutritionLogEntryData: Decodable, Sendable { let deleteNutritionLogEntry: MutationIdPayload }
-private struct DeleteNutritionLogMealData: Decodable, Sendable { let deleteNutritionLogMeal: MutationIdPayload }
+private struct UpdateNutritionLogEntryData: Decodable, Sendable { let updateNutritionLogEntry: MutationIdPayload? }
+private struct UpdateNutritionLogMealData: Decodable, Sendable { let updateNutritionLogMeal: MutationIdPayload? }
+private struct DeleteNutritionLogEntryData: Decodable, Sendable { let deleteNutritionLogEntry: MutationIdPayload? }
+private struct DeleteNutritionLogMealData: Decodable, Sendable { let deleteNutritionLogMeal: MutationIdPayload? }
 private struct MutationIdPayload: Decodable, Sendable { let id: String }
 private struct AffectedRowsPayload: Decodable, Sendable {
     let affectedRows: Int?

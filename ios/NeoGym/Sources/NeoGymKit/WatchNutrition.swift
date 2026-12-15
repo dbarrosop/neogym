@@ -110,7 +110,7 @@ public final class WatchNutritionModel: ObservableObject {
         self.graphQL = scoped
         let selection = NutritionLogDateSelection(now: now)
         self.selection = selection
-        intake = DailyIntakeViewModel(date: selection.date, repository: repository)
+        intake = DailyIntakeViewModel(date: selection.date, repository: repository, reloadOnMissingReceipt: false)
         self.didSave = didSave
     }
 
@@ -128,7 +128,7 @@ public final class WatchNutritionModel: ObservableObject {
 
         // A replaced request can finish late. Isolate its model as well as its
         // result: future mutations must use the day that actually won the read.
-        let candidate = DailyIntakeViewModel(date: next.date, repository: repository)
+        let candidate = DailyIntakeViewModel(date: next.date, repository: repository, reloadOnMissingReceipt: false)
         let task = Task { try await candidate.loadFresh() }
         let previous = state
         dayRead = DayRead(startedAt: now, candidate: candidate, task: task, previous: previous)
