@@ -35,7 +35,14 @@ class SurfaceGalleryTests(unittest.TestCase):
 
     def test_registry_covers_shipping_families_and_explicit_states(self):
         scenes = TOOLS["specification"]()["scenes"]
-        self.assertEqual(len(scenes), 45)
+        self.assertEqual(len(scenes), 63)
+        nutrition = [row for row in scenes if row["kind"] == "watch-nutrition"]
+        self.assertEqual({row["page"] for row in nutrition if row["platform"] == "watch"},
+                         {"nutrition-" + page for page in ["overview", "day", "logged", "plan", "foods", "add",
+                                                           "time", "amount", "edit", "meal", "ingredient", "empty"]})
+        self.assertEqual({row["page"] for row in nutrition if row["platform"] == "watch-small"},
+                         {"nutrition-overview", "nutrition-day", "nutrition-logged",
+                          "nutrition-amount", "nutrition-time", "nutrition-edit"})
         self.assertEqual({row["family"] for row in scenes if row["kind"] == "balance"},
                          {"small", "medium", "inline", "rectangular", "circular"})
         self.assertEqual({(row["region"], row["variant"]) for row in scenes if row["kind"] == "rest"},
@@ -46,6 +53,14 @@ class SurfaceGalleryTests(unittest.TestCase):
                          "auth-error", "phone-signed-out", "clearing", "error", "diagnostics"} <= pages)
         self.assertEqual({row["family"] for row in scenes if row["kind"] == "complication"},
                          {"rectangular", "circular"})
+
+    def test_nutrition_capture_selects_both_watch_sizes_and_no_other_sections(self):
+        spec = TOOLS["specification"]()
+        groups = TOOLS["capture_groups"](spec, "watch", "watch-nutrition")
+        self.assertEqual({key: len(rows) for key, rows in groups.items()}, {"watch": 12, "watch-small": 6})
+        self.assertTrue(all(row["kind"] == "watch-nutrition" for rows in groups.values() for row in rows))
+        with self.assertRaisesRegex(ValueError, "No matching scenes"):
+            TOOLS["capture_groups"](spec, "phone", "watch-nutrition")
 
     def test_health_scene_keeps_normal_first_run_content_and_enabled_allow(self):
         scene = next(row for row in TOOLS["specification"]()["scenes"] if row["id"] == "watch-health")

@@ -264,8 +264,11 @@ public extension NutritionFoodMealRepositoryProtocol {
 public struct NutritionFoodMealRepository: NutritionFoodMealRepositoryProtocol {
     private let graphQL: any GraphQLServicing
 
-    public init(graphQL: any GraphQLServicing) {
+    private let dayOnly: Bool
+
+    public init(graphQL: any GraphQLServicing, dayOnly: Bool = false) {
         self.graphQL = graphQL
+        self.dayOnly = dayOnly
     }
 }
 
@@ -605,6 +608,16 @@ public extension NutritionFoodMealRepository {
     }
 
     func openDailyIntake(date: String) async throws -> DailyIntakePayload {
+        if dayOnly {
+            let data: WatchNutritionDayData = try await graphQL.execute(
+                query: Self.watchNutritionDayQuery,
+                variables: ["date": GraphQLScalars.date(date)],
+                operationName: "WatchNutritionDay"
+            )
+            let day = data.nutritionDays.first
+            return DailyIntakePayload(day: day, nutritionPlans: [day?.nutritionPlan].compactMap { $0 },
+                                      meals: [], foods: [])
+        }
         let data: DailyIntakeLogData = try await graphQL.execute(
             query: Self.dailyIntakeLogQuery,
             variables: [
@@ -701,10 +714,13 @@ public extension NutritionFoodMealRepository {
             ],
             operationName: "LogSelectedPlan"
         )
-        return PlanLogMutationResult(
-            mealRows: data.insertNutritionLogMeals?.affectedRows ?? 0,
-            entryRows: data.insertNutritionLogEntries?.affectedRows ?? 0
-        )
+        let meals = data.insertNutritionLogMeals?.affectedRows ?? 0
+        let entries = data.insertNutritionLogEntries?.affectedRows ?? 0
+        // Only a skipped @include branch can legitimately lack a receipt.
+        guard meals >= materialization.mealObjects.count, entries >= materialization.entryObjects.count else {
+            throw GraphQLDomainError.missingData(operationName: "LogSelectedPlan")
+        }
+        return PlanLogMutationResult(mealRows: meals, entryRows: entries)
     }
 
     func updateLogEntry(id: String, values: LogEntryUpdateValues) async throws {
@@ -799,6 +815,7 @@ private struct NutritionCalorieHistoryData: Decodable, Sendable {
     let nutritionDays: [NutritionCalorieHistoryDay]
     let dailyEnergyEntries: [DailyEnergy]
 }
+private struct WatchNutritionDayData: Decodable, Sendable { let nutritionDays: [NutritionDay] }
 private struct DailyIntakeLogData: Decodable, Sendable {
     let nutritionDays: [NutritionDay]
     let dailyEnergyEntries: [DailyEnergy]
@@ -807,7 +824,7 @@ private struct DailyIntakeLogData: Decodable, Sendable {
     let foods: [Food]
 }
 private struct InsertNutritionDayData: Decodable, Sendable { let insertNutritionDay: MutationIdPayload? }
-private struct UpdateNutritionDayData: Decodable, Sendable { let updateNutritionDay: MutationIdPayload? }
+private struct UpdateNutritionDayData: Decodable, Sendable { let updateNutritionDay: MutationIdPayload }
 private struct DeleteNutritionDayData: Decodable, Sendable { let deleteNutritionDay: MutationIdPayload? }
 private struct InsertNutritionLogEntryData: Decodable, Sendable { let insertNutritionLogEntry: MutationIdPayload? }
 private struct InsertNutritionLogMealData: Decodable, Sendable { let insertNutritionLogMeal: MutationIdPayload? }
@@ -815,10 +832,10 @@ private struct InsertSelectedPlanLogData: Decodable, Sendable {
     let insertNutritionLogMeals: AffectedRowsPayload?
     let insertNutritionLogEntries: AffectedRowsPayload?
 }
-private struct UpdateNutritionLogEntryData: Decodable, Sendable { let updateNutritionLogEntry: MutationIdPayload? }
-private struct UpdateNutritionLogMealData: Decodable, Sendable { let updateNutritionLogMeal: MutationIdPayload? }
-private struct DeleteNutritionLogEntryData: Decodable, Sendable { let deleteNutritionLogEntry: MutationIdPayload? }
-private struct DeleteNutritionLogMealData: Decodable, Sendable { let deleteNutritionLogMeal: MutationIdPayload? }
+private struct UpdateNutritionLogEntryData: Decodable, Sendable { let updateNutritionLogEntry: MutationIdPayload }
+private struct UpdateNutritionLogMealData: Decodable, Sendable { let updateNutritionLogMeal: MutationIdPayload }
+private struct DeleteNutritionLogEntryData: Decodable, Sendable { let deleteNutritionLogEntry: MutationIdPayload }
+private struct DeleteNutritionLogMealData: Decodable, Sendable { let deleteNutritionLogMeal: MutationIdPayload }
 private struct MutationIdPayload: Decodable, Sendable { let id: String }
 private struct AffectedRowsPayload: Decodable, Sendable {
     let affectedRows: Int?

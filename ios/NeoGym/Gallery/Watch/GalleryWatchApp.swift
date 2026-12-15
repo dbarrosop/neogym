@@ -44,7 +44,9 @@ private struct WatchFixtureView: View {
     }
 
     @ViewBuilder private var content: some View {
-        if scene.kind == "complication" {
+        if scene.kind == "watch-nutrition" {
+            GalleryWatchNutrition(page: scene.page ?? "")
+        } else if scene.kind == "complication" {
             VStack(spacing: 18) {
                 ComplicationGalleryView(
                     content: WatchComplicationContent(latest: runtime.snapshot, at: GalleryFixtures.now,
@@ -80,6 +82,7 @@ private struct WatchFixtureView: View {
 
     private var title: String {
         if scene.kind == "complication" { return "Fixture" }
+        if scene.kind == "watch-nutrition" { return "Nutrition" }
         switch scene.page {
         case "account", "account-debug": return "Account"
         case "diagnostics": return "Diagnostics"

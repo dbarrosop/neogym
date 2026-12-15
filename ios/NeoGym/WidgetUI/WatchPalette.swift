@@ -9,6 +9,7 @@ enum WatchPalette {
     static let accentSoft = Color(red: 0x1E / 255, green: 0x2A / 255, blue: 0x4D / 255)
     static let accentSoftText = Color(red: 0x8F / 255, green: 0xAD / 255, blue: 0xFF / 255)
     static let chart1 = Color(red: 0x5E / 255, green: 0x87 / 255, blue: 0xF5 / 255)
+    static let carbs = Color(red: 0xF5 / 255, green: 0xA3 / 255, blue: 0x5A / 255)
     static let chart2 = Color(red: 0xD9 / 255, green: 0x73 / 255, blue: 0x2C / 255)
     static let textSecondary = Color(red: 0xA1 / 255, green: 0xA1 / 255, blue: 0xAA / 255)
     static let textTertiary = Color(red: 0x8B / 255, green: 0x8B / 255, blue: 0x94 / 255)

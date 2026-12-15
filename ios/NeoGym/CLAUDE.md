@@ -271,8 +271,17 @@ read cannot sync. Before Health access is requested, the Allow Health access pag
 shows that same profile warning with a local Retry action calling account refresh.
 Allow stays disabled until profile validation succeeds; Health-permission errors
 remain separate notes.
-Signed-in watch pages are vertical: Today, End of day, Account (with an Allow
-Health access page first until access was requested). `WatchCapsuleButtonStyle`
+Signed-in watch pages are vertical: Today, Nutrition, End of day, Account (with an Allow
+Health access page first until access was requested). Nutrition opens its network-only
+day read on selection, not on launch. Keep the signed-in stack keyed by owner and
+check eligibility for each operation. `WatchNutritionModel` reuses `DailyIntakeViewModel`
+with a day-only query, lazy libraries and the same grouped-food and plan-slot rules.
+The watch Day log samples the local time on opening each date and expands only
+the closest timed log (`NutritionTimeline.closestLoggedId`). Manual disclosure
+choices are per visit; iPhone's latest-logged default is separate.
+Never automatically retry a log write. See [Watch day log](../../docs/developers/nutrition.md#watch-day-log).
+The [watch gallery](../../docs/ios/widgets-watch/README.md) includes 40 mm and
+46 mm production nutrition views with inert actions. `WatchCapsuleButtonStyle`
 reads `isEnabled` inside its rendered child view: disabled capsules dim the
 whole label and fill to 40%, while enabled presses retain 70% opacity.
 Account's watch-only Debug mode switch (`watchDebugMode.v1`, default off)

@@ -800,18 +800,12 @@ public final class NutritionPlanFormModel: ObservableObject {
     /// `existingTimes`, or noon when there are none. Wraps to the first free
     /// half hour of the day when the next hour would pass midnight.
     public static func suggestedSlotTime(after existingTimes: [String]) -> String {
-        let taken = Set(existingTimes.compactMap { minutesOfDay(IntakeGrouping.timeToInputValue($0)) })
+        let taken = Set(existingTimes.compactMap(IntakeGrouping.minutesOfDay))
         guard let latest = taken.max() else { return "12:00" }
         var candidates = [latest + 60]
         candidates += stride(from: 0, to: 24 * 60, by: 30).map { $0 }
         let free = candidates.first { $0 < 24 * 60 && !taken.contains($0) } ?? latest
         return String(format: "%02d:%02d", free / 60, free % 60)
-    }
-
-    private static func minutesOfDay(_ value: String) -> Int? {
-        let parts = value.split(separator: ":")
-        guard parts.count == 2, let hours = Int(parts[0]), let minutes = Int(parts[1]) else { return nil }
-        return hours * 60 + minutes
     }
 
     public func valuesForSubmit(availableMeals: [Meal], availableFoods: [Food] = []) -> NutritionPlanFormValues? {

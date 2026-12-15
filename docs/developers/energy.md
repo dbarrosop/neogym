@@ -398,7 +398,8 @@ snapshot for that day.
 ## Watch Energy and complication
 
 The signed-in watch app has vertical pages: **Today** (balance so far, the
-resting/active bar and In/Out), **End of day** (the estimate card with Net ≈ and
+resting/active bar and In/Out), [**Nutrition**](nutrition.md#watch-day-log)
+(intake, plan and daily log), **End of day** (the estimate card with Net ≈ and
 Burned ≈, the 7-day average net, Refresh and the sync time) and **Account**
 (initial, name, "Signed in from iPhone", Health status, Sign out). Until the
 watch has asked for Health access, an **Allow Health access** page comes first.

@@ -137,6 +137,47 @@ charts draw each metric's readings with an independent 7-day rolling average;
 each rolling body point uses available measurements from that point's date plus
 the previous 6 local calendar days.
 
+## Watch day log
+
+The signed-in watch's **Nutrition** page shows logged kcal and protein, carbs and
+fat for the selected local day, alongside plan totals when present. **Day log**
+pushes the scrollable timeline; arrows change dates, and tapping a non-today
+date returns to today. The date selection also applies to **+**. Choose an active
+plan or clear the link below the timeline. Already-linked archived plans still
+supply targets and slots. A dashed planned slot logs all its items at once.
+Planned slots that share a time with logged food start collapsed and ask before
+appending. The watch does not edit templates or clear an entire day.
+
+On opening a date, only the **Logged** slot nearest the watch's local time of
+day starts expanded. The earlier time wins a tie; untimed entries start collapsed.
+Tap any logged header to show or hide its foods and meals independently. The
+time and kcal stay visible. The clock does not move the selection while browsing,
+and manual choices survive edits and successful same-day refreshes. Changing
+dates or reopening Day log resets the choices.
+
+**+** opens searchable saved foods and meals. Time defaults to now. Use −/+
+for 10 g steps, or tap the amount for the Digital Crown and exact text input.
+Tap the time beside Log or Save to open the time picker. Tap a logged food
+to edit grams/time or delete it. A meal's editor changes its display name
+and time and lists its individual food snapshots; child edits
+preserve the parent's time. Removing the meal removes all its foods; removing
+one food does not remove its meal. Both require confirmation. Ad-hoc entries
+can be resized, retimed or deleted; create them or edit their per-100 g values
+on the phone or web.
+
+`WatchNutritionModel` uses the watch's managed SDK session, not a phone relay.
+`WatchNutritionDay` reads one date with its linked plan; catalogs load on demand.
+The stack is scoped to the signed-in owner. Requests check eligibility before
+and after execution. The day, libraries and drafts are in memory only. There
+is no offline write queue. The shared `DailyIntakeViewModel` handles missing-day
+creation, provenance, slot materialization and reload. A failed write confirmation
+requires checking the log again, not a blind retry. Confirmed writes request a
+fresh watch balance read after any in-flight refresh, even if reloading the day
+fails. Complication display remains subject to WidgetKit scheduling.
+
+[Watch gallery](../ios/widgets-watch/gallery.html#watch-nutrition) ·
+[Energy and complication](energy.md#watch-energy-and-complication)
+
 ## Logging from templates
 
 Meal-template and individual plan-meal logging use a nested insert of one `nutritionLogMeal` with child `nutritionLogEntries`. Each child entry must explicitly include the same `nutritionDayId` as the group; Hasura/Nhost nested inserts populate `nutritionLogMealId`, but not the direct day FK used by permissions and the composite same-day FK. The parent group and child entries should all carry the user-selected logged `slotTime` (default now for individual logging), while `nutritionPlanMealId` preserves which plan slot was used. `backend/tests/nutrition.test.ts` proves this shape early.

@@ -325,6 +325,12 @@ public enum IntakeGrouping {
         return "\(match[1]):\(match[2])"
     }
 
+    static func minutesOfDay(_ value: String) -> Int? {
+        let parts = timeToInputValue(value).split(separator: ":")
+        guard parts.count == 2, let hours = Int(parts[0]), let minutes = Int(parts[1]) else { return nil }
+        return hours * 60 + minutes
+    }
+
     public static func formatTimeOfDay(_ value: String?, locale: Locale = .current) -> String {
         let inputValue = timeToInputValue(value)
         guard !inputValue.isEmpty else { return "—" }

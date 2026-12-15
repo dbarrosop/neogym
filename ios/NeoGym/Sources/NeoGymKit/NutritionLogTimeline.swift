@@ -73,6 +73,21 @@ public extension NutritionTimeline {
         }?.id
     }
 
+    /// Watch day log: compare local clock minutes within the displayed day.
+    /// Timeline order breaks ties in favour of the earlier slot.
+    static func closestLoggedId(_ items: [NutritionTimelineItem], to time: String) -> String? {
+        guard let now = IntakeGrouping.minutesOfDay(time) else { return nil }
+        var closest: (id: String, distance: Int)?
+        for item in items where item.isLogged {
+            guard let minute = IntakeGrouping.minutesOfDay(item.key) else { continue }
+            let distance = abs(minute - now)
+            if distance < (closest?.distance ?? Int.max) {
+                closest = (item.id, distance)
+            }
+        }
+        return closest?.id
+    }
+
     /// Open by default: the latest logged slot and the next planned slot.
     static func defaultExpandedIds(_ items: [NutritionTimelineItem]) -> Set<String> {
         var ids = Set<String>()

@@ -196,9 +196,12 @@ revoke a PAT while the watch is offline; a stale/undelivered hint is not instant
 server revocation. A Nhost Cloud dashboard PAT is not an app-user Auth PAT.
 Signed-in watch users page vertically between
 Today (balance so far = logged consumed minus active+resting burned, the
-resting/active bar and In/Out), End of day (the ≈ Net/Burned estimate card, the
+resting/active bar and In/Out), Nutrition (daily intake against the selected plan,
+Day log and + for saved foods/meals), End of day (the ≈ Net/Burned estimate card, the
 7-day average net, Refresh and the sync time) and Account (initial, uncached Auth
-name, "Signed in from iPhone", Health status and watch-only sign-out). An Allow
+name, "Signed in from iPhone", Health status and watch-only sign-out). The
+watch Day log opens only the logged slot nearest the current local time;
+each logged header toggles its contents independently. An Allow
 Health access page comes first until read access has been requested. Account
 states without a usable session use a message layout (icon, title, one line,
 buttons) instead of red text; "Connect your iPhone · On iPhone: Me › Account ›
@@ -428,7 +431,7 @@ completeness gate; use a fresh credential-free simulator for its destructive
 fixture/recovery scenarios. The separate [Widgets & Watch catalog](docs/ios/widgets-watch/README.md)
 uses `ios/NeoGym/Gallery/project.yml` (not the production spec) and
 `Scripts/capture-surface-gallery.py` to render production views with fictional,
-inert inputs in disposable simulators. Its 45 captures and per-image manifest are
+inert inputs in disposable simulators. Its 63 captures (including 46 mm and 40 mm watch nutrition views) and per-image manifest are
 visual fixtures, not system-hosted widgets/watch faces/Live Activities or verified
 workflows. The iPhone walkthrough catalog uses its own capture profile and manifest.
 `NEOGYM_GALLERY` is defined only by the capture spec: it exposes fixture entry
@@ -728,7 +731,7 @@ Today replaces Nutrition › Overview: today's training, nutrition so far agains
   - Me: Journal shows label chips and entry cards; Account (`App/ProfileView.swift`) groups the profile, Change email, Apple Health / Apple Watch status (the watch row opens Connect Apple Watch), Connect an agent (MCP URL from NeoGymKit `AgentAccess` with copy), Appearance, Default rest and Sign out.
   - Shared presentation: `App/Components/MetricViews.swift` (`CardHeader`, `StatTile`, `MeterBar`, `MeterTrack`, `RingMeter`, `LegendItem`, `MetricValueText`, `AdaptiveRow`, which stacks rows at accessibility text sizes) and `App/Components/ListPrimitives.swift` (`SearchField`, `ListRow`, `RowSeparator`).
   - Editors, states and charts: Edit workout, journal entry, measurement and energy forms and the cardio entry sheet use the same grouped rows as the Nutrition editors (`App/Components/FormRows.swift`); workout and journal labels share `LabelChipsEditor`. Workout exercise rows reorder by native hold-and-drag; the grip marks draggable rows, and Options and VoiceOver actions offer Move up/down. Web workout rows likewise have a grip and tappable Options menu. Reorder stays in the draft until Save. `AppEmptyStateView` draws the States board's empty state (accent-soft icon tile, optional primary action, no card at section level), and deletes confirm with an action-sheet `confirmationDialog`. Chart value axes use NeoGymKit `ChartAxisScale` (three rounded labels in secondary text with units on the top tick, zero-based for counts, energy amounts and weekly/workout totals; signed change and Net share a centered zero; dual-axis level charts align at their first shared observation (Body Trend uses the two averages), with independently rounded scales if none matches), lines join across missing days, every reading has a dot (smaller past 31 points), and a partial period joins with a dashed segment to an open dot.
-- **Widgets & Watch: migrated** (the Design canvas's *Widgets & Watch* page). iPhone Balance widget in all five families (`Widgets/EnergyBalanceWidget.swift`), the rest timer Live Activity with Rest over and App Intent buttons (`Widgets/RestTimerLiveActivityWidget.swift`, `Shared/RestTimerIntents.swift`), the watch complication's rectangular and circular families (`WatchWidgets/`), and the watch app's Today / End of day / Account pages with message-layout states (`Watch/`). Formatting is NeoGymKit `EnergyBalanceDisplay`; shared glyph/bar/watch palette are in `WidgetUI/`.
+- **Widgets & Watch: migrated** (the Design canvas's *Widgets & Watch* page). iPhone Balance widget in all five families (`Widgets/EnergyBalanceWidget.swift`), the rest timer Live Activity with Rest over and App Intent buttons (`Widgets/RestTimerLiveActivityWidget.swift`, `Shared/RestTimerIntents.swift`), the watch complication's rectangular and circular families (`WatchWidgets/`), and the watch app's Today / Nutrition / End of day / Account pages with message-layout states (`Watch/`). `Watch/Nutrition/` uses `WatchNutritionModel` with a network-only date and linked-plan read, on-demand libraries and the shared daily-log mutations; see [Nutrition](docs/developers/nutrition.md#watch-day-log). Balance formatting is NeoGymKit `EnergyBalanceDisplay`; shared glyph/bar/watch palette are in `WidgetUI/`.
 - Update this list as areas migrate.
 
 ## Visual galleries

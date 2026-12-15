@@ -743,7 +743,7 @@ private let standaloneEntryJSONFixture: JSONValue = .object([
     "snapshotSugarPer100g": .string("6")
 ])
 
-private let nutritionDayFixture: JSONValue = .object([
+let nutritionDayFixture: JSONValue = .object([
     "id": .string("day-1"),
     "userId": .string("user-1"),
     "logDate": .string("2026-06-27"),

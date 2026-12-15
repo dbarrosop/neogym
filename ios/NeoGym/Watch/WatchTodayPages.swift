@@ -73,7 +73,7 @@ struct WatchTodayPage<Runtime: WatchPageRuntime>: View {
     }
 }
 
-/// Page 2: the end-of-day estimate, the 7-day average net and Refresh.
+/// Page 3: the end-of-day estimate, the 7-day average net and Refresh.
 struct WatchEndOfDayPage<Runtime: WatchPageRuntime, Account: WatchPageAccount>: View {
     @ObservedObject var runtime: Runtime
     @ObservedObject var account: Account
