@@ -250,6 +250,168 @@
       "page": "today"
     },
     {
+      "id": "watch-nutrition-overview",
+      "platform": "watch",
+      "title": "Daily calories and macros",
+      "kind": "watch-nutrition",
+      "variant": "populated",
+      "appearance": "dark",
+      "page": "nutrition-overview"
+    },
+    {
+      "id": "watch-nutrition-day",
+      "platform": "watch",
+      "title": "Day log",
+      "kind": "watch-nutrition",
+      "variant": "populated",
+      "appearance": "dark",
+      "page": "nutrition-day"
+    },
+    {
+      "id": "watch-nutrition-logged",
+      "platform": "watch",
+      "title": "Nearest logged time",
+      "kind": "watch-nutrition",
+      "variant": "populated",
+      "appearance": "dark",
+      "page": "nutrition-logged"
+    },
+    {
+      "id": "watch-nutrition-plan",
+      "platform": "watch",
+      "title": "Planned time slot",
+      "kind": "watch-nutrition",
+      "variant": "populated",
+      "appearance": "dark",
+      "page": "nutrition-plan"
+    },
+    {
+      "id": "watch-nutrition-foods",
+      "platform": "watch",
+      "title": "Food and meal picker",
+      "kind": "watch-nutrition",
+      "variant": "populated",
+      "appearance": "dark",
+      "page": "nutrition-foods"
+    },
+    {
+      "id": "watch-nutrition-add",
+      "platform": "watch",
+      "title": "Log a saved food",
+      "kind": "watch-nutrition",
+      "variant": "populated",
+      "appearance": "dark",
+      "page": "nutrition-add"
+    },
+    {
+      "id": "watch-nutrition-time",
+      "platform": "watch",
+      "title": "Change time eaten",
+      "kind": "watch-nutrition",
+      "variant": "populated",
+      "appearance": "dark",
+      "page": "nutrition-time"
+    },
+    {
+      "id": "watch-nutrition-amount",
+      "platform": "watch",
+      "title": "Adjust grams",
+      "kind": "watch-nutrition",
+      "variant": "populated",
+      "appearance": "dark",
+      "page": "nutrition-amount"
+    },
+    {
+      "id": "watch-nutrition-edit",
+      "platform": "watch",
+      "title": "Edit amount and time",
+      "kind": "watch-nutrition",
+      "variant": "populated",
+      "appearance": "dark",
+      "page": "nutrition-edit"
+    },
+    {
+      "id": "watch-nutrition-meal",
+      "platform": "watch",
+      "title": "Logged meal and its foods",
+      "kind": "watch-nutrition",
+      "variant": "populated",
+      "appearance": "dark",
+      "page": "nutrition-meal"
+    },
+    {
+      "id": "watch-nutrition-ingredient",
+      "platform": "watch",
+      "title": "Edit one meal ingredient",
+      "kind": "watch-nutrition",
+      "variant": "populated",
+      "appearance": "dark",
+      "page": "nutrition-ingredient"
+    },
+    {
+      "id": "watch-nutrition-empty",
+      "platform": "watch",
+      "title": "Empty day log",
+      "kind": "watch-nutrition",
+      "variant": "empty",
+      "appearance": "dark",
+      "page": "nutrition-empty"
+    },
+    {
+      "id": "watch-nutrition-overview-small",
+      "platform": "watch-small",
+      "title": "Daily calories and macros",
+      "kind": "watch-nutrition",
+      "variant": "populated",
+      "appearance": "dark",
+      "page": "nutrition-overview"
+    },
+    {
+      "id": "watch-nutrition-day-small",
+      "platform": "watch-small",
+      "title": "Day log",
+      "kind": "watch-nutrition",
+      "variant": "populated",
+      "appearance": "dark",
+      "page": "nutrition-day"
+    },
+    {
+      "id": "watch-nutrition-logged-small",
+      "platform": "watch-small",
+      "title": "Nearest logged time",
+      "kind": "watch-nutrition",
+      "variant": "populated",
+      "appearance": "dark",
+      "page": "nutrition-logged"
+    },
+    {
+      "id": "watch-nutrition-edit-small",
+      "platform": "watch-small",
+      "title": "Edit amount and time",
+      "kind": "watch-nutrition",
+      "variant": "populated",
+      "appearance": "dark",
+      "page": "nutrition-edit"
+    },
+    {
+      "id": "watch-nutrition-time-small",
+      "platform": "watch-small",
+      "title": "Change time eaten",
+      "kind": "watch-nutrition",
+      "variant": "populated",
+      "appearance": "dark",
+      "page": "nutrition-time"
+    },
+    {
+      "id": "watch-nutrition-amount-small",
+      "platform": "watch-small",
+      "title": "Adjust grams",
+      "kind": "watch-nutrition",
+      "variant": "populated",
+      "appearance": "dark",
+      "page": "nutrition-amount"
+    },
+    {
       "id": "watch-end-of-day",
       "platform": "watch",
       "title": "End of day \u00b7 estimate and average",
@@ -360,7 +522,7 @@
     {
       "id": "watch-end-of-day-pending",
       "platform": "watch",
-      "title": "End of day \u00b7 provisional Health estimate",
+      "title": "End of day \u00b7 provisional Health estimate (same Last sync label)",
       "kind": "watch-page",
       "variant": "pending",
       "appearance": "dark",

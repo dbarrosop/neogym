@@ -10,8 +10,8 @@ an account. It is **not** evidence that Apple has approved demo-only review acce
 ## Start here
 
 - **[Widgets & Watch visual fixtures](widgets-watch/gallery.html)** — a separate
-  45-image companion catalog for the redesigned iPhone Balance widgets, rest Live
-  Activity regions, watch pages and complications. It renders production views
+  63-image companion catalog for the redesigned iPhone Balance widgets, rest Live
+  Activity regions, watch pages (including 40 mm and 46 mm nutrition views) and complications. It renders production views
   with fictional inputs in isolated simulator apps, **not system-hosted surfaces
   or verified interactive workflows**. See its [scope and reproduction guide](widgets-watch/README.md).
   These fixtures are not included in the iPhone screenshot or walkthrough counts.

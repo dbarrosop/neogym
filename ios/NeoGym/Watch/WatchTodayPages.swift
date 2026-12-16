@@ -73,7 +73,7 @@ struct WatchTodayPage<Runtime: WatchPageRuntime>: View {
     }
 }
 
-/// Page 2: the end-of-day estimate, the 7-day average net and Refresh.
+/// Page 3: the end-of-day estimate, the 7-day average net and Refresh.
 struct WatchEndOfDayPage<Runtime: WatchPageRuntime, Account: WatchPageAccount>: View {
     @ObservedObject var runtime: Runtime
     @ObservedObject var account: Account
@@ -81,7 +81,7 @@ struct WatchEndOfDayPage<Runtime: WatchPageRuntime, Account: WatchPageAccount>: 
     var body: some View {
         let display = todayDisplay(runtime)
         ScrollView {
-            VStack(spacing: 8) {
+            VStack(spacing: 5) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("By end of day")
                         .font(WatchType.caption)
@@ -109,22 +109,45 @@ struct WatchEndOfDayPage<Runtime: WatchPageRuntime, Account: WatchPageAccount>: 
                 WatchValueRow(label: "7-day avg", value: display?.sevenDayAverage ?? KcalText.missing)
                     .padding(.horizontal, 4)
 
-                Button {
-                    Task { await runtime.refreshFromPage() }
-                } label: {
-                    Label("Refresh", systemImage: "arrow.clockwise")
+                // Sync time and an icon-only Refresh share one row so the page fits.
+                HStack(spacing: 4) {
+                    Group {
+                        if let snapshot = runtime.snapshot {
+                            // Provisional Health estimates and backend reads share one label.
+                            Text("Last sync \(snapshot.updatedAt, style: .time)")
+                        } else {
+                            Text("Not synced yet")
+                        }
+                    }
+                    .font(WatchType.small)
+                    .foregroundStyle(WatchPalette.textTertiary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    Button {
+                        Task { await runtime.refreshFromPage() }
+                    } label: {
+                        Group {
+                            if runtime.isRefreshing {
+                                ProgressView().scaleEffect(0.6)
+                            } else {
+                                Image(systemName: "arrow.clockwise")
+                                    .font(.system(size: 13, weight: .semibold))
+                                    .foregroundStyle(WatchPalette.accentText)
+                            }
+                        }
+                        .frame(width: 30, height: 30)
+                        .background(WatchPalette.fill, in: Circle())
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(runtime.isRefreshing || !runtime.contextReady || account.isReadingProfile)
+                    .accessibilityLabel("Refresh")
+                    .accessibilityHint("Reads today's numbers again")
                 }
-                .buttonStyle(.watchCapsule())
-                .disabled(runtime.isRefreshing || !runtime.contextReady || account.isReadingProfile)
-                .accessibilityHint("Reads today's numbers again")
+                .padding(.leading, 4)
 
-                if let snapshot = runtime.snapshot {
-                    Text(snapshot.pendingBackend == true
-                         ? "Health estimate \(snapshot.updatedAt, style: .time)"
-                         : "Synced \(snapshot.updatedAt, style: .time)")
-                        .font(WatchType.small)
-                        .foregroundStyle(WatchPalette.textTertiary)
-                }
                 if let error = account.profileError {
                     WatchNote(text: "\(error) Tap Refresh to retry.")
                 }

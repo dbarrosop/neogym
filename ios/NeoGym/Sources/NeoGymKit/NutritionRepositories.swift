@@ -264,8 +264,11 @@ public extension NutritionFoodMealRepositoryProtocol {
 public struct NutritionFoodMealRepository: NutritionFoodMealRepositoryProtocol {
     private let graphQL: any GraphQLServicing
 
-    public init(graphQL: any GraphQLServicing) {
+    private let dayOnly: Bool
+
+    public init(graphQL: any GraphQLServicing, dayOnly: Bool = false) {
         self.graphQL = graphQL
+        self.dayOnly = dayOnly
     }
 }
 
@@ -605,6 +608,16 @@ public extension NutritionFoodMealRepository {
     }
 
     func openDailyIntake(date: String) async throws -> DailyIntakePayload {
+        if dayOnly {
+            let data: WatchNutritionDayData = try await graphQL.execute(
+                query: Self.watchNutritionDayQuery,
+                variables: ["date": GraphQLScalars.date(date)],
+                operationName: "WatchNutritionDay"
+            )
+            let day = data.nutritionDays.first
+            return DailyIntakePayload(day: day, nutritionPlans: [day?.nutritionPlan].compactMap { $0 },
+                                      meals: [], foods: [])
+        }
         let data: DailyIntakeLogData = try await graphQL.execute(
             query: Self.dailyIntakeLogQuery,
             variables: [
@@ -636,7 +649,7 @@ public extension NutritionFoodMealRepository {
     }
 
     func updateNutritionDayPlan(dayId: String, nutritionPlanId: String?) async throws {
-        let _: UpdateNutritionDayData = try await graphQL.execute(
+        let data: UpdateNutritionDayData = try await graphQL.execute(
             query: Self.updateNutritionDayPlanMutation,
             variables: [
                 "id": GraphQLScalars.uuid(dayId),
@@ -644,6 +657,9 @@ public extension NutritionFoodMealRepository {
             ],
             operationName: "UpdateNutritionDayPlan"
         )
+        guard data.updateNutritionDay != nil else {
+            throw GraphQLDomainError.missingData(operationName: "UpdateNutritionDayPlan")
+        }
     }
 
     func deleteNutritionDay(id: String) async throws {
@@ -701,42 +717,57 @@ public extension NutritionFoodMealRepository {
             ],
             operationName: "LogSelectedPlan"
         )
-        return PlanLogMutationResult(
-            mealRows: data.insertNutritionLogMeals?.affectedRows ?? 0,
-            entryRows: data.insertNutritionLogEntries?.affectedRows ?? 0
-        )
+        let meals = data.insertNutritionLogMeals?.affectedRows ?? 0
+        let entries = data.insertNutritionLogEntries?.affectedRows ?? 0
+        // Only a skipped @include branch can legitimately lack a receipt.
+        guard meals >= materialization.mealObjects.count, entries >= materialization.entryObjects.count else {
+            throw GraphQLDomainError.missingData(operationName: "LogSelectedPlan")
+        }
+        return PlanLogMutationResult(mealRows: meals, entryRows: entries)
     }
 
     func updateLogEntry(id: String, values: LogEntryUpdateValues) async throws {
-        let _: UpdateNutritionLogEntryData = try await graphQL.execute(
+        let data: UpdateNutritionLogEntryData = try await graphQL.execute(
             query: Self.updateNutritionLogEntryMutation,
             variables: ["id": GraphQLScalars.uuid(id), "set": Self.logEntryUpdateSet(values)],
             operationName: "UpdateNutritionLogEntry"
         )
+        guard data.updateNutritionLogEntry != nil else {
+            throw GraphQLDomainError.missingData(operationName: "UpdateNutritionLogEntry")
+        }
     }
 
     func updateLogMeal(id: String, values: LogMealUpdateValues) async throws {
-        let _: UpdateNutritionLogMealData = try await graphQL.execute(
+        let data: UpdateNutritionLogMealData = try await graphQL.execute(
             query: Self.updateNutritionLogMealMutation,
             variables: ["id": GraphQLScalars.uuid(id), "set": Self.logMealUpdateSet(values)],
             operationName: "UpdateNutritionLogMeal"
         )
+        guard data.updateNutritionLogMeal != nil else {
+            throw GraphQLDomainError.missingData(operationName: "UpdateNutritionLogMeal")
+        }
     }
 
     func deleteLogEntry(id: String) async throws {
-        let _: DeleteNutritionLogEntryData = try await graphQL.execute(
+        let data: DeleteNutritionLogEntryData = try await graphQL.execute(
             query: Self.deleteNutritionLogEntryMutation,
             variables: ["id": GraphQLScalars.uuid(id)],
             operationName: "DeleteNutritionLogEntry"
         )
+        guard data.deleteNutritionLogEntry != nil else {
+            throw GraphQLDomainError.missingData(operationName: "DeleteNutritionLogEntry")
+        }
     }
 
     func deleteLogMeal(id: String) async throws {
-        let _: DeleteNutritionLogMealData = try await graphQL.execute(
+        let data: DeleteNutritionLogMealData = try await graphQL.execute(
             query: Self.deleteNutritionLogMealMutation,
             variables: ["id": GraphQLScalars.uuid(id)],
             operationName: "DeleteNutritionLogMeal"
         )
+        guard data.deleteNutritionLogMeal != nil else {
+            throw GraphQLDomainError.missingData(operationName: "DeleteNutritionLogMeal")
+        }
     }
 }
 
@@ -799,6 +830,7 @@ private struct NutritionCalorieHistoryData: Decodable, Sendable {
     let nutritionDays: [NutritionCalorieHistoryDay]
     let dailyEnergyEntries: [DailyEnergy]
 }
+private struct WatchNutritionDayData: Decodable, Sendable { let nutritionDays: [NutritionDay] }
 private struct DailyIntakeLogData: Decodable, Sendable {
     let nutritionDays: [NutritionDay]
     let dailyEnergyEntries: [DailyEnergy]

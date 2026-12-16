@@ -398,8 +398,9 @@ snapshot for that day.
 ## Watch Energy and complication
 
 The signed-in watch app has vertical pages: **Today** (balance so far, the
-resting/active bar and In/Out), **End of day** (the estimate card with Net ≈ and
-Burned ≈, the 7-day average net, Refresh and the sync time) and **Account**
+resting/active bar and In/Out), [**Nutrition**](nutrition.md#watch-day-log)
+(intake, plan and daily log), **End of day** (the estimate card with Net ≈ and
+Burned ≈, the 7-day average net, and the sync time beside an icon-only Refresh) and **Account**
 (initial, name, "Signed in from iPhone", Health status, Sign out). Until the
 watch has asked for Health access, an **Allow Health access** page comes first.
 Words and numbers match the phone's Today card, sized for the watch (title 17,
@@ -542,8 +543,8 @@ Today pages and complication eventually use post-sync values, including food
 logs recorded on another device. An observer delivery first attempts a local
 seven-day Health read; for a same-owner snapshot whose last known server row was
 imported or absent, today's valid metric totals can be saved and displayed before
-any account or backend request. The watch app's End of day page labels this
-provisional value "Health estimate <time>"; neither complication family marks it. A
+any account or backend request. The watch app's End of day page shows it under
+the same "Last sync <time>" label as a backend read; no surface marks it as provisional. A
 manual/edited row or legacy snapshot without known provenance is never overlaid.
 The last-known server intake remains unchanged; a server-side manual edit
 since the last backend read can briefly differ until fresh reconciliation.

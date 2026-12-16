@@ -1,6 +1,6 @@
 # Widgets & Watch — production-view visual fixtures
 
-[Open the 45-image gallery](gallery.html) · [Per-image provenance](capture-manifest.json) ·
+[Open the 63-image gallery](gallery.html) · [Per-image provenance](capture-manifest.json) ·
 [iPhone walkthrough gallery](../gallery.html) · [iPhone guide](../README.md)
 
 This companion catalog adds the surfaces redesigned on the `watch-widgets` branch.
@@ -17,7 +17,8 @@ The companion has its own versioned registry and manifest.
 |---|---:|---|
 | iPhone Balance widget views | 13 | Small/medium Home Screen; inline/rectangular/circular Lock Screen; small/medium Light and signed-out states; missing energy, prior-day inline/circular data, intake without a plan |
 | Rest Live Activity regions | 8 | Lock Screen, expanded, compact and minimal regions; each running and Rest over |
-| Watch app pages | 15 | Today, End of day, Account, Account debug controls, Health access, Connect, reauthentication, Auth error, phone signed-out, clearing, local-session error, Diagnostics, empty Today, provisional Health estimate and retained-data refresh failure |
+| Watch app pages | 15 | Today, End of day, Account, Account debug controls, Health access, Connect, reauthentication, Auth error, phone signed-out, clearing, local-session error, Diagnostics, empty Today, provisional Health estimate (same “Last sync” label as a backend read) and retained-data refresh failure |
+| [Watch nutrition](gallery.html#watch-nutrition) | 18 | Summary with the one-tap planned slot, collapsed and expanded logged slots with item names and the "Also planned" line, time, amount and food edit on both 46 mm and 40 mm; planned slot, picker with Recent foods, adding food, logged meal, ingredient edit and empty log on 46 mm |
 | Watch complication views | 9 | Rectangular/circular with fresh, prior-day and not-connected data; stale rectangular, missing-energy rectangular and circular without a plan |
 
 Click any thumbnail to inspect the original full-resolution PNG. Phone captures
@@ -50,6 +51,12 @@ show idle, enabled controls; they do not cover disabled or in-flight states.
   text at `1:15` and progress at 62.5%. Production still uses timer intervals.
   Capture-only App Intents return without effects, and host views disable hit
   testing. Links, Refresh, +30 s, Skip, sign-in and sign-out are **not exercised**.
+- Nutrition shows production components with fictional day, plan and food values.
+  Day log shows the collapsed morning slots. Nearest logged time scrolls the
+  same log to lunch (12:45), expanded by default at the fixture time of 13:40.
+  The planned card is isolated, and the meal editor is scrolled to its foods.
+  No catalog fetches or writes occur. These images do not verify navigation,
+  text entry, Crown interaction, confirmation dialogs or backend persistence.
 - Provider/timeline methods are not called. The Diagnostics events are fictional;
   they are not receipts of a real sync or WidgetKit reload.
 - Frame sizes/region arrangements are chosen by the fixture host. They do not
@@ -71,7 +78,8 @@ not a replacement for those tests.
 
 Requirements: the repository's normal Nix/XcodeGen toolchain, host Xcode, local
 Nhost Swift SDK checkout, `/usr/bin/python3`, **iOS 27.0** and **watchOS 27.0**
-simulator runtimes, iPhone 17 and Apple Watch Series 12 (46 mm) device types. No
+simulator runtimes, iPhone 17, Apple Watch Series 12 (46 mm) and Apple Watch SE 3
+(40 mm) device types. No
 backend, account, OTP, PAT, Health permission, signing account or paired phone is
 needed. These scripts use only Python's standard library.
 
@@ -94,8 +102,11 @@ only the simulators it created, in `finally` cleanup. It never selects an existi
 simulator or accepts a developer device ID. Build logs/products stay ignored under
 `.nhost-code/tmp/widgets-watch-gallery/`. The generated project is also ignored.
 
-Use `--platform phone` or `--platform watch` to rerun one group. The completeness
-gate still requires all 45 scenes. A failed run can leave a partial scratch
+Use `--platform phone` or `--platform watch` (both sizes) to rerun one group.
+For just the nutrition views, copy the published catalog into an empty scratch
+directory first, then use `capture --kind watch-nutrition --output <scratch>`.
+`--platform watch-small` limits captures to 40 mm. The completeness
+gate still requires all 63 scenes. A failed run can leave a partial scratch
 catalog; do not publish it. After an interrupted/killed process, inspect and remove
 only its specifically named `NeoGym Visual Fixtures …` simulator, never a global
 simulator erase or a real session's simulator.

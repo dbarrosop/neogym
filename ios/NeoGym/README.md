@@ -158,6 +158,21 @@ and `NeoGym.app/PlugIns/NeoGymWidgets.appex`.
 A paired iPhone is required for companion installation; the watch subsequently
 uses its own internet connection and privately rotating Nhost SDK session.
 
+**Nutrition on the watch.** From Today, turn the Crown to Nutrition. With a plan
+selected, tap **Log** on the planned slot card under the macros to log it at its
+planned time. Tap **+** for a recent or saved food or meal, or **Day log** for dated entries and planned slots.
+Use the arrows to change days; tap the date to return to today. A browsed date
+also applies to quick Log and **+**. Check the date beside the calories and
+on the planned card before logging. Choose or change
+the day's plan below the timeline. Only the logged time closest to now starts
+expanded; collapsed headers name their items. Tap any logged header to show or hide its foods and meals, then
+tap an item to edit it. Use −/+ for 10 g steps or tap the amount to adjust by
+Crown or enter exact grams. Tap the time beside Log or Save to change it.
+A meal's foods are below its time and Save button. Delete asks first. These
+actions change the day log, not recipes or the food catalog; use the phone or web
+for templates and custom nutrient values. Requires a network connection.
+See the [40 mm and 46 mm views](../../docs/ios/widgets-watch/gallery.html#watch-nutrition).
+
 The watch signs in **only** through the signed-in iPhone. Tap **Connect** under
 **Connect your iPhone** on the watch, then **Me › Account › Apple Watch → Connect watch**
 on the phone with both apps open and reachable. If the watch shows **Try again**
@@ -191,8 +206,9 @@ a phone sign-out while the watch is offline cannot revoke it instantly. The PAT
 can sign in as the full user until expiry or server revocation; it is distinct
 from a privileged Nhost Cloud dashboard PAT. Watch-only sign-out erases it.
 Signed-in users page vertically between Today (balance so far = consumed minus
-burned, the resting/active bar, In and Out), End of day (the ≈ Net/Burned
-estimate, the 7-day average net, Refresh and the sync time) and Account (a
+burned, the resting/active bar, In and Out), Nutrition (daily intake, day log
+and quick add), End of day (the ≈ Net/Burned
+estimate, the 7-day average net, and the sync time beside an icon-only Refresh) and Account (a
 locally cached name, revalidated by uncached Auth `GET /user` in the background,
 "Signed in from iPhone", Health status and watch-only sign-out; blank names
 become “Athlete”). An Allow Health access page comes first until read access has
@@ -290,8 +306,8 @@ before its network reconciliation and saves an estimate only when its same-owner
 same-day backend snapshot says today's row is imported or absent. Manually
 edited rows and older snapshots with unknown provenance are not overlaid;
 intake remains the last known server value. This is provisional until a fresh
-backend read: the watch app's End of day page labels it "Health estimate <time>",
-but neither complication family marks provisional values. Phone-side manual
+backend read, but no watch surface marks it as provisional: End of day shows
+"Last sync <time>" for it and for backend reads. Phone-side manual
 edits made since the last server read may briefly supersede it. A file-backed
 watchOS background URLSession upload sends one idempotent GraphQL upsert for the
 last seven dates instead of holding a chain of GraphQL calls through suspension. Hasura inserts missing dates and

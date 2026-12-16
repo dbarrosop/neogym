@@ -23,6 +23,7 @@ BUILD_ROOT = ROOT / ".nhost-code/tmp/widgets-watch-gallery"
 PNG_TOOLS = runpy.run_path(str(Path(__file__).with_name("capture-demo-guide.py")))
 DEVICES = {
     "phone": ("iPhone 17", "iOS 27.0", "iPhone-17", "iOS-27-0", (1206, 2622)),
+    "watch-small": ("Apple Watch SE 3 (40mm)", "watchOS 27.0", "Apple-Watch-SE-3-40mm", "watchOS-27-0", (324, 394)),
     "watch": ("Apple Watch Series 12 (46mm)", "watchOS 27.0", "Apple-Watch-Series-12-46mm", "watchOS-27-0", (416, 496)),
 }
 LIMITS = [
@@ -140,7 +141,16 @@ def save_capture(output, scene, data, source, previous=None):
                 device=device, runtime=runtime, source=source)
 
 
-def capture(output, platform):
+def capture_groups(spec, platform, kind):
+    platforms = {"all": list(DEVICES), "watch": ["watch", "watch-small"]}.get(platform, [platform])
+    selected = [scene for scene in spec["scenes"] if kind is None or scene["kind"] == kind]
+    groups = {key: [scene for scene in selected if scene["platform"] == key] for key in platforms}
+    if not any(groups.values()):
+        raise ValueError("No matching scenes for this platform and kind")
+    return {key: scenes for key, scenes in groups.items() if scenes}
+
+
+def capture(output, platform, kind=None):
     spec = specification()
     output.mkdir(parents=True, exist_ok=True)
     path = output / "capture-manifest.json"
@@ -151,8 +161,12 @@ def capture(output, platform):
     if manifest["profile"] != spec["profile"]:
         raise ValueError("Profile changed: capture a new complete companion baseline")
     records = {row["id"]: row for row in manifest["screenshots"]}
-    for current in (DEVICES if platform == "all" else [platform]):
-        app, inputs = build(current)
+    targets = {}
+    for current, scenes in capture_groups(spec, platform, kind).items():
+        target = "phone" if current == "phone" else "watch"
+        if target not in targets:
+            targets[target] = build(target)
+        app, inputs = targets[target]
         source_hash = hashlib.sha256(json.dumps(inputs, sort_keys=True).encode()).hexdigest()
         manifest["sourceInputs"][source_hash] = inputs
         source = {"revision": run("git", "rev-parse", "HEAD", cwd=ROOT),
@@ -162,7 +176,7 @@ def capture(output, platform):
         device = simctl("create", "NeoGym Visual Fixtures " + str(uuid.uuid4())[:8],
                         "com.apple.CoreSimulator.SimDeviceType." + device_type,
                         "com.apple.CoreSimulator.SimRuntime." + runtime)
-        bundle = "io.nhost.neogym.gallery." + current
+        bundle = "io.nhost.neogym.gallery." + target
         try:
             simctl("boot", device)
             simctl("bootstatus", device, "-b")
@@ -173,9 +187,7 @@ def capture(output, platform):
                 simctl("ui", device, "content_size", "large")
             # watchOS rejects simctl status_bar overrides. Its system clock is
             # deliberately left real; only the app's display inputs are frozen.
-            for scene in spec["scenes"]:
-                if scene["platform"] != current:
-                    continue
+            for scene in scenes:
                 if current == "phone":
                     simctl("ui", device, "appearance", scene["appearance"])
                 receipt = container / "Library/Application Support/gallery-ready.json"
@@ -247,7 +259,8 @@ def validate(output, spec=None):
 def render(output):
     manifest = read_json(output / "capture-manifest.json")
     groups = [("balance", "iPhone Balance widgets"), ("rest", "Live Activity & Dynamic Island regions"),
-              ("watch-page", "Apple Watch app"), ("complication", "Watch complications")]
+              ("watch-page", "Apple Watch app"), ("watch-nutrition", "Watch nutrition · 46 and 40 mm"),
+              ("complication", "Watch complications")]
     sections = []
     for kind, title in groups:
         images = []
@@ -284,11 +297,12 @@ figcaption{margin-top:8px}small{display:block;color:#a1a1aa}section{margin-top:4
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=["capture", "validate", "render"])
-    parser.add_argument("--platform", choices=["all", "phone", "watch"], default="all")
+    parser.add_argument("--platform", choices=["all", *DEVICES], default="all")
+    parser.add_argument("--kind", help="Capture only this registry section, preserving all other images")
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
     args = parser.parse_args()
     if args.action == "capture":
-        capture(args.output, args.platform)
+        capture(args.output, args.platform, args.kind)
     elif args.action == "validate":
         validate(args.output)
     else:

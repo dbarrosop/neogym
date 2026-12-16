@@ -49,6 +49,7 @@ targets:
       - path: Watch
       - path: scenes.json
       - path: ../WidgetUI
+      - path: ../Watch/Nutrition
       - path: ../Watch/WatchPageModels.swift
       - path: ../Watch/WatchComponents.swift
       - path: ../Watch/WatchTodayPages.swift

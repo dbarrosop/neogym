@@ -3,7 +3,7 @@ import NeoGymKit
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Page 3: who is signed in, Health access, Sign out. The diagnostics page appears
+/// Page 4: who is signed in, Health access, Sign out. The diagnostics page appears
 /// only with Debug mode on (a watch-only setting), behind this page.
 struct WatchAccountPage<Runtime: WatchPageRuntime, Account: WatchPageAccount>: View {
     static var debugModeKey: String { "watchDebugMode.v1" }

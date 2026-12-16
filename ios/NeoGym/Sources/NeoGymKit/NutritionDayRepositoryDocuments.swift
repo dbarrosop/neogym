@@ -142,9 +142,7 @@ public extension NutritionFoodMealRepository {
     }
     """
 
-    static let dailyIntakeLogQuery = """
-    query DailyIntakeLog($date: date!, $since: date!) {
-      nutritionDays(where: { logDate: { _eq: $date } }, limit: 1) {
+    private static let dailyLogFields = """
         id
         logDate
         nutritionPlanId
@@ -195,6 +193,26 @@ public extension NutritionFoodMealRepository {
           snapshotFiberPer100g
           snapshotSugarPer100g
         }
+    """
+
+    // The wrist reads one date and only its linked plan. Libraries are opened on demand.
+    static let watchNutritionDayQuery = """
+    query WatchNutritionDay($date: date!) {
+      nutritionDays(where: { logDate: { _eq: $date } }, limit: 1) {
+    \(dailyLogFields)
+        nutritionPlan {
+          id name archived
+    \(planMealSlotSelection)
+    \(planFoodSlotSelection)
+        }
+      }
+    }
+    """
+
+    static let dailyIntakeLogQuery = """
+    query DailyIntakeLog($date: date!, $since: date!) {
+      nutritionDays(where: { logDate: { _eq: $date } }, limit: 1) {
+    \(dailyLogFields)
       }
       dailyEnergyEntries(where: { energyOn: { _gte: $since, _lte: $date } }, order_by: { energyOn: desc }) {
         id

@@ -120,6 +120,27 @@ final class WatchEnergyRuntime: ObservableObject {
         }
     }
 
+    func makeNutritionModel(ownerID: String) -> WatchNutritionModel {
+        WatchNutritionModel(graphQL: NhostGraphQLService(client: uploadClient), canAccess: { [weak self] in
+            guard let self, self.contextReady, case .name = self.account.state,
+                  self.account.profileError == nil, !self.account.isReadingProfile else { return false }
+            return self.account.currentUser?.id == ownerID && self.account.authStore.state.session?.user?.id == ownerID
+        }, onFailure: { [weak self] error in
+            await self?.account.recoverAfterRefreshRejection(error, for: ownerID)
+        }, didSave: { [weak self] in
+            Task { await self?.refreshAfterNutritionChange(ownerID: ownerID) }
+        })
+    }
+
+    private func refreshAfterNutritionChange(ownerID: String) async {
+        // A refresh already under way might have read before this write. Don't
+        // just join it: request a fresh balance and complication snapshot after it.
+        abandonStaleRefresh()
+        await refreshTask?.value
+        guard case .name = account.state, account.currentUser?.id == ownerID else { return }
+        await refresh()
+    }
+
     func bootstrap() async {
         if bootstrapped { return }
         if let bootstrapTask { await bootstrapTask.value; return }
