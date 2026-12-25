@@ -21,7 +21,83 @@ final class DailyEnergyProjectionIntegrationTests: XCTestCase {
                  "restingKcal": .number(resting), "notes": .string("Imported from Apple Health")])
     }
 
-    func testWatchFetchesSevenPreviousDatesAndSelectsTodayRatherThanFirstHistoryRow() async throws {
+    private func profileResponse(curve: JSONValue) -> JSONValue {
+        .object([
+            "nutritionDays": .array([.object([
+                "id": .string("day"), "logDate": .string(today),
+                "nutritionLogEntries": .array([]), "nutritionLogMeals": .array([])
+            ])]),
+            "nutritionPlans": .array([]), "meals": .array([]), "foods": .array([]),
+            "energyActivityProfiles": .array([.object([
+                "profileOn": .string(today), "dayCount": .number(14), "remainingKcal": curve
+            ])]),
+            "dailyEnergyEntries": .array([
+                energy("2026-10-05", resting: 1800),
+                .object(["id": .string("current"), "energyOn": .string(today), "activeKcal": .number(400),
+                         "restingKcal": .number(1000), "notes": .string(HealthImportMarker.note),
+                         "updatedAt": .string("2026-11-02T11:30:00Z")])
+            ])
+        ])
+    }
+
+    @MainActor
+    func testSharedForecastAcrossOverviewWidgetIntakeAndProvisionalWatchReadings() async throws {
+        let response = profileResponse(curve: .array((0...24).map { .number(Double(24 - $0) * 20) }))
+        let fake = FakeGraphQLService(replies: [
+            .json(response), .json(response), .json(response),
+            .json(.object(["deleteNutritionDay": .object(["id": .string("day")])]))
+        ])
+        let repo = NutritionFoodMealRepository(graphQL: fake)
+        let overview = try await repo.nutritionOverview()
+        let card = TodayBalanceSummary(payload: overview, today: today, calendar: calendar)
+        let summary = EnergyBalanceOverviewSummary(payload: overview, today: today, calendar: calendar)
+        let widget = EnergyBalanceWidgetSnapshot(summary: summary, userMarker: "owner", generatedAt: now)
+        XCTAssertEqual(card.projection?.remainingActiveKcal, 250)
+        XCTAssertEqual(card.projection?.estimatedBurnedKcal, 2450)
+        XCTAssertEqual(widget.estimatedNetKcal, -2450)
+        XCTAssertEqual(widget.netKcal, -1400)
+        let service = WatchEnergyService(graphQL: fake, energy: DailyEnergyRepository(graphQL: fake),
+                                         importer: ProjectionHealthImporter(), calendar: calendar)
+        let watch = try await service.refresh(userID: "owner", syncHealth: false, now: now)
+        XCTAssertEqual(watch.projection, card.projection)
+        XCTAssertEqual(watch.sevenDayAverageNet, -1400)
+        var noProfile = watch
+        noProfile.activityProfile = nil
+        XCTAssertTrue(watch.hasSameDisplayValues(as: noProfile))
+        let local = try XCTUnwrap(WatchLocalEnergyPolicy.estimate(
+            from: watch, imported: [HealthDailyEnergy(energyOn: today, activeKcal: 500, restingKcal: 1100)],
+            ownerID: "owner", today: today, now: now, calendar: calendar
+        ))
+        let merged = WatchLocalEnergyPolicy.overlay(local: local, onto: watch, syncFailed: true)
+        XCTAssertEqual(merged.burnedKcal, 1600)
+        XCTAssertEqual(merged.projection?.estimatedBurnedKcal, 2540) // 1800 + 500 + 240 at noon
+        let cleared = WatchLocalEnergyPolicy.overlay(local: local, onto: noProfile, syncFailed: true)
+        XCTAssertEqual(cleared.projection?.estimatedBurnedKcal, 2300)
+        let intake = DailyIntakeViewModel(date: today, repository: repo)
+        await intake.load()
+        XCTAssertEqual(intake.payload?.energyProjection(date: today, today: today, calendar: calendar), card.projection)
+        let deleted = await intake.deleteDay()
+        XCTAssertTrue(deleted)
+        XCTAssertNil(intake.day)
+        XCTAssertEqual(intake.payload?.energyProjection(date: today, today: today, calendar: calendar), card.projection)
+        let requests = await fake.requestsSnapshot()
+        for request in requests.prefix(3) {
+            XCTAssertTrue(request.query.contains(EnergyActivityProfileSelection.fields))
+            XCTAssertTrue(request.query.contains("updatedAt"))
+            XCTAssertTrue(request.query.contains("notes"))
+        }
+        XCTAssertTrue(requests[0].query.contains("limit: 29"))
+    }
+
+    func testMalformedCurveDoesNotLoseActualsOrRestingForecast() async throws {
+        let fake = FakeGraphQLService(replies: [.json(profileResponse(curve: .string("invalid")))])
+        let payload = try await NutritionFoodMealRepository(graphQL: fake).nutritionOverview()
+        XCTAssertNil(payload.activityProfile)
+        XCTAssertEqual(payload.balance(for: today).caloriesOut, 1400)
+        XCTAssertEqual(payload.energyProjection(today: today, calendar: calendar)?.estimatedBurnedKcal, 2200)
+    }
+
+    func testWatchFetchesLongerEnergyHistoryAndSelectsTodayRatherThanFirstHistoryRow() async throws {
         let fake = FakeGraphQLService(replies: [.json(.object([
             "nutritionDays": .array([]),
             "dailyEnergyEntries": .array([energy("2026-11-01", resting: 1800), energy(today)])
@@ -35,7 +111,8 @@ final class DailyEnergyProjectionIntegrationTests: XCTestCase {
         XCTAssertEqual(snapshot.projection?.estimatedNetKcal, -2200)
         let requests = await fake.requestsSnapshot()
         XCTAssertEqual(requests[0].variables?["since"], .string("2026-10-26"))
-        XCTAssertTrue(requests[0].query.contains("_gte: $since, _lte: $date"))
+        XCTAssertEqual(requests[0].variables?["energySince"], .string("2026-10-05"))
+        XCTAssertTrue(requests[0].query.contains("_gte: $energySince, _lte: $date"))
     }
 
     func testWatchHistoryWithoutCurrentRowDoesNotInventRecordedOrProjectedBurn() async throws {
@@ -93,7 +170,7 @@ final class DailyEnergyProjectionIntegrationTests: XCTestCase {
         XCTAssertEqual(payload.calorieBalance.caloriesOut, 1400)
         XCTAssertEqual(payload.energyProjection(date: today, today: today)?.estimatedBurnedKcal, 2200)
         let requests = await fake.requestsSnapshot()
-        XCTAssertEqual(requests[0].variables?["since"], .string("2026-10-26"))
+        XCTAssertEqual(requests[0].variables?["since"], .string("2026-10-05"))
     }
 
     func testOverviewKeepsFutureBrowsingRowsWithoutCrowdingTodayOutOfBalance() async throws {

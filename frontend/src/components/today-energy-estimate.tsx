@@ -5,8 +5,9 @@ import { Card, CardContent } from "@/components/ui/card";
 import { graphql } from "@/gql";
 import {
   calculateDailyEnergyProjection,
-  type DailyEnergyNumericValue,
+  type DailyEnergyBalanceEntry,
   type DailyEnergyProjection,
+  RESTING_HISTORY_DAYS,
 } from "@/lib/daily-energy";
 import { gqlRequest } from "@/lib/graphql";
 import { formatApprox, formatKcal, formatSignedKcal } from "@/lib/metric-format";
@@ -21,6 +22,13 @@ const TodayEnergyEstimateQuery = graphql(`
       energyOn
       activeKcal
       restingKcal
+      notes
+      updatedAt
+    }
+    energyActivityProfiles(limit: 1) {
+      profileOn
+      dayCount
+      remainingKcal
     }
     nutritionDays(where: { logDate: { _eq: $today } }, limit: 1) {
       nutritionLogEntries(where: { nutritionLogMealId: { _is_null: true } }) {
@@ -54,10 +62,7 @@ interface Props {
   balance?: {
     userId: string;
     caloriesIn: number;
-    dailyEnergy: {
-      activeKcal?: DailyEnergyNumericValue;
-      restingKcal?: DailyEnergyNumericValue;
-    } | null;
+    dailyEnergy: DailyEnergyBalanceEntry | null;
   };
 }
 
@@ -86,7 +91,10 @@ function TodayEstimateContent({
   const query = useQuery({
     queryKey: ["nutrition", "energy-projection", today, user?.id],
     queryFn: () =>
-      gqlRequest(TodayEnergyEstimateQuery, { today, since: addLocalDateDays(today, -7) }),
+      gqlRequest(TodayEnergyEstimateQuery, {
+        today,
+        since: addLocalDateDays(today, -RESTING_HISTORY_DAYS),
+      }),
     enabled: !!user,
     refetchOnMount: "always",
   });
@@ -115,6 +123,7 @@ function TodayEstimateContent({
     caloriesIn,
     dailyEnergy: energy ? { ...energy, energyOn: today } : null,
     history,
+    activityProfile: query.data?.energyActivityProfiles?.[0] ?? null,
   });
 
   if (variant !== "default") {

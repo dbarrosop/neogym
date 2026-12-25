@@ -26,7 +26,7 @@ import { graphql } from "@/gql";
 import {
   calculateDailyEnergyBalance,
   type DailyEnergyBalance,
-  type DailyEnergyNumericValue,
+  type DailyEnergyBalanceEntry,
 } from "@/lib/daily-energy";
 import { gqlRequest } from "@/lib/graphql";
 import { formatKcal, formatKcalNumber, formatSignedKcal } from "@/lib/metric-format";
@@ -96,6 +96,8 @@ const DailyIntakeLogQuery = graphql(`
     dailyEnergyEntries(where: { energyOn: { _eq: $date } }, limit: 1) {
       activeKcal
       restingKcal
+      notes
+      updatedAt
     }
     nutritionPlans(order_by: [{ name: asc }]) {
       id
@@ -251,11 +253,6 @@ type DailyDay = {
   nutritionPlanId?: string | null;
   nutritionLogMeals: DailyLogMeal[];
   nutritionLogEntries: DailyEntry[];
-};
-
-type DailyEnergyBalanceEntry = {
-  activeKcal?: DailyEnergyNumericValue;
-  restingKcal?: DailyEnergyNumericValue;
 };
 
 type DailyIntakeLogData = {

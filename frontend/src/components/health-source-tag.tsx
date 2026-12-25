@@ -1,8 +1,8 @@
 import { Heart } from "lucide-react";
 import { Tag } from "@/components/patterns/tag";
+import { HEALTH_IMPORT_NOTE } from "@/lib/health-import";
 
-/** The note the iPhone and watch apps write on rows they import from Apple Health. */
-export const HEALTH_IMPORT_NOTE = "Imported from Apple Health";
+export { HEALTH_IMPORT_NOTE };
 
 export function isHealthImport(notes: string | null | undefined): boolean {
   return notes?.trim() === HEALTH_IMPORT_NOTE;

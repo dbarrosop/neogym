@@ -403,8 +403,12 @@ public final class DailyIntakeViewModel: ObservableObject {
         do {
             try await repository.deleteNutritionDay(id: id)
             mutationState = .loaded("Day log cleared")
+            // Clearing food doesn't remove today's energy or its forecast inputs.
             state = .loaded(DailyIntakePayload(
                 day: nil,
+                dailyEnergy: payload?.dailyEnergy,
+                energyHistory: payload?.energyHistory ?? [],
+                activityProfile: payload?.activityProfile,
                 nutritionPlans: payload?.nutritionPlans ?? [],
                 meals: payload?.meals ?? [],
                 foods: payload?.foods ?? []

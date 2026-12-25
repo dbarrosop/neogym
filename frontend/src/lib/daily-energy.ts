@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { addLocalDateDays } from "./nutrition";
+import { HEALTH_IMPORT_NOTE } from "./health-import";
+import { addLocalDateDays, formatLocalDate, isValidLocalDate } from "./nutrition";
 import type { EntryFormError } from "./progress-entries";
 
 export interface DailyEnergyFormValues {
@@ -25,16 +26,29 @@ export interface DailyEnergyBalance {
   state: "intake-only" | "deficit" | "surplus" | "balanced";
 }
 
-export interface DailyEnergyProjectionEntry {
-  energyOn: string;
+export const RESTING_HISTORY_DAYS = 28;
+
+export interface DailyEnergyBalanceEntry {
   activeKcal?: DailyEnergyNumericValue;
   restingKcal?: DailyEnergyNumericValue;
+  notes?: string | null;
+  updatedAt?: string | null;
+}
+
+export interface DailyEnergyProjectionEntry extends DailyEnergyBalanceEntry {
+  energyOn: string;
+}
+
+interface EnergyActivityProfile {
+  profileOn: string;
+  dayCount: number;
+  remainingKcal: unknown;
 }
 
 export interface DailyEnergyProjection {
   estimatedBurnedKcal: number;
   estimatedNetKcal: number;
-  restingAverageKcal: number;
+  restingMedianKcal: number;
   historyDayCount: number;
 }
 
@@ -45,12 +59,14 @@ export function calculateDailyEnergyProjection({
   caloriesIn,
   dailyEnergy,
   history,
+  activityProfile,
 }: {
   date: string;
   today: string;
   caloriesIn: number;
   dailyEnergy: DailyEnergyProjectionEntry | null;
   history: DailyEnergyProjectionEntry[];
+  activityProfile?: EnergyActivityProfile | null;
 }): DailyEnergyProjection | null {
   if (
     date !== today ||
@@ -60,7 +76,9 @@ export function calculateDailyEnergyProjection({
   ) {
     return null;
   }
-  const dates = new Set(Array.from({ length: 7 }, (_, i) => addLocalDateDays(today, -i - 1)));
+  const dates = new Set(
+    Array.from({ length: RESTING_HISTORY_DAYS }, (_, i) => addLocalDateDays(today, -i - 1)),
+  );
   const values = new Map<string, number>();
   for (const entry of history) {
     const value = projectionEnergyNumber(entry.restingKcal);
@@ -68,9 +86,13 @@ export function calculateDailyEnergyProjection({
       values.set(entry.energyOn, value);
     }
   }
-  if (values.size === 0) {
+  const sorted = [...values.values()].sort((a, b) => a - b);
+  const lower = sorted[Math.floor((sorted.length - 1) / 2)];
+  const upper = sorted[Math.floor(sorted.length / 2)];
+  if (lower === undefined || upper === undefined) {
     return null;
   }
+  const restingMedianKcal = (lower + upper) / 2;
   const active =
     dailyEnergy.activeKcal == null ? 0 : projectionEnergyNumber(dailyEnergy.activeKcal);
   const resting =
@@ -78,13 +100,12 @@ export function calculateDailyEnergyProjection({
   if (active === null || resting === null) {
     return null;
   }
-  const restingAverageKcal =
-    [...values.values()].reduce((sum, value) => sum + value, 0) / values.size;
-  const estimatedBurnedKcal = active + Math.max(resting, restingAverageKcal);
+  const remaining = remainingActivityKcal(dailyEnergy, activityProfile);
+  const estimatedBurnedKcal = active + remaining + Math.max(resting, restingMedianKcal);
   return {
     estimatedBurnedKcal,
     estimatedNetKcal: caloriesIn - estimatedBurnedKcal,
-    restingAverageKcal,
+    restingMedianKcal,
     historyDayCount: values.size,
   };
 }
@@ -107,6 +128,50 @@ const NORMALIZED_KCAL = /^\d{1,5}(\.\d{0,2})?$/;
 // user gets inline feedback rather than a generic Hasura error toast.
 export const DAILY_ENERGY_KCAL_MIN = 0;
 export const DAILY_ENERGY_KCAL_MAX = 30_000;
+
+const energyTimestamp = z.string().datetime({ offset: true, local: true });
+const remainingCurve = z.array(z.number().nonnegative().lt(DAILY_ENERGY_KCAL_MAX)).length(25);
+
+function remainingActivityKcal(
+  entry: DailyEnergyProjectionEntry,
+  profile: EnergyActivityProfile | null | undefined,
+): number {
+  if (
+    entry.notes !== HEALTH_IMPORT_NOTE ||
+    !profile ||
+    !isValidLocalDate(profile.profileOn) ||
+    profile.profileOn < addLocalDateDays(entry.energyOn, -6) ||
+    profile.profileOn > entry.energyOn ||
+    !Number.isInteger(profile.dayCount) ||
+    profile.dayCount < 7 ||
+    profile.dayCount > 28
+  ) {
+    return 0;
+  }
+  const timestamp = energyTimestamp.safeParse(entry.updatedAt);
+  if (!timestamp.success) {
+    return 0;
+  }
+  const updatedAt = new Date(timestamp.data);
+  if (formatLocalDate(updatedAt) !== entry.energyOn) {
+    return 0;
+  }
+
+  const curve = remainingCurve.safeParse(profile.remainingKcal).data;
+  if (
+    !curve?.[0] ||
+    curve[24] !== 0 ||
+    curve.some((value, i) => i > 0 && value > (curve[i - 1] ?? 0))
+  ) {
+    return 0;
+  }
+  // Recorded activity only covers the period up to the row's last write, not the current clock.
+  const hour = updatedAt.getHours();
+  const fraction = updatedAt.getMinutes() / 60 + updatedAt.getSeconds() / 3600;
+  const start = curve[hour] ?? 0;
+  const end = curve[hour + 1] ?? 0;
+  return start + fraction * (end - start);
+}
 
 const dailyEnergyFormSchema = z
   .object({

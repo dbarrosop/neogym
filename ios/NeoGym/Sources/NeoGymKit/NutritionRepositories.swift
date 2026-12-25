@@ -603,7 +603,8 @@ public extension NutritionFoodMealRepository {
         NutritionOverviewPayload(
             days: data.nutritionDays,
             dailyEnergyEntries: data.dailyEnergyEntries ?? [],
-            balanceDays: data.balanceDays ?? []
+            balanceDays: data.balanceDays ?? [],
+            activityProfile: data.energyActivityProfiles?.first
         )
     }
 
@@ -622,7 +623,7 @@ public extension NutritionFoodMealRepository {
             query: Self.dailyIntakeLogQuery,
             variables: [
                 "date": GraphQLScalars.date(date),
-                "since": GraphQLScalars.date(IntakeGrouping.addLocalDateDays(date, days: -7))
+                "since": GraphQLScalars.date(IntakeGrouping.addLocalDateDays(date, days: -EnergyActivityProfile.historyDays))
             ],
             operationName: "DailyIntakeLog"
         )
@@ -630,6 +631,7 @@ public extension NutritionFoodMealRepository {
             day: data.nutritionDays.first,
             dailyEnergy: data.dailyEnergyEntries.first { $0.energyOn == date },
             energyHistory: data.dailyEnergyEntries,
+            activityProfile: data.energyActivityProfiles?.first,
             nutritionPlans: data.nutritionPlans,
             meals: data.meals,
             foods: data.foods
@@ -825,6 +827,7 @@ private struct NutritionDaysIndexData: Decodable, Sendable {
     let nutritionDays: [NutritionDay]
     let balanceDays: [NutritionDay]?
     let dailyEnergyEntries: [DailyEnergy]?
+    let energyActivityProfiles: EnergyActivityProfileSelection?
 }
 private struct NutritionCalorieHistoryData: Decodable, Sendable {
     let nutritionDays: [NutritionCalorieHistoryDay]
@@ -832,6 +835,7 @@ private struct NutritionCalorieHistoryData: Decodable, Sendable {
 }
 private struct WatchNutritionDayData: Decodable, Sendable { let nutritionDays: [NutritionDay] }
 private struct DailyIntakeLogData: Decodable, Sendable {
+    let energyActivityProfiles: EnergyActivityProfileSelection?
     let nutritionDays: [NutritionDay]
     let dailyEnergyEntries: [DailyEnergy]
     let nutritionPlans: [NutritionPlan]

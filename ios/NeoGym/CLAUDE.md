@@ -365,7 +365,7 @@ Only a previously server-confirmed imported or absent row can receive a local
 Health estimate; manual and legacy unknown-provenance rows remain server-only.
 The estimate retains server intake; `WatchLocalEnergyPolicy.overlay` merges a
 pending estimate with a backend read after a failed sync or a newer local read.
-Only energy totals and their timestamp stay local; intake, resting baseline,
+Only energy totals and their timestamp stay local; intake, resting baseline, activity profile,
 plan kcal and 7-day average net always use that fresh backend result (including
 nil values). The watch app's End of day page shows the same
 "Last sync <time>" label for it as for a backend read; no surface marks
@@ -985,19 +985,28 @@ section records how the iPhone app implements it.
   and calories out from the same date's `daily_energy` row. Today, Progress ›
   Energy list/detail, the Log, the watch app's End of day page and the small/medium
   iPhone Balance widgets also show
-  `DailyEnergyProjection`: prior seven local dates' mean positive resting kcal,
-  floored at resting already recorded today, plus today's recorded active kcal;
+  `DailyEnergyProjection`: prior 28 local dates' median positive resting kcal,
+  floored at resting already recorded today, plus today's recorded active kcal
+  and typical remaining activity for timed Health imports with a recent profile;
   estimated net subtracts this from food already logged. Require today's row and
   at least one usable historical resting value, and never replace actual values,
   historical charts or `daily_energy` records. Keep estimate presentation compact:
   labeled values and units, without calculation prose or history-day counts.
   Format estimates as whole kcal, choosing the net sign after rounding so zero
   never displays a plus/minus sign.
-  Future food/activity are not predicted. The overview read behind Today reads extra past/current
+  Never predict food. After successful energy refresh, the authorized watch
+  separately queries 28 previous local dates of hourly active kcal to build
+  `EnergyActivityProfile` (median remaining kcal at each hour boundary over
+  7–28 days with activity before and after noon). Only that private aggregate
+  syncs via `energyActivityProfiles`; apply migration `1798204252092` and
+  metadata first. Interpolate at the row's local update time or provisional
+  read time. Manual readings, invalid timestamps, or a missing/invalid profile
+  or one outside the last seven dates use recorded activity alone.
+  The overview read behind Today reads extra past/current
   `balanceDays` without hiding future logs from browsing, and its cache key
-  includes today. Daily intake/watch reads fetch today plus seven prior energy
+  includes today. Daily intake/watch reads fetch today plus 28 prior energy
   dates and explicitly select today by date. The watch snapshot's optional
-  resting baseline survives eligible local provisional updates, but is ignored
+  resting baseline and activity profile survive eligible local provisional updates, but are ignored
   by complication display/reload identity; the watch complication and Lock Screen
   widgets stay actuals-only. The watch snapshot's optional plan kcal (circular
   ring) does trigger a reload; its optional 7-day average (watch app only) does

@@ -78,6 +78,30 @@ final class WatchHealthEnergy: WatchEnergyHealthStageReporting, @unchecked Senda
         return (classification.code, classification.source)
     }
 
+    /// A separate, best-effort historical read. The seven-day actuals import and
+    /// HealthKit observer acknowledgement never wait on the forecast.
+    func activityProfile(now: Date) async throws -> EnergyActivityProfile? {
+        let calendar = Calendar.current
+        let end = calendar.startOfDay(for: now)
+        guard HKHealthStore.isHealthDataAvailable(),
+              let start = calendar.date(byAdding: .day, value: -EnergyActivityProfile.historyDays, to: end)
+        else { return nil }
+        let predicate = HKQuery.predicateForSamples(withStart: start, end: end,
+                                                    options: [.strictStartDate, .strictEndDate])
+        let query = HKStatisticsCollectionQueryDescriptor(
+            predicate: .quantitySample(type: active, predicate: predicate), options: .cumulativeSum,
+            anchorDate: start, intervalComponents: DateComponents(hour: 1)
+        )
+        let collection = try await query.result(for: store)
+        try Task.checkCancellation()
+        var hours: [EnergyActivityProfile.Hour] = []
+        collection.enumerateStatistics(from: start, to: end) { statistics, _ in
+            guard let quantity = statistics.sumQuantity() else { return }
+            hours.append(.init(start: statistics.startDate, kcal: quantity.doubleValue(for: .kilocalorie())))
+        }
+        return EnergyActivityProfile(hours: hours, now: now, calendar: calendar)
+    }
+
     func dailyEnergyEntries() async throws -> [HealthDailyEnergy] {
         try await dailyEnergyEntries(report: nil)
     }

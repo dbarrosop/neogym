@@ -33,6 +33,8 @@ final class WatchEnergyRuntime: ObservableObject {
         lastRequestedAt: UserDefaults.standard.object(forKey: "watchWidgetReloadLast.v1") as? Date
     )
     private var refreshTask: Task<Void, Never>?
+    private var activityProfileTask: Task<Void, Never>?
+    private var lastProfileAttempt: Date?
     private var activeRefreshID: UUID?
     private var refreshStartedAt: Date?
     private var refreshingUserID: String?
@@ -169,6 +171,7 @@ final class WatchEnergyRuntime: ObservableObject {
 
     func accountChanged(_ state: WatchAccountState) {
         guard case .name = state, let user = account.currentUser else {
+            cancelActivityProfile()
             snapshot = nil
             healthEnabled = false
             errorMessage = nil
@@ -189,6 +192,7 @@ final class WatchEnergyRuntime: ObservableObject {
             return
         }
         if observedUserID != nil, observedUserID != user.id {
+            cancelActivityProfile()
             health.stopObserving()
             backgroundUploader.cancel(ownerID: observedUserID)
             observedUserID = nil
@@ -378,12 +382,60 @@ extension WatchEnergyRuntime {
             if let pending { _ = pendingHealth.clearIfUnchanged(pending) }
             refreshSchedule.didRefreshSuccessfully()
             if pendingHealth.pending(for: userID) != nil { scheduleRefresh(pending: true) }
+            refreshActivityProfileIfNeeded(displayed)
         }
         errorMessage = [syncError, save.saved ? nil : "Complication snapshot could not be saved."]
             .compactMap { $0 }.joined(separator: "\n")
         if errorMessage?.isEmpty == true { errorMessage = nil }
         record(.energyRefresh, .succeeded, trigger: trigger, attemptID: attemptID,
                durationSeconds: elapsed(since: started))
+    }
+
+    private func cancelActivityProfile() {
+        activityProfileTask?.cancel()
+        activityProfileTask = nil
+        lastProfileAttempt = nil
+    }
+
+    /// Run only after actuals have been saved and pending Health work acknowledged.
+    /// A failed or suspended forecast never holds up a subsequent energy refresh.
+    private func refreshActivityProfileIfNeeded(_ current: WatchEnergySnapshot) {
+        let now = Date()
+        let ownerID = current.userID
+        let today = current.localDate
+        guard canUpdateActivityProfile(ownerID: ownerID, today: today),
+              current.activityProfile?.profileOn != today else { return }
+        if let lastProfileAttempt, Calendar.current.isDate(now, inSameDayAs: lastProfileAttempt),
+           now.timeIntervalSince(lastProfileAttempt) < 3600 { return }
+        activityProfileTask?.cancel()
+        lastProfileAttempt = now
+        activityProfileTask = Task { [weak self, health, uploadClient] in
+            do {
+                guard let profile = try await health.activityProfile(now: now),
+                      !Task.isCancelled, profile.profileOn == today,
+                      self?.canUpdateActivityProfile(ownerID: ownerID, today: today) == true else { return }
+                try await profile.upload(client: uploadClient, ownerID: ownerID)
+                guard !Task.isCancelled, let self,
+                      canUpdateActivityProfile(ownerID: ownerID, today: today), var latest = snapshot else { return }
+                // A newer reading may have arrived while HealthKit or the upload ran.
+                latest.activityProfile = profile
+                snapshot = latest
+                store.save(latest)
+            } catch {
+                // Keep any still-eligible prior curve. Retry on a later refresh;
+                // the profile is optional and is never part of the actuals retry queue.
+                guard !Task.isCancelled, let self, canUpdateActivityProfile(ownerID: ownerID, today: today) else { return }
+                _ = await account.recoverAfterRefreshRejection(error, for: ownerID)
+            }
+        }
+    }
+
+    private func canUpdateActivityProfile(ownerID: String, today: String) -> Bool {
+        guard healthEnabled, contextReady, case .name = account.state,
+              !account.isReadingProfile, account.profileError == nil,
+              account.currentUser?.id == ownerID, snapshot?.userID == ownerID,
+              snapshot?.localDate == today, DateOnly.todayLocalISO() == today else { return false }
+        return true
     }
 
     private func abandonStaleRefresh() {
@@ -441,6 +493,7 @@ extension WatchEnergyRuntime {
     }
 
     func signOut() async {
+        cancelActivityProfile()
         health.stopObserving()
         backgroundUploader.cancel(ownerID: observedUserID)
         observedUserID = nil

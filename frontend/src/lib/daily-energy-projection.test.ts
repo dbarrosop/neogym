@@ -14,11 +14,11 @@ const input = {
 };
 
 describe("today energy projection", () => {
-  it("averages available previous dates, adds only recorded activity, and keeps actuals unchanged", () => {
+  it("takes the midpoint of the two middle readings and keeps actuals unchanged", () => {
     expect(calculateDailyEnergyProjection(input)).toEqual({
       estimatedBurnedKcal: 2200,
       estimatedNetKcal: -200,
-      restingAverageKcal: 1800,
+      restingMedianKcal: 1800,
       historyDayCount: 2,
     });
     expect(
@@ -31,20 +31,37 @@ describe("today energy projection", () => {
     ).toBe(600);
   });
 
-  it("includes all seven previous local dates, including across DST and year boundaries", () => {
-    const history = [26, 27, 28, 29, 30, 31].map((day) => ({
-      energyOn: `2026-10-${day}`,
+  it("uses the median of distinct dates, not the mean or the median of unique values", () => {
+    const history = [
+      { energyOn: "2026-10-05", restingKcal: 1700 },
+      { energyOn: "2026-10-06", restingKcal: 9000 },
+      ...input.history,
+    ];
+    expect(calculateDailyEnergyProjection({ ...input, history })).toMatchObject({
+      restingMedianKcal: 1800,
+      historyDayCount: 4,
+    });
+    history.push({ energyOn: "2026-10-07", restingKcal: 700 });
+    expect(calculateDailyEnergyProjection({ ...input, history })).toMatchObject({
+      restingMedianKcal: 1700,
+      historyDayCount: 5,
+    });
+  });
+
+  it("includes all 28 previous local dates across DST and year boundaries", () => {
+    const history = Array.from({ length: 27 }, (_, i) => ({
+      energyOn: `2026-10-${String(i + 5).padStart(2, "0")}`,
       restingKcal: 1800,
     }));
     history.push({ energyOn: "2026-11-01", restingKcal: 1800 });
-    expect(calculateDailyEnergyProjection({ ...input, history })?.historyDayCount).toBe(7);
+    expect(calculateDailyEnergyProjection({ ...input, history })?.historyDayCount).toBe(28);
     expect(
       calculateDailyEnergyProjection({
         ...input,
         date: "2027-01-01",
         today: "2027-01-01",
         dailyEnergy: { energyOn: "2027-01-01", activeKcal: "0", restingKcal: "0" },
-        history: [{ energyOn: "2026-12-25", restingKcal: "1800" }],
+        history: [{ energyOn: "2026-12-04", restingKcal: "1800" }],
       })?.estimatedBurnedKcal,
     ).toBe(1800);
   });
@@ -56,7 +73,7 @@ describe("today energy projection", () => {
         history: [
           { energyOn: today, restingKcal: "100" },
           { energyOn: "2026-11-03", restingKcal: "9000" },
-          { energyOn: "2026-10-25", restingKcal: "9000" },
+          { energyOn: "2026-10-04", restingKcal: "9000" },
           { energyOn: "2026-10-26", restingKcal: "" },
           { energyOn: "2026-10-27", restingKcal: "0" },
           { energyOn: "2026-10-28", restingKcal: "-1" },
@@ -67,7 +84,7 @@ describe("today energy projection", () => {
           { energyOn: "2026-11-01", restingKcal: "9000" },
         ],
       }),
-    ).toMatchObject({ restingAverageKcal: 1800.5, historyDayCount: 1 });
+    ).toMatchObject({ restingMedianKcal: 1800.5, historyDayCount: 1 });
   });
 
   it("floors resting at the already recorded value without adding the baseline twice", () => {
@@ -104,6 +121,96 @@ describe("today energy projection", () => {
       expect(calculateDailyEnergyProjection({ ...input, caloriesIn })?.estimatedNetKcal).toBe(
         caloriesIn - 2200,
       );
+    }
+  });
+});
+
+describe("remaining activity", () => {
+  const dailyEnergy = {
+    ...input.dailyEnergy,
+    notes: "Imported from Apple Health",
+    updatedAt: new Date(2026, 10, 2, 13, 15, 30).toISOString(),
+  };
+  const remainingKcal = Array.from({ length: 25 }, (_, hour) =>
+    hour <= 13 ? 360 : 12 * (24 - hour),
+  );
+  const activityProfile = { profileOn: "2026-10-27", dayCount: 7, remainingKcal };
+  const imported = { ...input, dailyEnergy, activityProfile };
+
+  it("interpolates the local update time to the second, not the current time", () => {
+    // 13:15:30 is 930 seconds into the drop from 360 to 120 kcal.
+    expect(calculateDailyEnergyProjection(imported)).toMatchObject({
+      estimatedBurnedKcal: 2498,
+      estimatedNetKcal: -498,
+    });
+    expect(calculateDailyEnergyProjection({ ...imported, history: [] })).toBeNull();
+    expect(calculateDailyEnergyProjection({ ...imported, dailyEnergy: null })).toBeNull();
+  });
+
+  it("uses the first and final hourly segments and keeps the recorded resting floor", () => {
+    for (const [time, extra] of [
+      ["00:00:00", 360],
+      ["23:30:00", 6],
+    ] as const) {
+      expect(
+        calculateDailyEnergyProjection({
+          ...imported,
+          dailyEnergy: {
+            ...dailyEnergy,
+            restingKcal: "2000",
+            updatedAt: new Date(`${today}T${time}`).toISOString(),
+          },
+          activityProfile: { ...activityProfile, profileOn: today, dayCount: 28 },
+        })?.estimatedBurnedKcal,
+      ).toBe(2400 + extra);
+    }
+  });
+
+  it("adds nothing for manual or edited rows, or an invalid or other-day timestamp", () => {
+    for (const entry of [
+      input.dailyEnergy,
+      { ...dailyEnergy, notes: null },
+      { ...dailyEnergy, notes: `${dailyEnergy.notes} ` },
+      { ...dailyEnergy, updatedAt: null },
+      { ...dailyEnergy, updatedAt: "invalid" },
+      { ...dailyEnergy, updatedAt: today },
+      { ...dailyEnergy, updatedAt: new Date(2026, 10, 1, 23, 59).toISOString() },
+      { ...dailyEnergy, updatedAt: new Date(2026, 10, 3, 0, 1).toISOString() },
+    ]) {
+      expect(calculateDailyEnergyProjection({ ...imported, dailyEnergy: entry })).toMatchObject({
+        estimatedBurnedKcal: 2200,
+        estimatedNetKcal: -200,
+      });
+    }
+  });
+
+  it("falls back to recorded activity for missing, stale, future or invalid profiles", () => {
+    for (const profile of [
+      null,
+      ...["2026-10-26", "2026-11-03", "2026-10-32"].map((profileOn) => ({
+        ...activityProfile,
+        profileOn,
+      })),
+      ...[6, 7.5, 29].map((dayCount) => ({ ...activityProfile, dayCount })),
+      ...[
+        null,
+        {},
+        remainingKcal.slice(1),
+        [...remainingKcal, 0],
+        new Array(25).fill(0),
+        remainingKcal.with(0, 30_000),
+        remainingKcal.with(0, Number.POSITIVE_INFINITY),
+        remainingKcal.with(1, Number.NaN),
+        remainingKcal.with(1, 361),
+        remainingKcal.with(23, -1),
+        remainingKcal.with(24, 1),
+        remainingKcal.map(String),
+      ].map((curve) => ({ ...activityProfile, remainingKcal: curve })),
+    ]) {
+      expect(
+        calculateDailyEnergyProjection({ ...imported, activityProfile: profile })
+          ?.estimatedBurnedKcal,
+      ).toBe(2200);
     }
   });
 });

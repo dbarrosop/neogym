@@ -107,7 +107,13 @@ const updated: TodayOverviewQuery = {
     },
   ],
   todayEnergy: [
-    { id: "today-energy", activeKcal: 300, restingKcal: 1500, updatedAt: energyUpdatedAt },
+    {
+      id: "today-energy",
+      activeKcal: 300,
+      restingKcal: 1500,
+      notes: "Imported from Apple Health",
+      updatedAt: energyUpdatedAt,
+    },
   ],
   bodyMeasurements: [
     { id: "body-warmup", measuredOn: "2026-05-18", weightKg: 90, bodyFatPct: null },

@@ -25,7 +25,7 @@ final class DailyEnergyProjectionTests: XCTestCase {
         )
     }
 
-    func testProjectionUsesRestingAverageAndRecordedActivityWithoutChangingActuals() throws {
+    func testProjectionUsesRestingMedianAndRecordedActivityWithoutChangingActuals() throws {
         let estimate = try XCTUnwrap(projection())
         XCTAssertEqual(estimate.baseline.kcal, 1800)
         XCTAssertEqual(estimate.baseline.dayCount, 2)
@@ -68,7 +68,7 @@ final class DailyEnergyProjectionTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(projection(active: 292)).burnedValue(locale: locale), "≈2092 kcal")
     }
 
-    func testPreviousSevenLocalDatesAcrossDSTAndYearBoundary() {
+    func testPreviousLocalDatesAcrossDSTAndYearBoundary() {
         let history = (26...31).map { row("2026-10-\($0)", resting: 1800) }
             + [row("2026-11-01", resting: 1800)]
         XCTAssertEqual(projection(history: history)?.baseline.dayCount, 7)
@@ -78,9 +78,23 @@ final class DailyEnergyProjectionTests: XCTestCase {
         XCTAssertEqual(baseline?.kcal, 1800)
     }
 
+    func testMedianRejectsPartialDayOutlierAndIncludesDay28AcrossDST() throws {
+        let baseline = try XCTUnwrap(projection(history: [
+            row("2026-10-04", resting: 29000), row("2026-10-05", resting: 1850),
+            row("2026-10-15", resting: 1870), row("2026-10-27", resting: 1840),
+            row("2026-10-30", resting: 920), row("2026-11-01", resting: 1860)
+        ]))
+        XCTAssertEqual(baseline.baseline.dayCount, 5)
+        XCTAssertEqual(baseline.baseline.kcal, 1850)
+        let full = (1...28).map { offset in
+            row(IntakeGrouping.addLocalDateDays(today, days: -offset, calendar: calendar), resting: 1800)
+        }
+        XCTAssertEqual(projection(history: full)?.baseline.dayCount, 28)
+    }
+
     func testMissingInvalidDuplicateAndOutOfWindowHistoryIsExcluded() throws {
         let history = [
-            row(today, resting: 100), row("2026-11-03", resting: 9000), row("2026-10-25", resting: 9000),
+            row(today, resting: 100), row("2026-11-03", resting: 9000), row("2026-10-04", resting: 9000),
             row("2026-10-26", resting: 0), row("2026-10-27", resting: -1), row("2026-10-28", resting: .nan),
             row("2026-10-29", resting: .infinity), row("2026-10-30", resting: 30000), row("2026-10-31"),
             row("2026-11-01", resting: 1800.5), row("2026-11-01", resting: 9000)

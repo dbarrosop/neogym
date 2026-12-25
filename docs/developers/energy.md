@@ -275,39 +275,70 @@ counts only food logged so far. The calculation is shared by `NeoGymKit`'s
 `calculateDailyEnergyProjection` helper:
 
 ```text
-resting baseline = mean(available positive resting kcal on the previous 7 local dates)
-estimated burned = today's recorded active kcal + max(today's recorded resting kcal, resting baseline)
+resting baseline = median(positive resting kcal on the previous 28 local dates)
+estimated burned = max(today's recorded resting kcal, resting baseline)
+                 + today's recorded active kcal + typical remaining active kcal
 estimated net = today's logged snapshot kcal - estimated burned
 ```
 
-- The history window is the seven **calendar dates before today**, excluding
-  today, future dates and older rows; date arithmetic uses the local calendar,
-  not fixed 24-hour durations. Fetching history must cover today plus seven
-  previous dates even though watch HealthKit reconciliation still updates only
-  today plus six previous dates.
-- Missing, zero, negative, non-finite and out-of-range historical resting values
-  do not enter the mean or denominator. One usable day is sufficient (including
-  yesterday-only history). A missing date is never an observed zero-kcal day.
-- A current-day energy row and at least one usable historical resting value
-  are required. A missing component on an existing current row still contributes
-  zero, matching actual balance semantics. No current row means no estimate,
-  even when historical rows exist; queries must select today's row by date,
-  never take an arbitrary first historical row as today's reading.
-- The resting floor prevents an estimate below resting energy already recorded;
-  the baseline **replaces**, rather than adds to, today's partial resting total.
-  Activity is never extrapolated. Net uses food already logged, not a nutrition
-  plan or predicted future meals; future food and activity can change the result.
-  Negative net means an estimated deficit against this baseline, positive means
-  an estimated surplus. Values are explicitly labeled as estimates (`≈`).
-  Screens keep the metric labels, units and concise loading/unavailable states;
-  calculation explanations and history-day counts stay out of the visible UI.
-- Previous dates are not guaranteed complete: `daily_energy` has no completeness
-  marker and a missed HealthKit sync can leave partial historical totals. This is
-  a simple recent-data baseline, not a guaranteed end-of-day forecast or BMR
-  calculation from personal measurements.
-- Estimates are read-only derived values. Never write them to `daily_energy`,
-  feed them into historical charts/rolling actual net averages, or overwrite
-  manual entries. No database or Hasura permission change is needed.
+- Require today's energy row and at least one usable historical resting value.
+  Take one valid reading per date before today; ignore missing, zero, negative,
+  non-finite and out-of-range values. Average the two central readings for even
+  counts. The median reduces the influence of occasional incomplete days, but
+  there is no completeness flag. A missing component of today's row counts as
+  zero, as for actuals. The baseline replaces, not adds to, partial resting kcal.
+- **Remaining activity** applies only to readings marked exactly
+  "Imported from Apple Health" and eligible provisional watch readings. Manual
+  totals might already cover the entire day. Use the local clock of the energy
+  row's `updatedAt` (the server write time, an approximation of the Health
+  cutoff, not the last sample timestamp), or the provisional read time. Interpolate
+  between adjacent hourly values to the second. For example, 300 kcal left at
+  noon and 220 at 13:00 means 260 at 12:30. Advancing the clock without a
+  fresh reading doesn't subtract activity that hasn't synced yet.
+- Use zero extra activity if the reading has no valid same-local-date cutoff,
+  is manual, or the profile is missing, invalid, future-dated or older than six
+  calendar days. Never extrapolate today's pace or add workouts separately.
+  The historical totals include exercise and ordinary movement; this forecast
+  does not know today's plans. Unusual days, travel and delayed uploads can
+  reduce accuracy. The estimate can change in either direction at each sync.
+- Only food already logged enters net, never a plan or predicted meals.
+  Negative net is a deficit against this estimate, positive a surplus.
+  Keep estimate labels (`≈`) and units, not extra history counts. Never write
+  estimates into `daily_energy` or include them in historical charts, averages,
+  recorded balances or the complication.
+
+### Private activity profile
+
+Deploy migration `1798204252092_energy_activity_profiles` and its metadata
+before clients that query `energyActivityProfiles`. The table has at most one
+row per user (`user_id` primary key with account-delete cascade). Users can
+only read, replace and delete their own summary. The profile stores a local
+generation date (`profile_on`), qualifying date count (`day_count`, 7–28)
+and a `remaining_kcal` JSON array of 25 nonincreasing numbers in [0, 30000),
+starting positive at local 00:00 and ending at zero at 24:00. Postgres checks
+the shape and range. This is a forecast input, not a series of daily estimates.
+
+After a successful energy refresh and snapshot save, an authorized watch
+without today's profile starts a separate best-effort read. The existing active
+energy read permission suffices. `WatchHealthEnergy` requests hourly cumulative
+sums for the 28 previous local calendar dates, excluding today. The ordinary
+seven-date actuals import and pending-delivery acknowledgement are independent.
+`EnergyActivityProfile` groups by local date and hour, combining repeated hours
+and leaving skipped hours empty. A qualifying day needs positive activity in
+both halves of the day and a valid daily total. This filters some partial days,
+not all of them. At each hour boundary take the median of the qualifying days'
+**remaining totals** from that hour to midnight, not a sum of hourly medians.
+If fewer than seven days qualify, do not upload. No raw HealthKit samples or
+per-date hourly totals leave the watch for this feature.
+
+The watch upserts the summary with an owner-checked, pinned managed session.
+A successful upload updates the latest same-owner snapshot and other clients
+pick it up on their next read. An unsuccessful read/upload leaves any still
+eligible profile usable. Attempts are limited to once per hour in-process for
+the same account and local date until today's profile is available; no extra
+wake is scheduled. A stored profile ages out of use, not out of the database.
+
+### Estimate surfaces and caching
 
 Surfaces: native Today, today's Nutrition › Log, Progress › Energy list and
 current-day detail; web Today (Balance card: today so far, then the end-of-day
@@ -325,8 +356,8 @@ an energy row without a resting baseline asks for "resting energy from recent
 days." A projection rejected for invalid numeric inputs instead shows the neutral
 "Estimate unavailable." Existing estimate/average/Refresh behavior is unchanged.
 
-Native daily intake and watch reads include seven previous energy dates plus
-today. The native overview read behind Today keeps future-dated nutrition logs in its browsing list
+Native daily intake and watch reads include 28 previous energy dates plus
+today. The longer window doesn't widen the watch's nutrition query or net average. The native overview read behind Today keeps future-dated nutrition logs in its browsing list
 but separately selects recent past/current `balanceDays`, and excludes future
 energy rows from the bounded newest-first history, so future records cannot
 crowd today or its resting history out of the summary. The overview cache key
@@ -347,15 +378,16 @@ alive after unmount even when every assertion has passed. Account-switch fixture
 remount the daily-log route to exercise `refetchOnMount: "always"` while retaining
 the same QueryClient.
 
-The watch snapshot carries an optional aggregate resting baseline so the app
+The watch snapshot carries the optional resting baseline, activity profile and
+local cutoff, so the app
 can immediately recompute a projection when an eligible provisional local
 Health reading replaces today's partial totals. `WatchLocalEnergyPolicy.overlay`
 retains pending local energy after a failed Health sync or when the estimate is
 newer than the backend read, preserving the same owner/date and manual-row gates.
 Only energy totals and their timestamp come from the local estimate; intake,
-resting baseline, selected-plan kcal and 7-day average net come from the fresh
+resting baseline, activity profile, selected-plan kcal and 7-day average net come from the fresh
 backend result, including when those optional values are absent. Old snapshots
-without a baseline still decode and show actual values only. Baseline-only and 7-day-average-only
+without a baseline still decode and show actual values only. Baseline-, profile- and 7-day-average-only
 changes do not request complication reloads; a plan kcal change does.
 
 The iPhone widget snapshot carries the estimated burned/net kcal as optional

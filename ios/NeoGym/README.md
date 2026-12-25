@@ -280,7 +280,14 @@ Health estimate is available; absent active/resting components on an existing
 row count as zero.
 The watch app syncs active and resting HealthKit statistics for
 the last seven local dates to private backend daily energy only after the user
-taps **Allow** on the Allow Health access page; manual energy rows are not overwritten. WatchKit's
+taps **Allow** on the Allow Health access page; manual energy rows are not overwritten.
+For end-of-day estimates, it also reads the previous 28 local dates of hourly
+active energy. Only a summary of usual remaining activity by hour, its date and
+day count sync to the private account. This needs at least seven days with
+activity both before and after noon. The estimate uses the median of up to
+28 previous days of resting energy; without a recent activity summary or for
+manual entries it adds only recorded activity. See [Daily energy](../../docs/developers/energy.md).
+WatchKit's
 preferred hourly background task and HealthKit observer delivery are
 best-effort, not a guaranteed hourly schedule. Pending observer deliveries
 request a coalesced, 15-minute preferred fallback wake; accepted requests do

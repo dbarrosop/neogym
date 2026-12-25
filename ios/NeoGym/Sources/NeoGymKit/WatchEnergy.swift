@@ -19,6 +19,9 @@ public struct WatchEnergySnapshot: Codable, Equatable, Sendable {
     public let pendingBackend: Bool?
     /// Optional for backwards-compatible snapshots. The complication ignores this baseline.
     public let restingBaseline: DailyRestingEnergyBaseline?
+    /// Forecast-only. Keep the curve to re-evaluate it at provisional Health readings.
+    public var activityProfile: EnergyActivityProfile?
+    public let activitySecondOfDay: Int?
     /// Today's selected nutrition plan kcal, for the circular complication's ring.
     public let planKcal: Double?
     /// The phone's 7-day net rule from the last backend read (watch app only).
@@ -26,8 +29,11 @@ public struct WatchEnergySnapshot: Codable, Equatable, Sendable {
 
     public var projection: DailyEnergyProjection? {
         guard burnedKcal != nil, let restingBaseline else { return nil }
+        let useProfile = rowSource == .imported || (rowSource == .missing && pendingBackend == true)
+        let remaining = useProfile ? activityProfile?.remaining(on: localDate, at: activitySecondOfDay) : nil
         return DailyEnergyProjection(caloriesIn: consumedKcal, activeKcal: activeKcal,
-                                     restingKcal: restingKcal, baseline: restingBaseline)
+                                     restingKcal: restingKcal, baseline: restingBaseline,
+                                     remainingActiveKcal: remaining ?? 0)
     }
 
     /// Calories in minus calories out. A missing energy row is unknown, not zero.
@@ -58,7 +64,8 @@ public struct WatchEnergySnapshot: Codable, Equatable, Sendable {
         activeKcal: Double? = nil, restingKcal: Double? = nil, updatedAt: Date,
         rowSource: WatchEnergyRowSource? = nil, pendingBackend: Bool? = nil,
         restingBaseline: DailyRestingEnergyBaseline? = nil, planKcal: Double? = nil,
-        sevenDayAverageNet: Double? = nil
+        sevenDayAverageNet: Double? = nil, activityProfile: EnergyActivityProfile? = nil,
+        activitySecondOfDay: Int? = nil
     ) {
         self.userID = userID
         self.localDate = localDate
@@ -70,6 +77,8 @@ public struct WatchEnergySnapshot: Codable, Equatable, Sendable {
         self.rowSource = rowSource
         self.pendingBackend = pendingBackend
         self.restingBaseline = restingBaseline
+        self.activityProfile = activityProfile
+        self.activitySecondOfDay = activitySecondOfDay
         self.planKcal = planKcal
         self.sevenDayAverageNet = sevenDayAverageNet
     }
@@ -108,13 +117,14 @@ public enum WatchLocalEnergyPolicy {
             restingKcal: local.restingKcal, updatedAt: local.updatedAt,
             rowSource: server.rowSource, pendingBackend: true,
             restingBaseline: server.restingBaseline, planKcal: server.planKcal,
-            sevenDayAverageNet: server.sevenDayAverageNet
+            sevenDayAverageNet: server.sevenDayAverageNet, activityProfile: server.activityProfile,
+            activitySecondOfDay: local.activitySecondOfDay
         )
     }
 
     public static func estimate(
         from snapshot: WatchEnergySnapshot?, imported: [HealthDailyEnergy],
-        ownerID: String, today: String, now: Date
+        ownerID: String, today: String, now: Date, calendar: Calendar = .current
     ) -> WatchEnergySnapshot? {
         guard let snapshot, snapshot.userID == ownerID, snapshot.localDate == today,
               snapshot.rowSource == .missing || snapshot.rowSource == .imported,
@@ -127,7 +137,9 @@ public enum WatchLocalEnergyPolicy {
             burnedKcal: (active ?? 0) + (resting ?? 0), activeKcal: active,
             restingKcal: resting, updatedAt: now, rowSource: snapshot.rowSource,
             pendingBackend: true, restingBaseline: snapshot.restingBaseline,
-            planKcal: snapshot.planKcal, sevenDayAverageNet: snapshot.sevenDayAverageNet
+            planKcal: snapshot.planKcal, sevenDayAverageNet: snapshot.sevenDayAverageNet,
+            activityProfile: snapshot.activityProfile,
+            activitySecondOfDay: EnergyActivityProfile.localSecond(at: now, on: today, calendar: calendar)
         )
     }
 }
@@ -236,7 +248,10 @@ public struct WatchEnergyService: Sendable {
                 query: Self.todayQuery,
                 variables: [
                     "date": GraphQLScalars.date(today),
-                    "since": GraphQLScalars.date(IntakeGrouping.addLocalDateDays(today, days: -7, calendar: calendar))
+                    "since": GraphQLScalars.date(IntakeGrouping.addLocalDateDays(today, days: -7, calendar: calendar)),
+                    "energySince": GraphQLScalars.date(IntakeGrouping.addLocalDateDays(
+                        today, days: -EnergyActivityProfile.historyDays, calendar: calendar
+                    ))
                 ],
                 operationName: "WatchTodayEnergy"
             )
@@ -257,7 +272,11 @@ public struct WatchEnergyService: Sendable {
             rowSource: energyEntry.map { $0.notes == "Imported from Apple Health" ? .imported : .manual }
                 ?? .missing, pendingBackend: false,
             restingBaseline: DailyRestingEnergyBaseline(today: today, history: data.dailyEnergyEntries, calendar: calendar),
-            planKcal: plan?.macroTotals.kcal, sevenDayAverageNet: average?.averageNet
+            planKcal: plan?.macroTotals.kcal, sevenDayAverageNet: average?.averageNet,
+            activityProfile: data.energyActivityProfiles?.first,
+            activitySecondOfDay: EnergyActivityProfile.localSecond(
+                at: energyEntry?.updatedAt.flatMap(ExerciseDateParser.parseTimestamp), on: today, calendar: calendar
+            )
         )
     }
 
@@ -328,10 +347,11 @@ public struct WatchEnergyService: Sendable {
         }
     }
 
-    /// Intake and energy for the previous seven dates feed the resting baseline and
-    /// the 7-day net average; only today's selected plan is read, for its kcal.
+    /// Only energy needs the longer resting history. Leave the intake window and
+    /// 7-day net average unchanged; only today's selected plan is read.
     public static let todayQuery = """
-    query WatchTodayEnergy($date: date!, $since: date!) {
+    query WatchTodayEnergy($date: date!, $since: date!, $energySince: date!) {
+      \(EnergyActivityProfileSelection.fields)
       nutritionDays(where: { logDate: { _gte: $since, _lte: $date } }, order_by: { logDate: desc }) {
         logDate
         nutritionLogEntries(where: { nutritionLogMealId: { _is_null: true } }) {
@@ -378,7 +398,8 @@ public struct WatchEnergyService: Sendable {
           }
         }
       }
-      dailyEnergyEntries(where: { energyOn: { _gte: $since, _lte: $date } }, order_by: { energyOn: desc }) {
+      dailyEnergyEntries(where: { energyOn: { _gte: $energySince, _lte: $date } }, order_by: { energyOn: desc }) {
+        updatedAt
         id
         energyOn
         activeKcal
@@ -394,6 +415,7 @@ public struct WatchEnergyService: Sendable {
 }
 
 private struct WatchTodayData: Decodable, Sendable {
+    let energyActivityProfiles: EnergyActivityProfileSelection?
     let nutritionDays: [NutritionCalorieHistoryDay]
     /// Optional so a response without the plan root still renders intake and energy.
     let todayPlan: [WatchPlanDay]?
