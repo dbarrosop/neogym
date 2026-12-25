@@ -14,6 +14,7 @@ public enum WatchEventAction: String, Codable, Sendable {
     case healthObservation
     case healthBackgroundDelivery
     case healthSync
+    case activityProfile
     case refreshStage
     case snapshotSave
     case complicationReload
@@ -31,6 +32,7 @@ public enum WatchEventAction: String, Codable, Sendable {
         case .healthObservation: "Health observer"
         case .healthBackgroundDelivery: "Health background delivery"
         case .healthSync: "Apple Health sync"
+        case .activityProfile: "Activity profile"
         case .refreshStage: "Refresh stage"
         case .snapshotSave: "Complication snapshot save"
         case .complicationReload: "Complication reload request"
@@ -108,6 +110,7 @@ public enum WatchEventStage: String, Codable, Sendable {
     case refreshRequest
     case sessionPersistence
     case localHandoff
+    case activityHistory
 
     public var title: String {
         switch self {
@@ -124,6 +127,7 @@ public enum WatchEventStage: String, Codable, Sendable {
         case .refreshRequest: "Auth refresh request"
         case .sessionPersistence: "SDK session persistence"
         case .localHandoff: "Local Health handoff"
+        case .activityHistory: "Private activity history"
         }
     }
 }
@@ -198,6 +202,7 @@ public enum WatchEventSkipReason: String, Codable, Sendable {
     case cancelled
     case staleRefresh
     case coalesced
+    case insufficientHistory
 
     public var title: String {
         switch self {
@@ -208,6 +213,7 @@ public enum WatchEventSkipReason: String, Codable, Sendable {
         case .cancelled: "cancelled"
         case .staleRefresh: "stale in-flight refresh replaced"
         case .coalesced: "background widget reload coalesced"
+        case .insufficientHistory: "insufficient activity history"
         }
     }
 }

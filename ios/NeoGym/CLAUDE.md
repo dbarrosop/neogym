@@ -382,8 +382,12 @@ The pending marker and preferred retry remain best-effort fallbacks. On a
 URLSession wake, result handling awaits account bootstrap before checking the
 upload owner; a mismatched/blocked owner is logged as skipped. The watchOS task
 stays open through the successful upload's Health reconciliation and fresh
-backend read (or the failure retry scheduling and deferred widget reload),
-unless watchOS expires it first. Expiration cancels follow-up work and releases
+backend read (or the failure retry scheduling and deferred widget reload).
+After actuals and the deferred reload, both scheduled refreshes and successful
+URLSession follow-ups await the same-owner `WatchActivityProfileRefresh` task.
+Expiration cancels the joined attempt, bypassing its one-hour retry throttle;
+foreground refreshes and HealthKit acknowledgements never wait for it.
+Expiration cancels follow-up work and releases
 the task exactly once; neither a completed upload nor a reload request proves
 a WidgetKit render.
 The complication shows "Balance at <time>" once its snapshot is an hour old, from
@@ -995,9 +999,15 @@ section records how the iPhone app implements it.
   Format estimates as whole kcal, choosing the net sign after rounding so zero
   never displays a plus/minus sign.
   Never predict food. After successful energy refresh, the authorized watch
-  separately queries 28 previous local dates of hourly active kcal to build
-  `EnergyActivityProfile` (median remaining kcal at each hour boundary over
-  7–28 days with activity before and after noon). Only that private aggregate
+  reads hourly active kcal for whole days still available in the prior 28
+  local dates. Clamp to the first midnight at or after HealthKit's
+  `earliestPermittedSampleDate()`. Merge qualifying daily curves in
+  `WatchActivityHistoryStore` before requiring seven days or uploading.
+  This watch-app-only file is excluded from backup, never in the App Group,
+  and cleared on sign-out, blocking states and owner changes. Do not clear it
+  just because today's snapshot is missing during bootstrap. The
+  `EnergyActivityProfile` median uses 7–28 days with activity before and
+  after noon; only the aggregate
   syncs via `energyActivityProfiles`; apply migration `1798204252092` and
   metadata first. Interpolate at the row's local update time or provisional
   read time. Manual readings, invalid timestamps, or a missing/invalid profile

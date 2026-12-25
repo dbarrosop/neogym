@@ -281,10 +281,13 @@ row count as zero.
 The watch app syncs active and resting HealthKit statistics for
 the last seven local dates to private backend daily energy only after the user
 taps **Allow** on the Allow Health access page; manual energy rows are not overwritten.
-For end-of-day estimates, it also reads the previous 28 local dates of hourly
-active energy. Only a summary of usual remaining activity by hour, its date and
-day count sync to the private account. This needs at least seven days with
-activity both before and after noon. The estimate uses the median of up to
+For end-of-day estimates, the watch builds up to 28 local days of history
+even if HealthKit retains fewer. It starts with the complete dates still
+available and updates a private, backup-excluded file on the watch. Signing
+out, a blocking account state or changing users clears it. Only a summary of
+usual remaining activity by hour, its date and day count sync to the account.
+At least seven days with activity before and after noon must qualify, so a
+new installation may need several days. The estimate uses the median of up to
 28 previous days of resting energy; without a recent activity summary or for
 manual entries it adds only recorded activity. See [Daily energy](../../docs/developers/energy.md).
 WatchKit's
@@ -369,7 +372,13 @@ background/reopen the watch, and check that it shows the new name; repeat with
 phone unreachable, watch offline/retry, watch sign-out, and a later phone
 sign-out/account switch. With Debug mode on, check Diagnostics for accepted scheduling versus actual
 background wakes, Auth refresh request/response versus session-write events,
-and snapshot-save failures. Tap **Share logs** on the
+and snapshot-save failures. For forecasts, check **Activity profile** for
+success, insufficient history, cancellation or failure. After a local date
+change, check your own `energyActivityProfiles { profileOn dayCount }` before
+opening the watch app. Look for an advanced date after a successful background
+refresh and growth beyond the initial qualifying count over successive days.
+A wake or regular energy upload alone does not confirm a profile upload.
+Tap **Share logs** on the
 paired watch, pick an available destination, and inspect the resulting `.txt`
 attachment for matching same-run observer/refresh attempt IDs, callback-time
 acknowledgement, active/background state when the handler ran, typed stage

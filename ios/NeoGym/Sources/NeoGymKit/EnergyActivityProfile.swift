@@ -22,6 +22,11 @@ public struct EnergyActivityProfile: Codable, Equatable, Sendable {
     public init?(hours: [Hour], now: Date, calendar: Calendar = .current) {
         let end = calendar.startOfDay(for: now)
         guard let start = calendar.date(byAdding: .day, value: -Self.historyDays, to: end) else { return nil }
+        let curves = Self.dailyCurves(hours: hours, start: start, end: end, calendar: calendar)
+        self.init(profileOn: DateOnly.formatLocalISO(end, calendar: calendar), curves: Array(curves.values))
+    }
+
+    static func dailyCurves(hours: [Hour], start: Date, end: Date, calendar: Calendar) -> [String: [Double]] {
         var days: [Date: [Double]] = [:]
         for hour in hours where hour.start >= start && hour.start < end {
             guard hour.kcal.isFinite, hour.kcal > 0 else { continue }
@@ -30,20 +35,34 @@ public struct EnergyActivityProfile: Codable, Equatable, Sendable {
             let index = calendar.component(.hour, from: hour.start)
             days[day, default: Array(repeating: 0, count: 25)][index] += hour.kcal
         }
-        let curves = days.values.compactMap { buckets -> [Double]? in
+        var curves: [String: [Double]] = [:]
+        for (day, buckets) in days {
             // Avoid treating an isolated workout or a half-day of wear as a full day.
             guard buckets[..<12].contains(where: { $0 > 0 }), buckets[12...].contains(where: { $0 > 0 })
-            else { return nil }
+            else { continue }
             var curve = buckets
             for hour in (0..<24).reversed() { curve[hour] += curve[hour + 1] }
-            return curve[0] < DailyEnergyValidation.kcalMax ? curve : nil
+            if curve[0] < DailyEnergyValidation.kcalMax {
+                curves[DateOnly.formatLocalISO(day, calendar: calendar)] = curve
+            }
         }
-        guard curves.count >= Self.minimumDays else { return nil }
-        profileOn = DateOnly.formatLocalISO(end, calendar: calendar)
+        return curves
+    }
+
+    init?(profileOn: String, curves: [[Double]]) {
+        guard (Self.minimumDays...Self.historyDays).contains(curves.count),
+              curves.allSatisfy(Self.validCurve) else { return nil }
+        self.profileOn = profileOn
         dayCount = curves.count
         // Median of each day's *remaining total*, not a sum of hourly medians:
         // a walk at a different hour each day should still count.
         remainingKcal = (0...24).map { hour in energyMedian(curves.map { $0[hour] }) }
+    }
+
+    static func validCurve(_ curve: [Double]) -> Bool {
+        curve.count == 25 && curve[0] > 0 && curve[24] == 0 &&
+            curve.allSatisfy { $0.isFinite && $0 >= 0 && $0 < DailyEnergyValidation.kcalMax } &&
+            zip(curve, curve.dropFirst()).allSatisfy { $0 >= $1 }
     }
 
     /// Use the same cutoff as the recorded activity. Advancing the clock without a
@@ -59,9 +78,7 @@ public struct EnergyActivityProfile: Codable, Equatable, Sendable {
         guard let second, (0..<86400).contains(second),
               (Self.minimumDays...Self.historyDays).contains(dayCount),
               (0...6).contains(where: { IntakeGrouping.addLocalDateDays(today, days: -$0, calendar: calendar) == profileOn }),
-              remainingKcal.count == 25, remainingKcal[0] > 0, remainingKcal[24] == 0,
-              remainingKcal.allSatisfy({ $0.isFinite && $0 >= 0 && $0 < DailyEnergyValidation.kcalMax }),
-              zip(remainingKcal, remainingKcal.dropFirst()).allSatisfy({ $0 >= $1 })
+              Self.validCurve(remainingKcal)
         else { return 0 }
         let hour = second / 3600
         let fraction = Double(second % 3600) / 3600

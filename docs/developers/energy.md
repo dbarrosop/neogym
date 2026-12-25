@@ -320,23 +320,43 @@ the shape and range. This is a forecast input, not a series of daily estimates.
 
 After a successful energy refresh and snapshot save, an authorized watch
 without today's profile starts a separate best-effort read. The existing active
-energy read permission suffices. `WatchHealthEnergy` requests hourly cumulative
-sums for the 28 previous local calendar dates, excluding today. The ordinary
-seven-date actuals import and pending-delivery acknowledgement are independent.
-`EnergyActivityProfile` groups by local date and hour, combining repeated hours
-and leaving skipped hours empty. A qualifying day needs positive activity in
-both halves of the day and a valid daily total. This filters some partial days,
-not all of them. At each hour boundary take the median of the qualifying days'
-**remaining totals** from that hour to midnight, not a sum of hourly medians.
-If fewer than seven days qualify, do not upload. No raw HealthKit samples or
-per-date hourly totals leave the watch for this feature.
+energy read permission suffices. The ordinary seven-date actuals import and
+pending-delivery acknowledgement are independent.
+
+HealthKit may purge older samples on Apple Watch. `WatchHealthEnergy` reads
+hourly cumulative sums for the previous 28 local dates, excluding today and
+starting no earlier than the first local midnight on or after
+`earliestPermittedSampleDate()`. Recheck that boundary after the query so a
+partly purged date cannot overwrite a complete one. No fixed number of days
+of Watch retention is assumed. `EnergyActivityProfile` groups by local date
+and hour, combining repeated hours and leaving skipped hours empty. A qualifying
+day needs positive activity in both halves of the day and a valid daily total.
+This filters some partial days, not all of them.
+
+`WatchActivityHistoryStore` keeps one curve of remaining totals per qualifying
+local date in a private, backup-excluded file under the watch app's Application
+Support directory, not the widget App Group. Each merge replaces matching
+qualifying dates, retains earlier observations no longer returned by HealthKit
+and prunes outside the previous 28 dates. It saves before the upload threshold
+check so a new installation can accumulate enough history over multiple reads.
+A blocking account state, sign-out or owner switch clears the file; bootstrap
+without today's snapshot does not discard the same owner's history. No samples
+or per-date curves leave the watch for this feature.
+
+At each hour boundary take the median of the qualifying days' **remaining
+totals** from that hour to midnight, not a sum of hourly medians. Do not upload
+if fewer than seven days qualify or the current Health read returns no samples.
 
 The watch upserts the summary with an owner-checked, pinned managed session.
 A successful upload updates the latest same-owner snapshot and other clients
 pick it up on their next read. An unsuccessful read/upload leaves any still
 eligible profile usable. Attempts are limited to once per hour in-process for
-the same account and local date until today's profile is available; no extra
-wake is scheduled. A stored profile ages out of use, not out of the database.
+the same account and local date until today's profile is available. Scheduled
+refreshes and successful URLSession follow-ups wait for the same-owner profile
+task after actuals and deferred widget reloads. Expiration releases the wake,
+cancels the joined task and permits retry on the next eligible refresh. No
+extra wake is scheduled. Foreground refreshes need not wait for the profile.
+A stored profile ages out of use, not out of the database.
 
 ### Estimate surfaces and caching
 
@@ -450,6 +470,8 @@ observer arrival/acknowledgement (and legacy timeout), permission/reconciliation
 observer-query and background-delivery registration failures, stage-level
 HealthKit active/resting queries, Health import, backend reconciliation
 read/write and final today read, fresh backend results, snapshot saves,
+activity profile starts/uploads, insufficient history, cancellation and failures
+at the Health read, private history or backend write stage (no curves or counts),
 Auth refresh HTTP starts/responses/cancellations/failures, SDK session-store
 write notifications, and WidgetKit reload requests. Actual scheduled
 background wakes have separate started/finished/expired-by-watchOS events;

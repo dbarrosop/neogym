@@ -80,12 +80,13 @@ final class WatchHealthEnergy: WatchEnergyHealthStageReporting, @unchecked Senda
 
     /// A separate, best-effort historical read. The seven-day actuals import and
     /// HealthKit observer acknowledgement never wait on the forecast.
-    func activityProfile(now: Date) async throws -> EnergyActivityProfile? {
-        let calendar = Calendar.current
+    func activityHistory(now: Date, calendar: Calendar) async throws
+        -> (earliest: Date, hours: [EnergyActivityProfile.Hour]) {
+        guard HKHealthStore.isHealthDataAvailable() else { throw WatchHealthError.unavailable }
         let end = calendar.startOfDay(for: now)
-        guard HKHealthStore.isHealthDataAvailable(),
-              let start = calendar.date(byAdding: .day, value: -EnergyActivityProfile.historyDays, to: end)
-        else { return nil }
+        let earliest = store.earliestPermittedSampleDate()
+        let start = WatchActivityHistoryStore.firstReadableDay(now: now, earliest: earliest, calendar: calendar)
+        guard start < end else { return (earliest, []) }
         let predicate = HKQuery.predicateForSamples(withStart: start, end: end,
                                                     options: [.strictStartDate, .strictEndDate])
         let query = HKStatisticsCollectionQueryDescriptor(
@@ -99,7 +100,8 @@ final class WatchHealthEnergy: WatchEnergyHealthStageReporting, @unchecked Senda
             guard let quantity = statistics.sumQuantity() else { return }
             hours.append(.init(start: statistics.startDate, kcal: quantity.doubleValue(for: .kilocalorie())))
         }
-        return EnergyActivityProfile(hours: hours, now: now, calendar: calendar)
+        // A rolling cutoff can move past midnight while the query is running.
+        return (max(earliest, store.earliestPermittedSampleDate()), hours)
     }
 
     func dailyEnergyEntries() async throws -> [HealthDailyEnergy] {
