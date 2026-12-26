@@ -117,7 +117,7 @@ final class NutritionLogDateSelectionTests: XCTestCase {
         XCTAssertEqual(requests[4].variables?["object"]?["nutritionDayId"], .string("current-day"))
         for index in [1, 3, 5] {
             XCTAssertEqual(requests[index].variables?["date"], .string("2026-06-28"))
-            XCTAssertEqual(requests[index].variables?["since"], .string("2026-06-21"))
+            XCTAssertEqual(requests[index].variables?["since"], .string("2026-05-31"))
         }
     }
 

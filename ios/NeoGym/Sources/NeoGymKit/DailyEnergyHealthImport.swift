@@ -5,10 +5,16 @@ public struct HealthDailyEnergy: Sendable, Equatable, Hashable {
     public let activeKcal: Double?
     public let restingKcal: Double?
 
-    public init(energyOn: String, activeKcal: Double? = nil, restingKcal: Double? = nil) {
+    public let activeThrough: Date?
+    public let restingThrough: Date?
+
+    public init(energyOn: String, activeKcal: Double? = nil, restingKcal: Double? = nil,
+                activeThrough: Date? = nil, restingThrough: Date? = nil) {
         self.energyOn = energyOn
         self.activeKcal = activeKcal
         self.restingKcal = restingKcal
+        self.activeThrough = activeThrough
+        self.restingThrough = restingThrough
     }
 
     public func formValues(notes: String = "") -> DailyEnergyFormValues? {
@@ -19,7 +25,9 @@ public struct HealthDailyEnergy: Sendable, Equatable, Hashable {
             energyOn: energyOn,
             activeKcal: active ?? "",
             restingKcal: resting ?? "",
-            notes: notes
+            notes: notes,
+            activeThrough: active == nil ? nil : activeThrough,
+            restingThrough: resting == nil ? nil : restingThrough
         )
     }
 
@@ -47,7 +55,9 @@ public protocol DailyEnergyHealthImporting: Sendable {
 public enum HealthDailyEnergyGrouper {
     public static func sum(
         active: [(measuredOn: String, value: Double)],
-        resting: [(measuredOn: String, value: Double)]
+        resting: [(measuredOn: String, value: Double)],
+        activeThrough: Date? = nil, restingThrough: Date? = nil,
+        calendar: Calendar = .current
     ) -> [HealthDailyEnergy] {
         var activeByDay: [String: Double] = [:]
         var restingByDay: [String: Double] = [:]
@@ -60,6 +70,8 @@ public enum HealthDailyEnergyGrouper {
             restingByDay[sample.measuredOn, default: 0] += sample.value
         }
 
+        let activeDate = activeThrough.map { DateOnly.formatLocalISO($0, calendar: calendar) }
+        let restingDate = restingThrough.map { DateOnly.formatLocalISO($0, calendar: calendar) }
         let energyOns = Set(activeByDay.keys).union(restingByDay.keys)
         return energyOns.sorted(by: >).compactMap { energyOn in
             let activeKcal = activeByDay[energyOn]
@@ -68,7 +80,9 @@ public enum HealthDailyEnergyGrouper {
             return HealthDailyEnergy(
                 energyOn: energyOn,
                 activeKcal: activeKcal,
-                restingKcal: restingKcal
+                restingKcal: restingKcal,
+                activeThrough: activeKcal != nil && activeDate == energyOn ? activeThrough : nil,
+                restingThrough: restingKcal != nil && restingDate == energyOn ? restingThrough : nil
             )
         }
     }

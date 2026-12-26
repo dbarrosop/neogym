@@ -59,6 +59,24 @@ final class WatchEndOfDayEstimateTests: XCTestCase {
         XCTAssertEqual(message(snapshot), "Estimate unavailable.")
     }
 
+    func testTodayOwnsTheForecastAndRefreshWithoutASeparatePage() throws {
+        let packageRoot = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let pages = try String(contentsOf: packageRoot.appendingPathComponent("Watch/WatchTodayPages.swift"), encoding: .utf8)
+        let app = try String(contentsOf: packageRoot.appendingPathComponent("Watch/NeoGymWatchApp.swift"), encoding: .utf8)
+        XCTAssertTrue(app.contains("WatchTodayPage(runtime: runtime, account: account)"))
+        XCTAssertFalse(app.contains("WatchEndOfDayPage"))
+        XCTAssertFalse(app.contains("Page.estimate"))
+        let today = try XCTUnwrap(pages.components(separatedBy: "struct WatchHealthAccessPage").first)
+        let forecast = try XCTUnwrap(today.range(of: "headline(\"By end of day\", value: forecast)"))
+        let actuals = try XCTUnwrap(today.range(of: "recordedValues(display)"))
+        XCTAssertLessThan(forecast.lowerBound, actuals.lowerBound)
+        for binding in ["display.endOfDayBurned", "display.sevenDayAverage", "runtime.refreshFromPage()",
+                        "account.profileError", "runtime.errorMessage", "runtime.isRefreshing"] {
+            XCTAssertTrue(today.contains(binding), binding)
+        }
+    }
+
     func testPageUsesTheReasonModelWithItsDisplayClock() throws {
         let packageRoot = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()

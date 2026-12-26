@@ -9,12 +9,16 @@ public extension NutritionFoodMealRepository {
       balanceDays: nutritionDays(where: { logDate: { _lte: $through } }, order_by: [{ logDate: desc }], limit: 14) {
         ...OverviewDay
       }
-      dailyEnergyEntries(where: { energyOn: { _lte: $through } }, order_by: { energyOn: desc }, limit: 14) {
+      \(EnergyActivityProfileSelection.fields)
+      dailyEnergyEntries(where: { energyOn: { _lte: $through } }, order_by: { energyOn: desc }, limit: \(EnergyActivityProfile.historyDays + 1)) {
         id
         energyOn
         activeKcal
         restingKcal
+        notes
         updatedAt
+        activeThrough
+        restingThrough
       }
     }
     fragment OverviewDay on nutritionDays {
@@ -214,11 +218,16 @@ public extension NutritionFoodMealRepository {
       nutritionDays(where: { logDate: { _eq: $date } }, limit: 1) {
     \(dailyLogFields)
       }
+      \(EnergyActivityProfileSelection.fields)
       dailyEnergyEntries(where: { energyOn: { _gte: $since, _lte: $date } }, order_by: { energyOn: desc }) {
         id
         energyOn
         activeKcal
         restingKcal
+        notes
+        updatedAt
+        activeThrough
+        restingThrough
       }
       nutritionPlans(order_by: [{ name: asc }]) {
         id

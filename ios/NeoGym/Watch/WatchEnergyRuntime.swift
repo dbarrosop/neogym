@@ -25,6 +25,7 @@ final class WatchEnergyRuntime: ObservableObject {
     private let store = WatchEnergySnapshotStore.shared
     private let eventStore = WatchEventStore()
     private let pendingHealth = WatchPendingHealthSyncStore()
+    private let activityHistory = WatchActivityHistoryStore()
     private var refreshSchedule = WatchRefreshSchedule()
     private var foregroundGate = WatchForegroundRefreshGate()
     private let widgetReloadLastKey = "watchWidgetReloadLast.v1"
@@ -33,6 +34,7 @@ final class WatchEnergyRuntime: ObservableObject {
         lastRequestedAt: UserDefaults.standard.object(forKey: "watchWidgetReloadLast.v1") as? Date
     )
     private var refreshTask: Task<Void, Never>?
+    private let activityProfileRefresh = WatchActivityProfileRefresh()
     private var activeRefreshID: UUID?
     private var refreshStartedAt: Date?
     private var refreshingUserID: String?
@@ -102,6 +104,9 @@ final class WatchEnergyRuntime: ObservableObject {
                 self.scheduleRefresh(retry: true)
             }
             self.flushDeferredWidgetReload()
+            if success {
+                await self.activityProfileRefresh.waitForBackgroundCompletion(ownerID: ownerID)
+            }
         }
         account.onReadFailure = { [weak self] diagnostic in
             guard let self else { return }
@@ -168,7 +173,9 @@ final class WatchEnergyRuntime: ObservableObject {
     }
 
     func accountChanged(_ state: WatchAccountState) {
+        updateHistoryOwner(state)
         guard case .name = state, let user = account.currentUser else {
+            activityProfileRefresh.cancel()
             snapshot = nil
             healthEnabled = false
             errorMessage = nil
@@ -189,6 +196,7 @@ final class WatchEnergyRuntime: ObservableObject {
             return
         }
         if observedUserID != nil, observedUserID != user.id {
+            activityProfileRefresh.cancel()
             health.stopObserving()
             backgroundUploader.cancel(ownerID: observedUserID)
             observedUserID = nil
@@ -378,12 +386,95 @@ extension WatchEnergyRuntime {
             if let pending { _ = pendingHealth.clearIfUnchanged(pending) }
             refreshSchedule.didRefreshSuccessfully()
             if pendingHealth.pending(for: userID) != nil { scheduleRefresh(pending: true) }
+            refreshActivityProfileIfNeeded(displayed, trigger: trigger, attemptID: attemptID)
         }
         errorMessage = [syncError, save.saved ? nil : "Complication snapshot could not be saved."]
             .compactMap { $0 }.joined(separator: "\n")
         if errorMessage?.isEmpty == true { errorMessage = nil }
         record(.energyRefresh, .succeeded, trigger: trigger, attemptID: attemptID,
                durationSeconds: elapsed(since: started))
+    }
+
+    private func updateHistoryOwner(_ state: WatchAccountState) {
+        do {
+            let ownerID: String?
+            if case .name = state {
+                ownerID = account.currentUser?.id
+            } else {
+                ownerID = account.authStore.state.session?.user?.id
+            }
+            try activityHistory.accountChanged(state, ownerID: ownerID)
+        } catch {
+            recordFailure(.activityProfile, error: error, stage: .activityHistory)
+        }
+    }
+
+    /// Run only after actuals have been saved and pending Health work acknowledged.
+    /// A failed or suspended forecast never holds up a subsequent energy refresh.
+    private func refreshActivityProfileIfNeeded(_ current: WatchEnergySnapshot,
+                                                trigger: WatchEventTrigger, attemptID: UUID) {
+        let now = Date()
+        let ownerID = current.userID
+        let today = current.localDate
+        guard canUpdateActivityProfile(ownerID: ownerID, today: today),
+              current.activityProfile?.profileOn != today else { return }
+        activityProfileRefresh.startIfDue(ownerID: ownerID, now: now) { [weak self] in
+            await self?.buildActivityProfile(ownerID: ownerID, today: today, now: now,
+                                             trigger: trigger, attemptID: attemptID)
+        }
+    }
+
+    private func buildActivityProfile(ownerID: String, today: String, now: Date,
+                                      trigger: WatchEventTrigger, attemptID: UUID) async {
+        let calendar = Calendar.current
+        var stage = WatchEventStage.healthRead
+        record(.activityProfile, .started, trigger: trigger, attemptID: attemptID)
+        do {
+            try Task.checkCancellation()
+            let read = try await health.activityHistory(now: now, calendar: calendar)
+            try Task.checkCancellation()
+            guard canUpdateActivityProfile(ownerID: ownerID, today: today) else { throw CancellationError() }
+            // No suspension between validating this owner and persisting their days.
+            stage = .activityHistory
+            guard let profile = try activityHistory.update(ownerID: ownerID, hours: read.hours,
+                                                           earliest: read.earliest, now: now, calendar: calendar)
+            else {
+                record(.activityProfile, .skipped, trigger: trigger, attemptID: attemptID,
+                       skipReason: .insufficientHistory)
+                return
+            }
+            guard profile.profileOn == today else { throw CancellationError() }
+            stage = .backendWrite
+            try await profile.upload(client: uploadClient, ownerID: ownerID)
+            try Task.checkCancellation()
+            guard canUpdateActivityProfile(ownerID: ownerID, today: today), var latest = snapshot else {
+                throw CancellationError()
+            }
+            // A newer reading may have arrived while HealthKit or the upload ran.
+            latest.activityProfile = profile
+            snapshot = latest
+            let save = store.saveReportingDisplayChange(latest)
+            record(.snapshotSave, save.saved ? .succeeded : .failed, trigger: trigger, attemptID: attemptID)
+            if save.displayValuesChanged { requestComplicationReload(attemptID: attemptID) }
+            record(.activityProfile, .succeeded, trigger: trigger, stage: stage, attemptID: attemptID)
+        } catch {
+            guard !Task.isCancelled, !(error is CancellationError),
+                  canUpdateActivityProfile(ownerID: ownerID, today: today) else {
+                record(.activityProfile, .skipped, trigger: trigger, stage: stage, attemptID: attemptID,
+                       skipReason: .cancelled)
+                return
+            }
+            recordFailure(.activityProfile, trigger: trigger, error: error, stage: stage, attemptID: attemptID)
+            if stage == .backendWrite { _ = await account.recoverAfterRefreshRejection(error, for: ownerID) }
+        }
+    }
+
+    private func canUpdateActivityProfile(ownerID: String, today: String) -> Bool {
+        guard healthEnabled, contextReady, case .name = account.state,
+              !account.isReadingProfile, account.profileError == nil,
+              account.currentUser?.id == ownerID, snapshot?.userID == ownerID,
+              snapshot?.localDate == today, DateOnly.todayLocalISO() == today else { return false }
+        return true
     }
 
     private func abandonStaleRefresh() {
@@ -441,6 +532,8 @@ extension WatchEnergyRuntime {
     }
 
     func signOut() async {
+        activityProfileRefresh.cancel()
+        updateHistoryOwner(.signedOut)
         health.stopObserving()
         backgroundUploader.cancel(ownerID: observedUserID)
         observedUserID = nil
@@ -473,14 +566,16 @@ extension WatchEnergyRuntime {
         if case .name = account.state, let id = account.currentUser?.id {
             scheduleRefresh(pending: healthEnabled && pendingHealth.pending(for: id) != nil)
         }
-        if healthEnabled, let ownerID = account.currentUser?.id,
-           let imported = await saveLocalHealthEstimate(ownerID: ownerID, attemptID: attemptID),
-           await enqueueBackgroundUpload(imported, ownerID: ownerID, attemptID: attemptID) {
-            flushDeferredWidgetReload()
-            return
+        let ownerID = account.currentUser?.id
+        var queued = false
+        if healthEnabled, let ownerID,
+           let imported = await saveLocalHealthEstimate(ownerID: ownerID, attemptID: attemptID) {
+            queued = await enqueueBackgroundUpload(imported, ownerID: ownerID, attemptID: attemptID)
         }
-        await refreshWhenEligible(trigger: .background, attemptID: attemptID)
+        if !queued { await refreshWhenEligible(trigger: .background, attemptID: attemptID) }
         flushDeferredWidgetReload()
+        // Bootstrap can also start a refresh while a file upload is queued.
+        if let ownerID { await activityProfileRefresh.waitForBackgroundCompletion(ownerID: ownerID) }
     }
 
     private func refreshWhenEligible(trigger: WatchEventTrigger, attemptID: UUID) async {

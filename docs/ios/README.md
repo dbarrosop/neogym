@@ -102,8 +102,11 @@ See the [workout walkthrough](workflows.md#workout-archive) and
 - The Training card opens the current session and links to Sessions.
 - Nutrition shows logged intake against the selected plan and the clock-based next
   planned slot. Quick log exposes the available logging shortcuts.
-- Balance distinguishes recorded intake/out/net from the end-of-day estimate; an
-  estimate is not a prediction of future food or activity.
+- Balance separates today's recorded intake, burn and net from the
+  [end-of-day estimate](../developers/energy.md#todays-energy-estimate).
+  The estimate never predicts food. With an Apple Health reading and a recent
+  activity profile, it adds typical remaining activity. The demo has no profile,
+  so it uses recorded activity only.
 - Body shows the paired weight/body-fat trend and recent averages.
 
 The long page is documented in separate [Nutrition](screenshots/01-today-nutrition.png),

@@ -10,7 +10,7 @@ struct NeoGymWatchApp: App {
     }
 }
 
-/// Signed in: vertical pages Today, Nutrition, End of day and Account, with an
+/// Signed in: vertical pages Today, Nutrition and Account, with an
 /// Allow Health access page first until the watch has asked for read access. Other
 /// account states use the message layout (icon, title, one line, a button).
 private struct WatchHomeView: View {
@@ -78,7 +78,7 @@ private struct WatchHomeView: View {
 }
 
 private struct WatchSignedInPages: View {
-    private enum Page { case health, today, nutrition, estimate, account }
+    private enum Page { case health, today, nutrition, account }
     @Environment(\.scenePhase) private var phase
     @ObservedObject var runtime: WatchEnergyRuntime
     @ObservedObject var account: WatchAccountModel
@@ -100,15 +100,12 @@ private struct WatchSignedInPages: View {
                 if !runtime.healthEnabled {
                     WatchHealthAccessPage(runtime: runtime, account: account).tag(Page.health)
                 }
-                WatchTodayPage(runtime: runtime)
+                WatchTodayPage(runtime: runtime, account: account)
                     .navigationTitle("Today")
                     .tag(Page.today)
                 WatchNutritionPage(model: nutrition, account: account)
                     .navigationTitle("Nutrition")
                     .tag(Page.nutrition)
-                WatchEndOfDayPage(runtime: runtime, account: account)
-                    .navigationTitle("End of day")
-                    .tag(Page.estimate)
                 WatchAccountPage(runtime: runtime, account: account, actions: actions)
                     .navigationTitle("Account")
                     .tag(Page.account)

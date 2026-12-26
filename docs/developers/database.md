@@ -161,7 +161,16 @@ erDiagram
         date energy_on "UNIQUE per (user_id, energy_on)"
         numeric active_kcal "nullable; CHECK 0 <= active_kcal < 30000"
         numeric resting_kcal "nullable; CHECK 0 <= resting_kcal < 30000"
+        timestamptz active_through "nullable; latest active sample end"
+        timestamptz resting_through "nullable; latest resting sample end"
         text notes "nullable"
+    }
+
+    ENERGY_ACTIVITY_PROFILES {
+        uuid user_id PK "FK auth.users CASCADE"
+        date profile_on "local generation date"
+        integer day_count "7 to 28"
+        jsonb remaining_kcal "25 hourly boundaries"
     }
 
     HEALTH_WORKOUTS {
@@ -193,6 +202,7 @@ erDiagram
     USERS ||--o{ BODY_MEASUREMENTS                : "logs"
     USERS ||--o{ HEALTH_WORKOUTS                  : "imports"
     USERS ||--o{ DAILY_ENERGY                     : "logs"
+    USERS ||--o| ENERGY_ACTIVITY_PROFILES         : "owns"
     USERS ||--o{ JOURNAL_ENTRIES                  : "writes"
     USERS ||--o{ JOURNAL_LABELS                   : "owns (private)"
 
@@ -201,6 +211,8 @@ erDiagram
 ```
 
 `health_workouts` is a separate, private HealthKit snapshot stream, not a workout template or session. Its `(user_id, healthkit_uuid)` uniqueness enables idempotent raw JSON upserts; see [`health-workouts.md`](health-workouts.md) for scope and sync limitations.
+
+`energy_activity_profiles` stores a single rolling, private summary of typical remaining active kcal per user, not hourly samples. The database checks that its 25 values fall between zero and 30000 (exclusive upper bound), never increase, start positive and end at zero. It has no effect on recorded energy.
 
 `daily_energy` mirrors body measurements as a private date-keyed metric stream: at least one of `active_kcal` or `resting_kcal` is required, each kcal value must be non-negative and below `30000`, and `(user_id, energy_on)` is unique. See [`energy.md`](energy.md) for the GraphQL and import-facing contract.
 
@@ -310,6 +322,7 @@ Most cascades are `ON DELETE CASCADE` from a private/user-owned root, so deletin
 | FK | Action | Why |
 |---|---|---|
 | `health_workouts.user_id` → `auth.users.id` | `ON DELETE CASCADE` | Imported private workout snapshots are removed with the account. |
+| `energy_activity_profiles.user_id` → `auth.users.id` | `ON DELETE CASCADE` | Delete the private activity summary with the account. |
 | `daily_energy.user_id` → `auth.users.id` | `ON DELETE CASCADE` | Daily energy is a private user-owned metric stream; deleting the account removes the user's energy history with the rest of their private data. |
 | `progress_photos.user_id` → `auth.users.id` | `ON DELETE SET NULL` | Account deletion immediately hides the reservation and revokes file access; a `pg_cron` job removes the remaining rows. |
 | `progress_photos.file_id` → `storage.files.id` | `ON DELETE CASCADE` | Deleting the Storage file row removes its reservation; it does not prove the bytes are gone. |

@@ -9,59 +9,110 @@ private func todayDisplay<Runtime: WatchPageRuntime>(_ runtime: Runtime) -> Ener
     return display.isCurrentDay ? display : nil
 }
 
-/// Page 1: balance so far with the resting / active split, then in and out, in the
-/// same words and numbers as the phone's Today card.
-struct WatchTodayPage<Runtime: WatchPageRuntime>: View {
+/// Lead with estimated net, keeping the recorded balance and sync controls
+/// on the same scrollable page. Without a forecast, lead with actuals instead.
+struct WatchTodayPage<Runtime: WatchPageRuntime, Account: WatchPageAccount>: View {
     @ObservedObject var runtime: Runtime
+    @ObservedObject var account: Account
 
     var body: some View {
         let display = todayDisplay(runtime)
         ScrollView {
             VStack(alignment: .leading, spacing: 6) {
-                Text("So far today")
-                    .font(WatchType.caption)
-                    .foregroundStyle(WatchPalette.textSecondary)
-                HStack(alignment: .firstTextBaseline, spacing: 4) {
-                    Text(display?.balance ?? KcalText.missing)
-                        .font(.system(size: 38, weight: .bold))
-                        .tracking(-0.76)
-                    Text("kcal")
-                        .font(WatchType.body)
-                        .foregroundStyle(WatchPalette.textSecondary)
-                }
-                .monospacedDigit()
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(display?.balanceAccessibility ?? "Balance unavailable")
-                if let display, display.split != nil {
-                    EnergySplitBar(split: display.split, restingColor: WatchPalette.chart1,
-                                   activeColor: WatchPalette.chart2, trackColor: WatchPalette.fill)
-                        .frame(height: 7)
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(display.splitAccessibility ?? "")
-                    HStack(spacing: 9) {
-                        legend(WatchPalette.chart1, "Resting \(display.resting)")
-                        legend(WatchPalette.chart2, "Active \(display.active)")
+                if let display, let forecast = display.endOfDayNet {
+                    VStack(alignment: .leading, spacing: 2) {
+                        headline("By end of day", value: forecast)
+                        if let burned = display.endOfDayBurned {
+                            WatchValueRow(label: "Est. burn", value: burned)
+                        }
                     }
-                    .font(.system(size: 11))
-                    .foregroundStyle(WatchPalette.textSecondary)
-                    .monospacedDigit()
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-                    .accessibilityHidden(true)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(display.endOfDayAccessibility ?? forecast)
+                    .accessibilityHint("Counts only food logged so far")
+                    Rectangle().fill(WatchPalette.separator).frame(height: 1)
+                } else {
+                    if let display, display.hasEnergy {
+                        headline("So far today", value: display.balance)
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel(display.balanceAccessibility)
+                    }
+                    if let message = WatchEndOfDayEstimate.unavailableMessage(
+                        snapshot: runtime.snapshot, at: runtime.displayDate
+                    ) {
+                        Text(message)
+                            .font(WatchType.caption)
+                            .foregroundStyle(WatchPalette.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
-                VStack(spacing: 3) {
-                    WatchValueRow(label: "In", value: display?.consumed ?? KcalText.missing,
-                                  accessibilityValue: display.map { "\($0.consumed) kilocalories" })
-                    WatchValueRow(label: "Out", value: display?.burned ?? KcalText.missing,
-                                  accessibilityValue: display?.hasEnergy == true
-                                      ? "\(display?.burned ?? "") kilocalories" : "unavailable")
+                if let display {
+                    recordedValues(display)
+                    if display.split != nil { energySplit(display) }
+                    WatchValueRow(label: "7-day avg", value: display.sevenDayAverage)
+                        .accessibilityLabel(display.sevenDayAverageAccessibility)
+                        .padding(.top, 4)
                 }
-                .padding(.top, 2)
+                syncRow
+                if let error = account.profileError {
+                    WatchNote(text: "\(error) Tap Refresh to retry.")
+                }
+                if let error = runtime.errorMessage {
+                    WatchNote(text: error)
+                }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 4)
+        }
+    }
+
+    private func headline(_ title: String, value: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title)
+                .font(WatchType.caption)
+                .foregroundStyle(WatchPalette.textSecondary)
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Text(value)
+                    .font(.system(size: 34, weight: .bold))
+                    .tracking(-0.68)
+                Text("kcal")
+                    .font(WatchType.body)
+                    .foregroundStyle(WatchPalette.textSecondary)
+            }
+            .monospacedDigit()
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+        }
+    }
+
+    private func recordedValues(_ display: EnergyBalanceDisplay) -> some View {
+        VStack(spacing: 2) {
+            if display.endOfDayNet != nil || !display.hasEnergy {
+                WatchValueRow(label: "So far", value: display.balance)
+                    .accessibilityLabel(display.balanceAccessibility)
+            }
+            WatchValueRow(label: "In", value: display.consumed)
+                .accessibilityLabel(display.inAccessibility)
+            WatchValueRow(label: "Out", value: display.burned)
+                .accessibilityLabel(display.outAccessibility)
+        }
+    }
+
+    private func energySplit(_ display: EnergyBalanceDisplay) -> some View {
+        VStack(spacing: 4) {
+            EnergySplitBar(split: display.split, restingColor: WatchPalette.chart1,
+                           activeColor: WatchPalette.chart2, trackColor: WatchPalette.fill)
+                .frame(height: 7)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(display.splitAccessibility ?? "")
+            HStack(spacing: 9) {
+                legend(WatchPalette.chart1, "Resting \(display.resting)")
+                legend(WatchPalette.chart2, "Active \(display.active)")
+            }
+            .font(.system(size: 11))
+            .foregroundStyle(WatchPalette.textSecondary)
+            .monospacedDigit()
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .accessibilityHidden(true)
         }
     }
 
@@ -71,91 +122,43 @@ struct WatchTodayPage<Runtime: WatchPageRuntime>: View {
             Text(text)
         }
     }
-}
 
-/// Page 3: the end-of-day estimate, the 7-day average net and Refresh.
-struct WatchEndOfDayPage<Runtime: WatchPageRuntime, Account: WatchPageAccount>: View {
-    @ObservedObject var runtime: Runtime
-    @ObservedObject var account: Account
-
-    var body: some View {
-        let display = todayDisplay(runtime)
-        ScrollView {
-            VStack(spacing: 5) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("By end of day")
-                        .font(WatchType.caption)
-                        .foregroundStyle(WatchPalette.textSecondary)
-                    if let display, let net = display.endOfDayNet {
-                        WatchValueRow(label: "Net", value: net, accessibilityValue: "about \(net.dropFirst(2)) kilocalories")
-                        if let burned = display.endOfDayBurned {
-                            WatchValueRow(label: "Burned", value: burned,
-                                          accessibilityValue: "about \(burned.dropFirst(2)) kilocalories")
-                        }
-                    } else if let message = WatchEndOfDayEstimate.unavailableMessage(
-                        snapshot: runtime.snapshot, at: runtime.displayDate
-                    ) {
-                        Text(message)
-                            .font(WatchType.caption)
-                            .foregroundStyle(WatchPalette.textSecondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 10)
-                .background(WatchPalette.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-
-                WatchValueRow(label: "7-day avg", value: display?.sevenDayAverage ?? KcalText.missing)
-                    .padding(.horizontal, 4)
-
-                // Sync time and an icon-only Refresh share one row so the page fits.
-                HStack(spacing: 4) {
-                    Group {
-                        if let snapshot = runtime.snapshot {
-                            // Provisional Health estimates and backend reads share one label.
-                            Text("Last sync \(snapshot.updatedAt, style: .time)")
-                        } else {
-                            Text("Not synced yet")
-                        }
-                    }
-                    .font(WatchType.small)
-                    .foregroundStyle(WatchPalette.textTertiary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    Button {
-                        Task { await runtime.refreshFromPage() }
-                    } label: {
-                        Group {
-                            if runtime.isRefreshing {
-                                ProgressView().scaleEffect(0.6)
-                            } else {
-                                Image(systemName: "arrow.clockwise")
-                                    .font(.system(size: 13, weight: .semibold))
-                                    .foregroundStyle(WatchPalette.accentText)
-                            }
-                        }
-                        .frame(width: 30, height: 30)
-                        .background(WatchPalette.fill, in: Circle())
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(runtime.isRefreshing || !runtime.contextReady || account.isReadingProfile)
-                    .accessibilityLabel("Refresh")
-                    .accessibilityHint("Reads today's numbers again")
-                }
-                .padding(.leading, 4)
-
-                if let error = account.profileError {
-                    WatchNote(text: "\(error) Tap Refresh to retry.")
-                }
-                if let error = runtime.errorMessage {
-                    WatchNote(text: error)
+    private var syncRow: some View {
+        HStack(spacing: 4) {
+            Group {
+                if let snapshot = runtime.snapshot {
+                    // Provisional Health estimates and backend reads share one label.
+                    Text("Last sync \(snapshot.updatedAt, style: .time)")
+                } else {
+                    Text("Not synced yet")
                 }
             }
-            .padding(.horizontal, 2)
+            .font(WatchType.small)
+            .foregroundStyle(WatchPalette.textTertiary)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Button {
+                Task { await runtime.refreshFromPage() }
+            } label: {
+                Group {
+                    if runtime.isRefreshing {
+                        ProgressView().scaleEffect(0.6)
+                    } else {
+                        Image(systemName: "arrow.clockwise")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(WatchPalette.accentText)
+                    }
+                }
+                .frame(width: 30, height: 30)
+                .background(WatchPalette.fill, in: Circle())
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(runtime.isRefreshing || !runtime.contextReady || account.isReadingProfile)
+            .accessibilityLabel("Refresh")
+            .accessibilityHint("Reads today's numbers again")
         }
     }
 }

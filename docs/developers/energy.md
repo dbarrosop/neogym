@@ -20,6 +20,13 @@ latest-sample-wins values.
   `0 <= active_kcal < 30000`.
 - `resting_kcal`: nullable `numeric(7,2)` resting energy. If present,
   `0 <= resting_kcal < 30000`.
+- `active_through`, `resting_through`: optional `timestamptz` ends of the latest
+  Health samples behind each total. These are not guarantees of gap-free wear.
+  Migration `1798274955632_daily_energy_coverage` and its metadata must precede
+  the new clients. Existing rows need no backfill. The normalization trigger
+  clears coverage for non-imports, date changes, missing metrics and a changed
+  total whose cutoff did not change (including legacy writers). A correction
+  with the identical end time may therefore fall back until the next sync.
 - `notes`: optional free-text note.
 - `created_at`, `updated_at`: server timestamps; `updated_at` is maintained by
   the shared trigger function.
@@ -51,12 +58,13 @@ The user-role GraphQL surface uses countable entry names instead of treating
   `updateDailyEnergyEntry` / `updateDailyEnergyEntries`, and
   `deleteDailyEnergyEntry` / `deleteDailyEnergyEntries`.
 - Columns are camel-cased as `userId`, `energyOn`, `activeKcal`,
-  `restingKcal`, `createdAt`, and `updatedAt`.
+  `restingKcal`, `activeThrough`, `restingThrough`, `createdAt`, and `updatedAt`.
 
 Permissions follow pattern A in [`permissions.md`](permissions.md): rows are
 private per user, `user_id` is set from `X-Hasura-User-Id` on insert, and
 `user_id` is not in the user-role insert/update column allowlist. Clients may
-insert or update only `energy_on`, `active_kcal`, `resting_kcal`, and `notes`;
+insert or update only `energy_on`, `active_kcal`, `resting_kcal`, `active_through`,
+`resting_through`, and `notes`;
 they may select owner/timestamp columns for display and cache ownership checks.
 
 Hasura `numeric` values must be normalized at client boundaries before math or
@@ -187,9 +195,15 @@ Import rules:
 
 - Daily totals are summed per metric per local day.
 - The watch HealthKit importer uses `HKStatisticsCollectionQuery` with
-  `.cumulativeSum`, an anchor at local midnight, `DateComponents(day: 1)`, and
+  `[.cumulativeSum, .mostRecent]`, a local-midnight anchor, `DateComponents(day: 1)`, and
   a seven-day enumeration window. Do not replace this with raw
   `86400`-second windows; that is not DST-safe.
+- For today's bucket only, pair each sum with the end of its own
+  `mostRecentQuantityDateInterval()` to whole seconds. Ignore missing, future
+  or out-of-bucket ends. Never use the bucket end (next midnight) as coverage.
+  Both direct writes and the background upsert send these nullable timestamps
+  with the totals. A changed cutoff alone is enough for a direct update.
+  The next sync of a completed day sends null cutoffs; only its totals matter.
 - Each metric drops non-finite values and values `<= 0` independently. For
   example, `active = 0` with `resting = 1500` imports as a resting-only row;
   a day where both metrics are absent/zero/non-finite/negative is skipped.
@@ -275,58 +289,121 @@ counts only food logged so far. The calculation is shared by `NeoGymKit`'s
 `calculateDailyEnergyProjection` helper:
 
 ```text
-resting baseline = mean(available positive resting kcal on the previous 7 local dates)
-estimated burned = today's recorded active kcal + max(today's recorded resting kcal, resting baseline)
+resting baseline = median(positive resting kcal on the previous 28 local dates)
+remaining rest = resting baseline × fraction of local day after restingThrough
+estimated burned = recorded resting kcal + remaining rest
+                 + recorded active kcal + typical remaining activity from activeThrough
 estimated net = today's logged snapshot kcal - estimated burned
 ```
 
-- The history window is the seven **calendar dates before today**, excluding
-  today, future dates and older rows; date arithmetic uses the local calendar,
-  not fixed 24-hour durations. Fetching history must cover today plus seven
-  previous dates even though watch HealthKit reconciliation still updates only
-  today plus six previous dates.
-- Missing, zero, negative, non-finite and out-of-range historical resting values
-  do not enter the mean or denominator. One usable day is sufficient (including
-  yesterday-only history). A missing date is never an observed zero-kcal day.
-- A current-day energy row and at least one usable historical resting value
-  are required. A missing component on an existing current row still contributes
-  zero, matching actual balance semantics. No current row means no estimate,
-  even when historical rows exist; queries must select today's row by date,
-  never take an arbitrary first historical row as today's reading.
-- The resting floor prevents an estimate below resting energy already recorded;
-  the baseline **replaces**, rather than adds to, today's partial resting total.
-  Activity is never extrapolated. Net uses food already logged, not a nutrition
-  plan or predicted future meals; future food and activity can change the result.
-  Negative net means an estimated deficit against this baseline, positive means
-  an estimated surplus. Values are explicitly labeled as estimates (`≈`).
-  Screens keep the metric labels, units and concise loading/unavailable states;
-  calculation explanations and history-day counts stay out of the visible UI.
-- Previous dates are not guaranteed complete: `daily_energy` has no completeness
-  marker and a missed HealthKit sync can leave partial historical totals. This is
-  a simple recent-data baseline, not a guaranteed end-of-day forecast or BMR
-  calculation from personal measurements.
-- Estimates are read-only derived values. Never write them to `daily_energy`,
-  feed them into historical charts/rolling actual net averages, or overwrite
-  manual entries. No database or Hasura permission change is needed.
+- Require today's energy row and at least one usable historical resting value.
+  Take one valid reading per date before today; ignore missing, zero, negative,
+  non-finite and out-of-range values. Average the two central readings for even
+  counts. The median reduces the influence of occasional incomplete days, but
+  there is no completeness flag. A missing component of today's row counts as
+  zero, as for actuals.
+- Use sample ends only for rows marked exactly "Imported from Apple Health"
+  and eligible provisional watch readings. Use each metric's own same-local-day
+  timestamp, rejecting ends after the write or provisional read. Neither the
+  display clock nor a later upload of the same observations advances coverage.
+  An end timestamp does not detect gaps earlier in the day or late revisions.
+- **Resting**: add only the unmeasured fraction of the median to positive
+  measured rest. Divide the time from the sample end to next local midnight by
+  the actual duration of the local day (including DST). For example, on a
+  24-hour day with a 1,800 kcal median, a 22:00 upload covering rest through
+  21:40 adds 175 kcal, not 150. The forecast can finish below the median.
+  Without a usable resting cutoff or positive reading, or for a manual row,
+  retain `max(recorded resting kcal, resting baseline)`. Never prorate from
+  server write time alone.
+- **Activity**: interpolate the hourly profile at the local time of the last
+  active sample. For example, 300 kcal left at noon and 220 at 13:00 means
+  260 at 12:30. If the sample end is unavailable or invalid, retain the
+  previous approximation using the row's `updatedAt` or provisional read time.
+- Use zero extra activity if the reading has no valid same-local-date cutoff,
+  is manual, or the profile is missing, invalid, future-dated or older than six
+  calendar days. Never extrapolate today's pace or add workouts separately.
+  The historical totals include exercise and ordinary movement; this forecast
+  does not know today's plans. Unusual days, travel and delayed uploads can
+  reduce accuracy. The estimate can change in either direction at each sync.
+- Only food already logged enters net, never a plan or predicted meals.
+  Negative net is a deficit against this estimate, positive a surplus.
+  Keep estimate labels (`≈`) and units, not extra history counts. Never write
+  estimates into `daily_energy` or include them in historical charts, averages,
+  recorded balances.
+
+### Private activity profile
+
+Deploy migration `1798204252092_energy_activity_profiles` and its metadata
+before clients that query `energyActivityProfiles`. The table has at most one
+row per user (`user_id` primary key with account-delete cascade). Users can
+only read, replace and delete their own summary. The profile stores a local
+generation date (`profile_on`), qualifying date count (`day_count`, 7–28)
+and a `remaining_kcal` JSON array of 25 nonincreasing numbers in [0, 30000),
+starting positive at local 00:00 and ending at zero at 24:00. Postgres checks
+the shape and range. This is a forecast input, not a series of daily estimates.
+
+After a successful energy refresh and snapshot save, an authorized watch
+without today's profile starts a separate best-effort read. The existing active
+energy read permission suffices. The ordinary seven-date actuals import and
+pending-delivery acknowledgement are independent.
+
+HealthKit may purge older samples on Apple Watch. `WatchHealthEnergy` reads
+hourly cumulative sums for the previous 28 local dates, excluding today and
+starting no earlier than the first local midnight on or after
+`earliestPermittedSampleDate()`. Recheck that boundary after the query so a
+partly purged date cannot overwrite a complete one. No fixed number of days
+of Watch retention is assumed. `EnergyActivityProfile` groups by local date
+and hour, combining repeated hours and leaving skipped hours empty. A qualifying
+day needs positive activity in both halves of the day and a valid daily total.
+This filters some partial days, not all of them.
+
+`WatchActivityHistoryStore` keeps one curve of remaining totals per qualifying
+local date in a private, backup-excluded file under the watch app's Application
+Support directory, not the widget App Group. Each merge replaces matching
+qualifying dates, retains earlier observations no longer returned by HealthKit
+and prunes outside the previous 28 dates. It saves before the upload threshold
+check so a new installation can accumulate enough history over multiple reads.
+A blocking account state, sign-out or owner switch clears the file; bootstrap
+without today's snapshot does not discard the same owner's history. No samples
+or per-date curves leave the watch for this feature.
+
+At each hour boundary take the median of the qualifying days' **remaining
+totals** from that hour to midnight, not a sum of hourly medians. Do not upload
+if fewer than seven days qualify or the current Health read returns no samples.
+
+The watch upserts the summary with an owner-checked, pinned managed session.
+A successful upload updates the latest same-owner snapshot and other clients
+pick it up on their next read. An unsuccessful read/upload leaves any still
+eligible profile usable. Attempts are limited to once per hour in-process for
+the same account and local date until today's profile is available. Scheduled
+refreshes and successful URLSession follow-ups wait for the same-owner profile
+task after actuals and deferred widget reloads. Expiration releases the wake,
+cancels the joined task and permits retry on the next eligible refresh. No
+extra wake is scheduled. Foreground refreshes need not wait for the profile.
+A stored profile ages out of use, not out of the database.
+
+### Estimate surfaces and caching
 
 Surfaces: native Today, today's Nutrition › Log, Progress › Energy list and
 current-day detail; web Today (Balance card: today so far, then the end-of-day
 estimate), today's daily log and Energy list/current-day detail; the watch app's
-End of day page; and the small and medium iPhone Balance widgets ("End of day ≈ −851").
+Today page and rectangular complication; and the small and medium iPhone Balance
+widgets ("End of day ≈ −851").
 Energy pages fetch nutrition as well as energy to calculate today's estimated
 net. Historical day/detail screens and charts retain recorded values only. The
-**watch complication** and the iPhone **Lock Screen** widgets show actual
-balance so far only, never estimates.
+**circular watch complication** and iPhone **Lock Screen** widgets show
+recorded values only, never estimates.
 
-The watch End of day card distinguishes missing inputs with host-tested
+Watch Today distinguishes missing inputs with host-tested
 `WatchEndOfDayEstimate` copy: no current-day snapshot shows "No numbers yet today.",
 a current snapshot without an energy row shows "Needs today's energy.", and only
 an energy row without a resting baseline asks for "resting energy from recent
 days." A projection rejected for invalid numeric inputs instead shows the neutral
-"Estimate unavailable." Existing estimate/average/Refresh behavior is unchanged.
+"Estimate unavailable." The 7-day average and Refresh stay on Today even
+when a current snapshot has no estimate.
 
-Native daily intake and watch reads include seven previous energy dates plus
-today. The native overview read behind Today keeps future-dated nutrition logs in its browsing list
+Native daily intake and watch reads include 28 previous energy dates plus
+today. The longer window doesn't widen the watch's nutrition query or net average. The native overview read behind Today keeps future-dated nutrition logs in its browsing list
 but separately selects recent past/current `balanceDays`, and excludes future
 energy rows from the bounded newest-first history, so future records cannot
 crowd today or its resting history out of the summary. The overview cache key
@@ -347,16 +424,20 @@ alive after unmount even when every assertion has passed. Account-switch fixture
 remount the daily-log route to exercise `refetchOnMount: "always"` while retaining
 the same QueryClient.
 
-The watch snapshot carries an optional aggregate resting baseline so the app
-can immediately recompute a projection when an eligible provisional local
+The watch snapshot carries the optional resting baseline, activity profile,
+local activity cutoff and remaining resting fraction. The app can immediately
+recompute a projection when an eligible provisional local
 Health reading replaces today's partial totals. `WatchLocalEnergyPolicy.overlay`
 retains pending local energy after a failed Health sync or when the estimate is
 newer than the backend read, preserving the same owner/date and manual-row gates.
-Only energy totals and their timestamp come from the local estimate; intake,
-resting baseline, selected-plan kcal and 7-day average net come from the fresh
+Only energy totals, their timing and the read time come from the local estimate; intake,
+resting baseline, activity profile, selected-plan kcal and 7-day average net come from the fresh
 backend result, including when those optional values are absent. Old snapshots
-without a baseline still decode and show actual values only. Baseline-only and 7-day-average-only
-changes do not request complication reloads; a plan kcal change does.
+without a baseline still decode and show actual values only. Adding, removing
+or changing the rounded estimated net requests a complication reload, including
+when the activity profile arrives after the energy read. The usual background
+reload gate applies. Changes to plan kcal also request a reload; changes to
+the 7-day average alone do not.
 
 The iPhone widget snapshot carries the estimated burned/net kcal as optional
 numbers. Every surface formats through `EnergyBalanceDisplay`: whole kcal with
@@ -397,10 +478,12 @@ snapshot for that day.
 
 ## Watch Energy and complication
 
-The signed-in watch app has vertical pages: **Today** (balance so far, the
-resting/active bar and In/Out), [**Nutrition**](nutrition.md#watch-day-log)
-(intake, plan and daily log), **End of day** (the estimate card with Net ≈ and
-Burned ≈, the 7-day average net, and the sync time beside an icon-only Refresh) and **Account**
+The signed-in watch app has three main vertical pages. **Today** leads with
+estimated net by end of day and estimated burn, followed by balance so far,
+In/Out, the resting/active bar, 7-day average net and sync time beside Refresh.
+If the estimate is unavailable, Today shows the recorded balance when available
+and explains the missing input. The other pages are
+[**Nutrition**](nutrition.md#watch-day-log) (intake, plan and daily log) and **Account**
 (initial, name, "Signed in from iPhone", Health status, Sign out). Until the
 watch has asked for Health access, an **Allow Health access** page comes first.
 Words and numbers match the phone's Today card, sized for the watch (title 17,
@@ -418,6 +501,8 @@ observer arrival/acknowledgement (and legacy timeout), permission/reconciliation
 observer-query and background-delivery registration failures, stage-level
 HealthKit active/resting queries, Health import, backend reconciliation
 read/write and final today read, fresh backend results, snapshot saves,
+activity profile starts/uploads, insufficient history, cancellation and failures
+at the Health read, private history or backend write stage (no curves or counts),
 Auth refresh HTTP starts/responses/cancellations/failures, SDK session-store
 write notifications, and WidgetKit reload requests. Actual scheduled
 background wakes have separate started/finished/expired-by-watchOS events;
@@ -474,7 +559,7 @@ marks main-actor handling, not raw callback receipt, so `acknowledged` can
 precede it after suspension. The app-state field is omitted for acknowledgement
 because recording-time state could be different from callback-time state. An accepted hourly-preferred request does not guarantee an OS wake, nor does a WidgetKit
 reload request confirm a new watch-face rendering. A local snapshot
-save failure also appears on the End of day page and skips the reload request. On launch it
+save failure for the energy refresh also appears on Today and skips the reload request. On launch it
 restores the local SDK session, shows the last fetched name/email from a
 watch-app-only, session-user-ID-checked cache (falling back to the SDK session
 name) and today's same-owner energy snapshot, then revalidates name/email from
@@ -501,7 +586,7 @@ activation and account validation before accessing the private backend. If a
 transient `/user` failure leaves a same-owner cached profile visible, later
 background wakes and HealthKit observer deliveries retry validation before
 private energy access; a still-failing or rejected account skips sync. The
-End of day page shows the validation warning and its Refresh control retries the
+Today page shows the validation warning and its Refresh control retries the
 read before fetching energy. Today shows the balance so far (consumed minus
 burned), today's consumed kcal from nutrition log snapshots (including
 standalone entries and logged-meal children) as In, total burned kcal from
@@ -514,13 +599,14 @@ also returns the previous seven dates' intake (for the 7-day net average, using
 the phone's rule: dates with both a nutrition day and an energy row, today
 included) and today's selected plan (for its kcal).
 
-The complication has two families. **Rectangular** mirrors the iPhone Lock Screen
-widget: the two-pan balance glyph and "Balance so far", the balance with unit,
-then "In · Out". **Circular** is food in against the plan as a capacity ring with
+The complication has two families. **Rectangular** shows the balance glyph,
+"By end of day", the estimated net with unit ("≈ −851 kcal") and the recorded
+balance ("So far +251"). Without an estimate it falls back to "Balance so far",
+the recorded balance and "In · Out". **Circular** is food in against the plan as a capacity ring with
 a compact number ("1.5k", "IN"). Full colour uses the accent for the title and
 Chart 1 for the ring; tinted faces take the face colour for the title and ring
-only, and numbers stay white. A snapshot older than an hour shows its time
-("Balance at 13:40"), never a guess; a snapshot from an earlier date shows "—"
+only, and numbers stay white. An hour-old snapshot shows its time alongside
+the actual balance; a snapshot from an earlier date shows "—"
 with "Open NeoGym to sync"; no snapshot at all (never connected, or cleared by
 sign-out or a blocking phone hint) shows "Not connected · Open the app on
 iPhone". The provider reads the latest snapshot of any date and schedules extra
@@ -543,7 +629,7 @@ Today pages and complication eventually use post-sync values, including food
 logs recorded on another device. An observer delivery first attempts a local
 seven-day Health read; for a same-owner snapshot whose last known server row was
 imported or absent, today's valid metric totals can be saved and displayed before
-any account or backend request. The watch app's End of day page shows it under
+any account or backend request. Watch Today shows it under
 the same "Last sync <time>" label as a backend read; no surface marks it as provisional. A
 manual/edited row or legacy snapshot without known provenance is never overlaid.
 The last-known server intake remains unchanged; a server-side manual edit
@@ -603,10 +689,10 @@ background requests are coalesced to at most one per 15 minutes by a
 watch-app-persisted gate; a suppressed latest-value request is retried on a
 later eligible wake/foreground return. Foreground changes and session clearing
 bypass that gate. Coalescing reduces app requests, not WidgetKit's power to
-defer/skip a refresh. The rectangular complication's title changes from
-"Balance so far" to "Balance at <time>" once its snapshot is an hour old, using a
-pre-scheduled timeline entry. It has no relative-age clock or Health-estimate
-icon. An unchanged-value fresh read may leave the displayed time unchanged until
+defer/skip a refresh. At one hour a pre-scheduled timeline entry replaces
+"So far +251" with "At 13:40 · +251" (or changes "Balance so far" to
+"Balance at 13:40" when the estimate is unavailable). It has no relative-age
+clock or Health-estimate icon. An unchanged-value fresh read may leave the displayed time unchanged until
 WidgetKit requests a new timeline. Both `getTimeline` and `getSnapshot` read the
 latest shared snapshot of any date but never sync HealthKit or call the backend;
 scrolling the widget into view does not guarantee an app wake or widget reload.

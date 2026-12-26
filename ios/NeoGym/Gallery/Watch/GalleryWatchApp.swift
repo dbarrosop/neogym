@@ -64,9 +64,12 @@ private struct WatchFixtureView: View {
 
     @ViewBuilder private var page: some View {
         switch scene.page {
-        case "today", "today-empty": WatchTodayPage(runtime: runtime)
+        case "today", "today-empty":
+            WatchTodayPage(runtime: runtime, account: account)
         case "end-of-day", "end-of-day-pending", "end-of-day-error":
-            WatchEndOfDayPage(runtime: runtime, account: account)
+            // Keep the published fixture IDs for the lower portion of Today.
+            WatchTodayPage(runtime: runtime, account: account)
+                .defaultScrollAnchor(.bottom)
         case "account", "account-debug":
             WatchAccountPage(runtime: runtime, account: account, actions: actions)
                 .defaultScrollAnchor(scene.page == "account-debug" ? .bottom : .top)
@@ -86,8 +89,7 @@ private struct WatchFixtureView: View {
         switch scene.page {
         case "account", "account-debug": return "Account"
         case "diagnostics": return "Diagnostics"
-        case "today", "today-empty": return "Today"
-        case "end-of-day", "end-of-day-pending", "end-of-day-error": return "End of day"
+        case "today", "today-empty", "end-of-day", "end-of-day-pending", "end-of-day-error": return "Today"
         default: return "NeoGym"
         }
     }

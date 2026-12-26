@@ -170,9 +170,25 @@ public struct EnergyBalanceDisplay: Equatable, Sendable {
         return balanceAccessibility
     }
 
-    /// Watch complication title; stale data names its time instead of claiming "so far".
+    /// Rectangular Watch complication: keep the estimate distinct from the
+    /// recorded balance. Only the recorded figure gets a stale timestamp.
     public func watchTitle(isStale: Bool) -> String {
-        isStale ? "Balance at \(updatedTime)" : "Balance so far"
+        if endOfDayNet != nil { return "By end of day" }
+        return isStale ? "Balance at \(updatedTime)" : "Balance so far"
+    }
+
+    public var watchHeadline: String { "\(endOfDayNet ?? balance) kcal" }
+
+    public func watchDetail(isStale: Bool) -> String {
+        guard endOfDayNet != nil else { return inOut }
+        return isStale ? "At \(updatedTime) · \(balance)" : "So far \(balance)"
+    }
+
+    public func watchAccessibility(isStale: Bool) -> String {
+        let time = isStale ? ". Last updated \(updatedTime)" : ""
+        guard let endOfDayNet else { return "\(balanceAccessibility). \(inOutAccessibility)\(time)" }
+        return "Estimated net by end of day, \(endOfDayNet.dropApproximation) kilocalories. "
+            + "\(balanceAccessibility)\(time)"
     }
 
     public var balanceAccessibility: String {

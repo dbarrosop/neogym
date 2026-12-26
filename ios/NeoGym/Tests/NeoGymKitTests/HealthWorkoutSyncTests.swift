@@ -89,6 +89,44 @@ private func workoutSession(userId: String, expiry: Date) throws -> StoredSessio
 
 @MainActor
 final class HealthWorkoutSyncTests: XCTestCase {
+    func testActivityProfileUploadUsesSameOwnerCheckAndOnlySendsAggregate() async throws {
+        let calendar = Calendar(identifier: .gregorian)
+        let now = try XCTUnwrap(DateOnly.parse("2026-11-02", calendar: calendar))
+        var hours: [EnergyActivityProfile.Hour] = []
+        for offset in 1...7 {
+            let day = try XCTUnwrap(calendar.date(byAdding: .day, value: -offset, to: now))
+            for hour in [8, 16] {
+                let start = try XCTUnwrap(calendar.date(bySettingHour: hour, minute: 0, second: 0, of: day))
+                hours.append(.init(start: start, kcal: 75.5))
+            }
+        }
+        let profile = try XCTUnwrap(EnergyActivityProfile(hours: hours, now: now, calendar: calendar))
+        let recorder = WorkoutRequestRecorder()
+        let session = try workoutSession(userId: "alice", expiry: Date().addingTimeInterval(3600))
+        let client = createClient(NhostClientOptions(
+            sessionManagement: .processLocal(storage: MemorySessionStorageBackend(session: session)),
+            transport: StubTransport { request in
+                await recorder.record(request)
+                let result = #"{"data":{"insertEnergyActivityProfile":{"profileOn":"2026-11-02"}}}"#
+                return NhostRawResponse(status: 200, body: Data(result.utf8))
+            }
+        ))
+        do {
+            try await profile.upload(client: client, ownerID: "bob")
+            XCTFail("An account switch must cancel the write")
+        } catch is CancellationError {}
+        try await profile.upload(client: client, ownerID: "alice")
+        let requests = await recorder.recorded()
+        XCTAssertEqual(requests.count, 1)
+        let body = try JSONDecoder().decode(JSONValue.self, from: XCTUnwrap(requests.first?.body))
+        XCTAssertEqual(body["operationName"], .string("UpsertEnergyActivityProfile"))
+        // JSONValue decodes whole kcal as integers and fractional kcal as numbers.
+        let curve = try JSONDecoder().decode(JSONValue.self, from: JSONEncoder().encode(profile.remainingKcal))
+        XCTAssertEqual(body["variables"], .object(["object": .object([
+            "profileOn": .string("2026-11-02"), "dayCount": .integer(7), "remainingKcal": curve
+        ])]))
+    }
+
     func testExpiredBootstrapSessionRefreshesBeforeBothWrites() async throws {
         let recorder = WorkoutRequestRecorder()
         let expired = try workoutSession(userId: "alice", expiry: Date().addingTimeInterval(-3_600))

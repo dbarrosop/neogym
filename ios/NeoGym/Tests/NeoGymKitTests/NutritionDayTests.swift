@@ -99,7 +99,7 @@ final class NutritionDayRepositoryTests: XCTestCase {
         XCTAssertEqual(request.operationName, "DailyIntakeLog")
         XCTAssertEqual(request.variables?["date"], .string("2026-06-27"))
         XCTAssertTrue(request.query.contains("dailyEnergyEntries(where: { energyOn: { _gte: $since, _lte: $date } }"))
-        XCTAssertEqual(request.variables?["since"], .string("2026-06-20"))
+        XCTAssertEqual(request.variables?["since"], .string("2026-05-30"))
         XCTAssertTrue(request.query.contains("activeKcal"))
         XCTAssertTrue(request.query.contains("restingKcal"))
     }

@@ -294,10 +294,13 @@ public struct DailyCalorieBalance: Sendable, Equatable {
 public struct NutritionOverviewPayload: Sendable, Equatable {
     public let days: [NutritionDay]
     public let dailyEnergyEntries: [DailyEnergy]
+    public let activityProfile: EnergyActivityProfile?
     /// Recent past/current days for balance math even when future logs fill the browsing page.
     public let balanceDays: [NutritionDay]
 
-    public init(days: [NutritionDay], dailyEnergyEntries: [DailyEnergy] = [], balanceDays: [NutritionDay] = []) {
+    public init(days: [NutritionDay], dailyEnergyEntries: [DailyEnergy] = [], balanceDays: [NutritionDay] = [],
+                activityProfile: EnergyActivityProfile? = nil) {
+        self.activityProfile = activityProfile
         self.days = days
         self.dailyEnergyEntries = dailyEnergyEntries
         self.balanceDays = balanceDays
@@ -511,6 +514,7 @@ public struct DailyIntakePayload: Sendable, Equatable {
     public let day: NutritionDay?
     public let dailyEnergy: DailyEnergy?
     public let energyHistory: [DailyEnergy]
+    public let activityProfile: EnergyActivityProfile?
     public let nutritionPlans: [NutritionPlan]
     public let meals: [Meal]
     public let foods: [Food]
@@ -519,6 +523,7 @@ public struct DailyIntakePayload: Sendable, Equatable {
         day: NutritionDay?,
         dailyEnergy: DailyEnergy? = nil,
         energyHistory: [DailyEnergy] = [],
+        activityProfile: EnergyActivityProfile? = nil,
         nutritionPlans: [NutritionPlan],
         meals: [Meal],
         foods: [Food]
@@ -526,6 +531,7 @@ public struct DailyIntakePayload: Sendable, Equatable {
         self.day = day
         self.dailyEnergy = dailyEnergy
         self.energyHistory = energyHistory
+        self.activityProfile = activityProfile
         self.nutritionPlans = nutritionPlans
         self.meals = meals
         self.foods = foods

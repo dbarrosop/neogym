@@ -1071,6 +1071,14 @@ enum dailyEnergy_select_column {
   column name
   """
   updatedAt
+  """
+  column name
+  """
+  activeThrough
+  """
+  column name
+  """
+  restingThrough
 }
 """
 update columns of table "daily_energy"
@@ -1108,6 +1116,65 @@ enum dailyEnergy_update_column {
   column name
   """
   updatedAt
+  """
+  column name
+  """
+  activeThrough
+  """
+  column name
+  """
+  restingThrough
+}
+"""
+unique or primary key constraints on table "energy_activity_profiles"
+"""
+enum energyActivityProfile_constraint {
+  """
+  unique or primary key constraint on columns "user_id"
+  """
+  energy_activity_profiles_pkey
+}
+"""
+select columns of table "energy_activity_profiles"
+"""
+enum energyActivityProfile_select_column {
+  """
+  column name
+  """
+  userId
+  """
+  column name
+  """
+  profileOn
+  """
+  column name
+  """
+  dayCount
+  """
+  column name
+  """
+  remainingKcal
+}
+"""
+update columns of table "energy_activity_profiles"
+"""
+enum energyActivityProfile_update_column {
+  """
+  column name
+  """
+  userId
+  """
+  column name
+  """
+  profileOn
+  """
+  column name
+  """
+  dayCount
+  """
+  column name
+  """
+  remainingKcal
 }
 """
 unique or primary key constraints on table "exercise_categories"
@@ -5965,6 +6032,8 @@ type dailyEnergy {
   notes: String
   createdAt: timestamptz!
   updatedAt: timestamptz!
+  activeThrough: timestamptz
+  restingThrough: timestamptz
   """
   An object relationship
   """
@@ -6012,6 +6081,8 @@ type dailyEnergy_max_fields {
   notes: String
   createdAt: timestamptz
   updatedAt: timestamptz
+  activeThrough: timestamptz
+  restingThrough: timestamptz
 }
 """
 aggregate min on columns
@@ -6025,6 +6096,8 @@ type dailyEnergy_min_fields {
   notes: String
   createdAt: timestamptz
   updatedAt: timestamptz
+  activeThrough: timestamptz
+  restingThrough: timestamptz
 }
 """
 response of any mutation on the table "daily_energy"
@@ -6087,6 +6160,126 @@ aggregate variance on columns
 type dailyEnergy_variance_fields {
   activeKcal: Float
   restingKcal: Float
+}
+"""
+columns and relationships of "energy_activity_profiles"
+"""
+type energyActivityProfile {
+  userId: uuid!
+  profileOn: date!
+  dayCount: Int!
+  remainingKcal(
+    """
+    JSON select path
+    """
+    path: String
+  ): jsonb!
+  """
+  An object relationship
+  """
+  user: users!
+}
+"""
+aggregated selection of "energy_activity_profiles"
+"""
+type energyActivityProfile_aggregate {
+  aggregate: energyActivityProfile_aggregate_fields
+  nodes: [energyActivityProfile!]!
+}
+"""
+aggregate fields of "energy_activity_profiles"
+"""
+type energyActivityProfile_aggregate_fields {
+  count(columns: [energyActivityProfile_select_column!], distinct: Boolean): Int!
+  max: energyActivityProfile_max_fields
+  min: energyActivityProfile_min_fields
+  avg: energyActivityProfile_avg_fields
+  stddev: energyActivityProfile_stddev_fields
+  stddev_pop: energyActivityProfile_stddev_pop_fields
+  stddev_samp: energyActivityProfile_stddev_samp_fields
+  sum: energyActivityProfile_sum_fields
+  var_pop: energyActivityProfile_var_pop_fields
+  var_samp: energyActivityProfile_var_samp_fields
+  variance: energyActivityProfile_variance_fields
+}
+"""
+aggregate avg on columns
+"""
+type energyActivityProfile_avg_fields {
+  dayCount: Float
+}
+"""
+aggregate max on columns
+"""
+type energyActivityProfile_max_fields {
+  userId: uuid
+  profileOn: date
+  dayCount: Int
+  remainingKcal: jsonb
+}
+"""
+aggregate min on columns
+"""
+type energyActivityProfile_min_fields {
+  userId: uuid
+  profileOn: date
+  dayCount: Int
+  remainingKcal: jsonb
+}
+"""
+response of any mutation on the table "energy_activity_profiles"
+"""
+type energyActivityProfile_mutation_response {
+  """
+  number of rows affected by the mutation
+  """
+  affected_rows: Int!
+  """
+  data from the rows affected by the mutation
+  """
+  returning: [energyActivityProfile!]!
+}
+"""
+aggregate stddev on columns
+"""
+type energyActivityProfile_stddev_fields {
+  dayCount: Float
+}
+"""
+aggregate stddev_pop on columns
+"""
+type energyActivityProfile_stddev_pop_fields {
+  dayCount: Float
+}
+"""
+aggregate stddev_samp on columns
+"""
+type energyActivityProfile_stddev_samp_fields {
+  dayCount: Float
+}
+"""
+aggregate sum on columns
+"""
+type energyActivityProfile_sum_fields {
+  dayCount: Int
+}
+"""
+aggregate var_pop on columns
+"""
+type energyActivityProfile_var_pop_fields {
+  dayCount: Float
+}
+"""
+aggregate var_samp on columns
+"""
+type energyActivityProfile_var_samp_fields {
+  dayCount: Float
+}
+"""
+aggregate variance on columns
+"""
+type energyActivityProfile_variance_fields {
+  dayCount: Float
 }
 """
 columns and relationships of "exercise_categories"
@@ -10613,6 +10806,139 @@ type mutation_root {
     """
     updates: [dailyEnergy_updates!]!
   ): [dailyEnergy_mutation_response]
+  """
+  delete single row from the table: "energy_activity_profiles"
+  """
+  deleteEnergyActivityProfile(userId: uuid!): energyActivityProfile
+  """
+  delete data from the table: "energy_activity_profiles"
+  """
+  deleteEnergyActivityProfiles(
+    """
+    filter the rows which have to be deleted
+    """
+    where: energyActivityProfile_bool_exp!
+  ): energyActivityProfile_mutation_response
+  """
+  insert a single row into the table: "energy_activity_profiles"
+  """
+  insertEnergyActivityProfile(
+    """
+    the row to be inserted
+    """
+    object: energyActivityProfile_insert_input!
+
+    """
+    upsert condition
+    """
+    on_conflict: energyActivityProfile_on_conflict
+  ): energyActivityProfile
+  """
+  insert data into the table: "energy_activity_profiles"
+  """
+  insertEnergyActivityProfiles(
+    """
+    the rows to be inserted
+    """
+    objects: [energyActivityProfile_insert_input!]!
+
+    """
+    upsert condition
+    """
+    on_conflict: energyActivityProfile_on_conflict
+  ): energyActivityProfile_mutation_response
+  """
+  update single row of the table: "energy_activity_profiles"
+  """
+  updateEnergyActivityProfile(
+    """
+    append existing jsonb value of filtered columns with new jsonb value
+    """
+    _append: energyActivityProfile_append_input
+
+    """
+    delete the field or element with specified path (for JSON arrays, negative integers count from the end)
+    """
+    _delete_at_path: energyActivityProfile_delete_at_path_input
+
+    """
+    delete the array element with specified index (negative integers count from the end). throws an error if top level container is not an array
+    """
+    _delete_elem: energyActivityProfile_delete_elem_input
+
+    """
+    delete key/value pair or string element. key/value pairs are matched based on their key value
+    """
+    _delete_key: energyActivityProfile_delete_key_input
+
+    """
+    prepend existing jsonb value of filtered columns with new jsonb value
+    """
+    _prepend: energyActivityProfile_prepend_input
+
+    """
+    increments the numeric columns with given value of the filtered values
+    """
+    _inc: energyActivityProfile_inc_input
+
+    """
+    sets the columns of the filtered rows to the given values
+    """
+    _set: energyActivityProfile_set_input
+  pk_columns: energyActivityProfile_pk_columns_input!): energyActivityProfile
+  """
+  update data of the table: "energy_activity_profiles"
+  """
+  updateEnergyActivityProfiles(
+    """
+    append existing jsonb value of filtered columns with new jsonb value
+    """
+    _append: energyActivityProfile_append_input
+
+    """
+    delete the field or element with specified path (for JSON arrays, negative integers count from the end)
+    """
+    _delete_at_path: energyActivityProfile_delete_at_path_input
+
+    """
+    delete the array element with specified index (negative integers count from the end). throws an error if top level container is not an array
+    """
+    _delete_elem: energyActivityProfile_delete_elem_input
+
+    """
+    delete key/value pair or string element. key/value pairs are matched based on their key value
+    """
+    _delete_key: energyActivityProfile_delete_key_input
+
+    """
+    prepend existing jsonb value of filtered columns with new jsonb value
+    """
+    _prepend: energyActivityProfile_prepend_input
+
+    """
+    increments the numeric columns with given value of the filtered values
+    """
+    _inc: energyActivityProfile_inc_input
+
+    """
+    sets the columns of the filtered rows to the given values
+    """
+    _set: energyActivityProfile_set_input
+
+    """
+    filter the rows which have to be updated
+    """
+    where: energyActivityProfile_bool_exp!
+  ): energyActivityProfile_mutation_response
+  """
+  update multiples rows of table: "energy_activity_profiles"
+  """
+  update_energyActivityProfile_many(
+    """
+    updates to execute, in order
+    """
+    updates: [energyActivityProfile_updates!]!
+  ): [energyActivityProfile_mutation_response]
   """
   delete single row from the table: "exercise_categories"
   """
@@ -16270,6 +16596,68 @@ type query_root {
     where: dailyEnergy_bool_exp
   ): dailyEnergy_aggregate!
   """
+  fetch data from the table: "energy_activity_profiles"
+  """
+  energyActivityProfiles(
+    """
+    distinct select on columns
+    """
+    distinct_on: [energyActivityProfile_select_column!]
+
+    """
+    limit the number of rows returned
+    """
+    limit: Int
+
+    """
+    skip the first n rows. Use only with order_by
+    """
+    offset: Int
+
+    """
+    sort the rows by one or more columns
+    """
+    order_by: [energyActivityProfile_order_by!]
+
+    """
+    filter the rows returned
+    """
+    where: energyActivityProfile_bool_exp
+  ): [energyActivityProfile!]!
+  """
+  fetch data from the table: "energy_activity_profiles" using primary key columns
+  """
+  energyActivityProfile(userId: uuid!): energyActivityProfile
+  """
+  fetch aggregated fields from the table: "energy_activity_profiles"
+  """
+  energyActivityProfilesAggregate(
+    """
+    distinct select on columns
+    """
+    distinct_on: [energyActivityProfile_select_column!]
+
+    """
+    limit the number of rows returned
+    """
+    limit: Int
+
+    """
+    skip the first n rows. Use only with order_by
+    """
+    offset: Int
+
+    """
+    sort the rows by one or more columns
+    """
+    order_by: [energyActivityProfile_order_by!]
+
+    """
+    filter the rows returned
+    """
+    where: energyActivityProfile_bool_exp
+  ): energyActivityProfile_aggregate!
+  """
   fetch data from the table: "exercise_categories"
   """
   exerciseCategories(
@@ -20288,6 +20676,87 @@ type subscription_root {
     """
     where: dailyEnergy_bool_exp
   ): [dailyEnergy!]!
+  """
+  fetch data from the table: "energy_activity_profiles"
+  """
+  energyActivityProfiles(
+    """
+    distinct select on columns
+    """
+    distinct_on: [energyActivityProfile_select_column!]
+
+    """
+    limit the number of rows returned
+    """
+    limit: Int
+
+    """
+    skip the first n rows. Use only with order_by
+    """
+    offset: Int
+
+    """
+    sort the rows by one or more columns
+    """
+    order_by: [energyActivityProfile_order_by!]
+
+    """
+    filter the rows returned
+    """
+    where: energyActivityProfile_bool_exp
+  ): [energyActivityProfile!]!
+  """
+  fetch data from the table: "energy_activity_profiles" using primary key columns
+  """
+  energyActivityProfile(userId: uuid!): energyActivityProfile
+  """
+  fetch aggregated fields from the table: "energy_activity_profiles"
+  """
+  energyActivityProfilesAggregate(
+    """
+    distinct select on columns
+    """
+    distinct_on: [energyActivityProfile_select_column!]
+
+    """
+    limit the number of rows returned
+    """
+    limit: Int
+
+    """
+    skip the first n rows. Use only with order_by
+    """
+    offset: Int
+
+    """
+    sort the rows by one or more columns
+    """
+    order_by: [energyActivityProfile_order_by!]
+
+    """
+    filter the rows returned
+    """
+    where: energyActivityProfile_bool_exp
+  ): energyActivityProfile_aggregate!
+  """
+  fetch data from the table in a streaming manner: "energy_activity_profiles"
+  """
+  energyActivityProfile_stream(
+    """
+    maximum number of rows returned in a single batch
+    """
+    batch_size: Int!
+
+    """
+    cursor to stream the results returned by the query
+    """
+    cursor: [energyActivityProfile_stream_cursor_input]!
+
+    """
+    filter the rows returned
+    """
+    where: energyActivityProfile_bool_exp
+  ): [energyActivityProfile!]!
   """
   fetch data from the table: "exercise_categories"
   """
@@ -28088,6 +28557,8 @@ input dailyEnergy_bool_exp {
   notes: String_comparison_exp
   createdAt: timestamptz_comparison_exp
   updatedAt: timestamptz_comparison_exp
+  activeThrough: timestamptz_comparison_exp
+  restingThrough: timestamptz_comparison_exp
   user: users_bool_exp
 }
 """
@@ -28109,6 +28580,8 @@ input dailyEnergy_insert_input {
   notes: String
   createdAt: timestamptz
   updatedAt: timestamptz
+  activeThrough: timestamptz
+  restingThrough: timestamptz
   user: users_obj_rel_insert_input
 }
 """
@@ -28131,6 +28604,8 @@ input dailyEnergy_order_by {
   notes: order_by
   createdAt: order_by
   updatedAt: order_by
+  activeThrough: order_by
+  restingThrough: order_by
   user: users_order_by
 }
 """
@@ -28151,6 +28626,8 @@ input dailyEnergy_set_input {
   notes: String
   createdAt: timestamptz
   updatedAt: timestamptz
+  activeThrough: timestamptz
+  restingThrough: timestamptz
 }
 """
 Streaming cursor of the table "dailyEnergy"
@@ -28177,6 +28654,8 @@ input dailyEnergy_stream_cursor_value_input {
   notes: String
   createdAt: timestamptz
   updatedAt: timestamptz
+  activeThrough: timestamptz
+  restingThrough: timestamptz
 }
 input dailyEnergy_updates {
   """
@@ -28205,6 +28684,154 @@ input date_comparison_exp {
   _lte: date
   _neq: date
   _nin: [date!]
+}
+"""
+append existing jsonb value of filtered columns with new jsonb value
+"""
+input energyActivityProfile_append_input {
+  remainingKcal: jsonb
+}
+"""
+Boolean expression to filter rows from the table "energy_activity_profiles". All fields are combined with a logical 'AND'.
+"""
+input energyActivityProfile_bool_exp {
+  _and: [energyActivityProfile_bool_exp!]
+  _not: energyActivityProfile_bool_exp
+  _or: [energyActivityProfile_bool_exp!]
+  userId: uuid_comparison_exp
+  profileOn: date_comparison_exp
+  dayCount: Int_comparison_exp
+  remainingKcal: jsonb_comparison_exp
+  user: users_bool_exp
+}
+"""
+delete the field or element with specified path (for JSON arrays, negative integers count from the end)
+"""
+input energyActivityProfile_delete_at_path_input {
+  remainingKcal: [String!]
+}
+"""
+delete the array element with specified index (negative integers count from the end). throws an error if top level container is not an array
+"""
+input energyActivityProfile_delete_elem_input {
+  remainingKcal: Int
+}
+"""
+delete key/value pair or string element. key/value pairs are matched based on their key value
+"""
+input energyActivityProfile_delete_key_input {
+  remainingKcal: String
+}
+"""
+input type for incrementing numeric columns in table "energy_activity_profiles"
+"""
+input energyActivityProfile_inc_input {
+  dayCount: Int
+}
+"""
+input type for inserting data into table "energy_activity_profiles"
+"""
+input energyActivityProfile_insert_input {
+  userId: uuid
+  profileOn: date
+  dayCount: Int
+  remainingKcal: jsonb
+  user: users_obj_rel_insert_input
+}
+"""
+on_conflict condition type for table "energy_activity_profiles"
+"""
+input energyActivityProfile_on_conflict {
+  constraint: energyActivityProfile_constraint!
+  update_columns: [energyActivityProfile_update_column!]! = []
+  where: energyActivityProfile_bool_exp
+}
+"""
+Ordering options when selecting data from "energy_activity_profiles".
+"""
+input energyActivityProfile_order_by {
+  userId: order_by
+  profileOn: order_by
+  dayCount: order_by
+  remainingKcal: order_by
+  user: users_order_by
+}
+"""
+primary key columns input for table: energy_activity_profiles
+"""
+input energyActivityProfile_pk_columns_input {
+  userId: uuid!
+}
+"""
+prepend existing jsonb value of filtered columns with new jsonb value
+"""
+input energyActivityProfile_prepend_input {
+  remainingKcal: jsonb
+}
+"""
+input type for updating data in table "energy_activity_profiles"
+"""
+input energyActivityProfile_set_input {
+  userId: uuid
+  profileOn: date
+  dayCount: Int
+  remainingKcal: jsonb
+}
+"""
+Streaming cursor of the table "energyActivityProfile"
+"""
+input energyActivityProfile_stream_cursor_input {
+  """
+  Stream column input with initial value
+  """
+  initial_value: energyActivityProfile_stream_cursor_value_input!
+  """
+  cursor ordering
+  """
+  ordering: cursor_ordering
+}
+"""
+Initial value of the column from where the streaming should start
+"""
+input energyActivityProfile_stream_cursor_value_input {
+  userId: uuid
+  profileOn: date
+  dayCount: Int
+  remainingKcal: jsonb
+}
+input energyActivityProfile_updates {
+  """
+  append existing jsonb value of filtered columns with new jsonb value
+  """
+  _append: energyActivityProfile_append_input
+  """
+  delete the field or element with specified path (for JSON arrays, negative integers count from the end)
+  """
+  _delete_at_path: energyActivityProfile_delete_at_path_input
+  """
+  delete the array element with specified index (negative integers count from the end). throws an error if top level container is not an array
+  """
+  _delete_elem: energyActivityProfile_delete_elem_input
+  """
+  delete key/value pair or string element. key/value pairs are matched based on their key value
+  """
+  _delete_key: energyActivityProfile_delete_key_input
+  """
+  prepend existing jsonb value of filtered columns with new jsonb value
+  """
+  _prepend: energyActivityProfile_prepend_input
+  """
+  increments the numeric columns with given value of the filtered values
+  """
+  _inc: energyActivityProfile_inc_input
+  """
+  sets the columns of the filtered rows to the given values
+  """
+  _set: energyActivityProfile_set_input
+  """
+  filter the rows which have to be updated
+  """
+  where: energyActivityProfile_bool_exp!
 }
 """
 Boolean expression to filter rows from the table "exercise_categories". All fields are combined with a logical 'AND'.

@@ -156,6 +156,9 @@ const TodayOverviewQuery = graphql(`
       id
       activeKcal
       restingKcal
+      activeThrough
+      restingThrough
+      notes
       updatedAt
     }
     bodyMeasurements(where: { measuredOn: { _gte: $bodySince } }, order_by: { measuredOn: asc }) {

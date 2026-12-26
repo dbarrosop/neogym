@@ -8,6 +8,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 
 const HASURA_URL = "https://local.hasura.local.nhost.run/v1/graphql";
+const CONSTELLATION_URL = "https://local.graphql.local.nhost.run/v1";
 const ADMIN_SECRET = "nhost-admin-secret";
 
 const TEST_USER_ID = "f26ac88d-4dcd-48e8-a0ae-b4248918bc1c";
@@ -78,8 +79,9 @@ async function gqlAsUser<T>(
 	query: string,
 	variables: Record<string, unknown>,
 	userId: string,
+	endpoint = HASURA_URL,
 ): Promise<GraphQLResponse<T>> {
-	const res = await fetch(HASURA_URL, {
+	const res = await fetch(endpoint, {
 		method: "POST",
 		headers: {
 			"content-type": "application/json",
@@ -182,14 +184,16 @@ describe("daily energy table", () => {
 		const mutation = `mutation ImportWatchEnergy($objects: [dailyEnergy_insert_input!]!) {
 			insertDailyEnergyEntries(objects: $objects, on_conflict: {
 				constraint: daily_energy_user_date_key,
-				update_columns: [activeKcal, restingKcal],
+				update_columns: [activeKcal, restingKcal, activeThrough, restingThrough],
 				where: { notes: { _eq: "Imported from Apple Health" } }
 			}) { affectedRows: affected_rows }
 		}`;
 		const objects = [
-			{ energyOn: importedDate, activeKcal: "110", restingKcal: null, notes: "Imported from Apple Health" },
+			{ energyOn: importedDate, activeKcal: "110", restingKcal: null, notes: "Imported from Apple Health",
+				activeThrough: `${importedDate}T11:00:00Z`, restingThrough: `${importedDate}T10:00:00Z` },
 			{ energyOn: manualDate, activeKcal: "999", restingKcal: null, notes: "Imported from Apple Health" },
-			{ energyOn: newDate, activeKcal: null, restingKcal: "1300", notes: "Imported from Apple Health" },
+			{ energyOn: newDate, activeKcal: null, restingKcal: "1300", notes: "Imported from Apple Health",
+				restingThrough: `${newDate}T10:40:00Z` },
 		];
 		const upsert = await gqlAsUser<{
 			insertDailyEnergyEntries: { affectedRows: number };
@@ -200,12 +204,13 @@ describe("daily energy table", () => {
 			dailyEnergyEntries: Array<{
 				id: string; energyOn: string; activeKcal: string | null;
 				restingKcal: string | null; notes: string | null;
+				activeThrough: string | null; restingThrough: string | null;
 			}>;
 		}>(`query ReadWatchImport($dates: [date!]!) {
 			dailyEnergyEntries(where: { energyOn: { _in: $dates } }) {
-				id energyOn activeKcal restingKcal notes
+				id energyOn activeKcal restingKcal notes activeThrough restingThrough
 			}
-		}`, { dates: [importedDate, manualDate, newDate] }, TEST_USER_ID);
+		}`, { dates: [importedDate, manualDate, newDate] }, TEST_USER_ID, CONSTELLATION_URL);
 		expect(read.errors).toBeUndefined();
 		const rows = new Map(read.data?.dailyEnergyEntries.map((row) => [row.energyOn, row]));
 		expect(Number(rows.get(importedDate)?.activeKcal)).toBe(110);
@@ -214,12 +219,45 @@ describe("daily energy table", () => {
 		expect(rows.get(manualDate)?.id).toBe(manual.id);
 		expect(Number(rows.get(newDate)?.restingKcal)).toBe(1300);
 		createdDailyEnergyIds.add(rows.get(newDate)!.id);
+		expect(Date.parse(rows.get(importedDate)!.activeThrough!)).toBe(Date.parse(`${importedDate}T11:00:00Z`));
+		expect(rows.get(importedDate)!.restingThrough).toBeNull();
+		expect(rows.get(manualDate)!.activeThrough).toBeNull();
+		expect(Date.parse(rows.get(newDate)!.restingThrough!)).toBe(Date.parse(`${newDate}T10:40:00Z`));
 		const repeat = await gqlAsUser<{ insertDailyEnergyEntries: { affectedRows: number } }>(
 			mutation, { objects }, TEST_USER_ID,
 		);
 		expect(repeat.errors).toBeUndefined();
 		expect(repeat.data?.insertDailyEnergyEntries.affectedRows).toBe(2);
 	});
+	test("legacy writes invalidate stale cutoffs without changing the other metric", async () => {
+		if (!hasuraReachable) return;
+		const date = runDate(303);
+		const { id } = await createDailyEnergy(TEST_USER_ID, date, {
+			activeKcal: "110", restingKcal: "900", notes: "Imported from Apple Health",
+		});
+		const update = async (set: Record<string, unknown>) => {
+			const res = await gqlAsUser<{
+				updateDailyEnergyEntry: { activeThrough: string | null; restingThrough: string | null };
+			}>(`mutation Coverage($id: uuid!, $set: dailyEnergy_set_input!) {
+				updateDailyEnergyEntry(pk_columns: { id: $id }, _set: $set) {
+					activeThrough restingThrough
+				}
+			}`, { id, set }, TEST_USER_ID);
+			expect(res.errors).toBeUndefined();
+			return res.data!.updateDailyEnergyEntry;
+		};
+		const timestamps = { activeThrough: `${date}T11:57:00Z`, restingThrough: `${date}T11:40:00Z` };
+		const both = await update(timestamps);
+		expect(Date.parse(both.activeThrough!)).toBe(Date.parse(timestamps.activeThrough));
+		expect(Date.parse(both.restingThrough!)).toBe(Date.parse(timestamps.restingThrough));
+		expect(await update({ activeKcal: "200" })).toEqual({ ...both, activeThrough: null });
+		await update(timestamps);
+		expect(await update({ restingKcal: "950" })).toEqual({ ...both, restingThrough: null });
+		const empty = { activeThrough: null, restingThrough: null };
+		expect(await update({ energyOn: runDate(304) })).toEqual(empty);
+		expect(await update({ ...timestamps, notes: "Manual" })).toEqual(empty);
+	});
+
 	test("Hasura reachable (skips suite otherwise)", () => {
 		if (!hasuraReachable)
 			console.warn("local Hasura not reachable — skipping daily energy tests");
@@ -448,7 +486,7 @@ describe("daily energy table", () => {
 			dailyEnergyEntries: Array<{ id: string }>;
 		}>(
 			`query ForeignDailyEnergy($id: uuid!) {
-				dailyEnergyEntries(where: { id: { _eq: $id } }) { id }
+				dailyEnergyEntries(where: { id: { _eq: $id } }) { id activeThrough restingThrough }
 			}`,
 			{ id: row.id },
 			OTHER_USER_ID,
@@ -460,7 +498,7 @@ describe("daily energy table", () => {
 			updateDailyEnergyEntry: { id: string } | null;
 		}>(
 			`mutation ForeignUpdate($id: uuid!) {
-				updateDailyEnergyEntry(pk_columns: { id: $id }, _set: { notes: "bad" }) { id }
+				updateDailyEnergyEntry(pk_columns: { id: $id }, _set: { notes: "bad", activeThrough: null, restingThrough: null }) { id }
 			}`,
 			{ id: row.id },
 			OTHER_USER_ID,
@@ -560,4 +598,161 @@ describe("daily energy table", () => {
 		});
 		expect(res.data!.dailyEnergyEntries).toEqual([{ id: row.id }]);
 	});
+});
+
+describe("energy activity profiles", () => {
+	// The primary key is the account itself. Never upsert a seeded user's profile.
+	async function withProfileUser(run: (id: string) => Promise<void>) {
+		if (!hasuraReachable) return;
+		const fixture = await gqlAdmin<{ insertUser: { id: string } }>(
+			`mutation CreateProfileUser($email: citext!) {
+				insertUser(object: {
+					email: $email, displayName: "Energy profile test", locale: "en", defaultRole: "user"
+				}) { id }
+			}`,
+			{ email: `energy-profile-${crypto.randomUUID()}@test.local` },
+		);
+		expect(fixture.errors).toBeUndefined();
+		const { id } = fixture.data!.insertUser;
+		try {
+			await run(id);
+		} finally {
+			// The user FK cascades to the profile, including after a failed assertion.
+			const cleanup = await gqlAdmin<{ deleteUser: { id: string } }>(
+				`mutation DropProfileUser($id: uuid!) { deleteUser(id: $id) { id } }`,
+				{ id },
+			);
+			expect(cleanup.errors).toBeUndefined();
+			expect(cleanup.data?.deleteUser).toEqual({ id });
+		}
+	}
+
+	const curve = Array.from({ length: 25 }, (_, hour) => (24 - hour) * 25);
+	const profile = { profileOn: "2035-01-01", dayCount: 7, remainingKcal: curve };
+	const upsert = `mutation SaveProfile($object: energyActivityProfile_insert_input!) {
+		insertEnergyActivityProfile(object: $object, on_conflict: {
+			constraint: energy_activity_profiles_pkey,
+			update_columns: [profileOn, dayCount, remainingKcal]
+		}) { userId profileOn dayCount remainingKcal }
+	}`;
+	const read = `query ReadProfile($id: uuid!) {
+		energyActivityProfile(userId: $id) { userId profileOn dayCount remainingKcal }
+		energyActivityProfiles(where: { userId: { _eq: $id } }) { userId profileOn dayCount remainingKcal }
+	}`;
+
+	for (const [service, endpoint] of [
+		["Hasura", HASURA_URL],
+		["Constellation", CONSTELLATION_URL],
+	]) {
+		test(`${service}: user upsert presets ownership and replaces the single profile`, () =>
+			withProfileUser(async (userId) => {
+				const replacement = {
+					profileOn: "2035-01-02",
+					dayCount: 28,
+					remainingKcal: [29999.99, 29999.99, ...curve.slice(2)],
+				};
+				for (const object of [profile, replacement]) {
+					const saved = await gqlAsUser(upsert, { object }, userId, endpoint);
+					expect(saved.errors).toBeUndefined();
+					expect(saved.data).toEqual({ insertEnergyActivityProfile: { userId, ...object } });
+				}
+				const result = await gqlAsUser(read, { id: userId }, userId, endpoint);
+				expect(result.errors).toBeUndefined();
+				expect(result.data).toEqual({
+					energyActivityProfile: { userId, ...replacement },
+					energyActivityProfiles: [{ userId, ...replacement }],
+				});
+			}));
+	}
+
+	test("users cannot supply or change the owner, or read, update or delete a foreign profile", () =>
+		withProfileUser(async (owner) => {
+			const saved = await gqlAsUser(upsert, { object: profile }, owner);
+			expect(saved.errors).toBeUndefined();
+			await withProfileUser(async (other) => {
+				const spoof = await gqlAsUser(upsert, { object: { ...profile, userId: owner } }, other);
+				const reparent = await gqlAsUser(
+					`mutation ReparentProfile($owner: uuid!, $other: uuid!) {
+						updateEnergyActivityProfile(pk_columns: { userId: $owner }, _set: { userId: $other }) { userId }
+					}`,
+					{ owner, other },
+					owner,
+				);
+				for (const denied of [spoof, reparent]) {
+					expect(denied.errors?.[0].extensions?.code).toBe("validation-failed");
+					expect(errorText(denied.errors)).toContain("userId");
+				}
+				const foreign = await gqlAsUser(read, { id: owner }, other);
+				expect(foreign.errors).toBeUndefined();
+				expect(foreign.data).toEqual({ energyActivityProfile: null, energyActivityProfiles: [] });
+				const writes = await gqlAsUser(
+					`mutation ForeignProfileWrites($id: uuid!) {
+						updateEnergyActivityProfile(pk_columns: { userId: $id }, _set: { dayCount: 14 }) { userId }
+						deleteEnergyActivityProfile(userId: $id) { userId }
+					}`,
+					{ id: owner },
+					other,
+				);
+				expect(writes.errors).toBeUndefined();
+				expect(writes.data).toEqual({
+					updateEnergyActivityProfile: null,
+					deleteEnergyActivityProfile: null,
+				});
+				const unchanged = await gqlAsUser(read, { id: owner }, owner);
+				expect(unchanged.errors).toBeUndefined();
+				expect(unchanged.data).toEqual({
+					energyActivityProfile: { userId: owner, ...profile },
+					energyActivityProfiles: [{ userId: owner, ...profile }],
+				});
+			});
+		}));
+
+	test("invalid updates leave the original profile intact for owner deletion", () =>
+		withProfileUser(async (id) => {
+			const saved = await gqlAsUser(upsert, { object: profile }, id);
+			expect(saved.errors).toBeUndefined();
+			const update = `mutation UpdateProfile($id: uuid!, $changes: energyActivityProfile_set_input!) {
+				updateEnergyActivityProfile(pk_columns: { userId: $id }, _set: $changes) { userId }
+			}`;
+			const days = await gqlAsUser(update, { id, changes: { dayCount: 6 } }, id);
+			expectPostgresError(days.errors, "23514", "energy_activity_profiles_days_check");
+			const points = await gqlAsUser(update, { id, changes: { remainingKcal: [] } }, id);
+			expectPostgresError(points.errors, "23514", "energy_activity_profiles_curve_check");
+			const removed = await gqlAsUser(
+				`mutation DeleteProfile($id: uuid!) {
+					deleteEnergyActivityProfile(userId: $id) { userId profileOn dayCount remainingKcal }
+				}`,
+				{ id },
+				id,
+			);
+			expect(removed.errors).toBeUndefined();
+			expect(removed.data).toEqual({ deleteEnergyActivityProfile: { userId: id, ...profile } });
+		}));
+
+	for (const dayCount of [6, 29]) {
+		test(`rejects a ${dayCount}-day profile`, () =>
+			withProfileUser(async (id) => {
+				const result = await gqlAsUser(upsert, { object: { ...profile, dayCount } }, id);
+				expectPostgresError(result.errors, "23514", "energy_activity_profiles_days_check");
+			}));
+	}
+
+	for (const [reason, remainingKcal] of Object.entries({
+		"not an array": { points: curve },
+		"24 points": curve.slice(1),
+		"26 points": [...curve, 0],
+		"numeric string": [...curve.slice(0, 12), "300", ...curve.slice(13)],
+		"null point": [...curve.slice(0, 12), null, ...curve.slice(13)],
+		"increasing segment": [...curve.slice(0, 12), 326, ...curve.slice(13)],
+		"nonzero midnight": [...curve.slice(0, 24), 1],
+		"zero start": curve.map(() => 0),
+		"negative point": [...curve.slice(0, 23), -1, 0],
+		"upper bound": [30000, ...curve.slice(1)],
+	})) {
+		test(`rejects an invalid remaining kcal curve: ${reason}`, () =>
+			withProfileUser(async (id) => {
+				const result = await gqlAsUser(upsert, { object: { ...profile, remainingKcal } }, id);
+				expectPostgresError(result.errors, "23514", "energy_activity_profiles_curve_check");
+			}));
+	}
 });

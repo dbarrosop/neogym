@@ -39,7 +39,7 @@ public enum WatchEnergyBackgroundUpload {
         objects: $objects,
         on_conflict: {
           constraint: daily_energy_user_date_key,
-          update_columns: [activeKcal, restingKcal],
+          update_columns: [activeKcal, restingKcal, activeThrough, restingThrough],
           where: { notes: { _eq: "Imported from Apple Health" } }
         }
       ) { affectedRows: affected_rows }
@@ -50,21 +50,16 @@ public enum WatchEnergyBackgroundUpload {
         let today = DateOnly.formatLocalISO(now, calendar: calendar)
         let start = calendar.date(byAdding: .day, value: -6, to: calendar.startOfDay(for: now)) ?? now
         let since = DateOnly.formatLocalISO(start, calendar: calendar)
-        let objects: [[String: Any]] = entries.compactMap { day in
+        let objects: [JSONValue] = entries.compactMap { day in
             guard day.energyOn >= since, day.energyOn <= today,
                   let form = day.formValues(notes: "Imported from Apple Health") else { return nil }
-            return [
-                "energyOn": form.energyOn,
-                "activeKcal": form.activeKcal.isEmpty ? NSNull() : form.activeKcal as Any,
-                "restingKcal": form.restingKcal.isEmpty ? NSNull() : form.restingKcal as Any,
-                "notes": "Imported from Apple Health"
-            ]
+            return DailyEnergyRepository.entryObject(form)
         }
         guard !objects.isEmpty else { return nil }
-        return try JSONSerialization.data(withJSONObject: [
-            "operationName": "ImportWatchEnergy", "query": mutation,
-            "variables": ["objects": objects]
-        ])
+        return try JSONEncoder().encode(JSONValue.object([
+            "operationName": .string("ImportWatchEnergy"), "query": .string(mutation),
+            "variables": .object(["objects": .array(objects)])
+        ]))
     }
 
     /// A transport-level HTTP success can still contain GraphQL errors. Never

@@ -140,11 +140,12 @@ targets:
         WKCompanionAppBundleIdentifier: io.nhost.dbarroso.neogym
         WKRunsIndependentlyOfCompanionApp: false
         NSHealthShareUsageDescription: >-
-          NeoGym reads active and resting energy from Apple Health on your watch
-          to sync your daily calories burned to your private NeoGym account.
+          NeoGym reads active and resting energy to sync daily calories burned
+          and a summary of your usual activity by hour to your private NeoGym
+          account for end-of-day estimates.
         NSHealthUpdateUsageDescription: >-
-          NeoGym does not write to Apple Health. It only reads active and
-          resting energy on your watch to update your private NeoGym energy log.
+          NeoGym does not write to Apple Health. It reads active and resting
+          energy for your private energy log and end-of-day estimates.
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.nhost.dbarroso.neogym.watchkitapp

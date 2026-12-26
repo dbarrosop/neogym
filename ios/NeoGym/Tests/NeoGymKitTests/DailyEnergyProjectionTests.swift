@@ -25,7 +25,7 @@ final class DailyEnergyProjectionTests: XCTestCase {
         )
     }
 
-    func testProjectionUsesRestingAverageAndRecordedActivityWithoutChangingActuals() throws {
+    func testProjectionUsesRestingMedianAndRecordedActivityWithoutChangingActuals() throws {
         let estimate = try XCTUnwrap(projection())
         XCTAssertEqual(estimate.baseline.kcal, 1800)
         XCTAssertEqual(estimate.baseline.dayCount, 2)
@@ -35,6 +35,48 @@ final class DailyEnergyProjectionTests: XCTestCase {
                                            dailyEnergy: row(today, active: 400, resting: 1000)).net, 600)
         XCTAssertEqual(projection(intake: 2200)?.estimatedNetKcal, 0)
         XCTAssertEqual(projection(intake: 3000)?.estimatedNetKcal, 800)
+    }
+
+    func testOnlyUnmeasuredRestIsProjectedAndLateUploadDoesNotAdvanceTheCutoff() throws {
+        func forecast(resting: Double?, through: String?, note: String = HealthImportMarker.note,
+                      write: String = "23:59:59") throws -> Double {
+            let time = through.flatMap(ExerciseDateParser.parseTimestamp)
+            let current = DailyEnergy(id: today, energyOn: today, activeKcal: 740, restingKcal: resting,
+                                      notes: note, updatedAt: "\(today)T\(write)-05:00", restingThrough: time)
+            let result = try XCTUnwrap(DailyEnergyProjection(
+                date: today, today: today, caloriesIn: 2565, dailyEnergy: current,
+                history: [row("2026-11-01", resting: 1800)], calendar: calendar
+            ))
+            return result.estimatedNetKcal
+        }
+        let last = "2026-11-02T21:40:00-05:00"
+        // 1,651 measured + 175 remaining (including 25 unreported at 22:00).
+        XCTAssertEqual(try forecast(resting: 1651, through: last, write: "22:00:00"), -1)
+        XCTAssertEqual(try forecast(resting: 1651, through: last), -1)
+        XCTAssertEqual(try forecast(resting: 1651, through: nil), 25)
+        XCTAssertEqual(try forecast(resting: 1651, through: last, note: "Manual"), 25)
+        XCTAssertEqual(try forecast(resting: nil, through: last), 25)
+        XCTAssertEqual(try forecast(resting: 1651, through: last, write: "21:35:00"), 25)
+        XCTAssertEqual(try forecast(resting: 1651, through: "2026-11-01T22:00:00-05:00"), 25)
+        // End-of-day observations can fall below or exceed the historical median.
+        for value in [1750.0, 1826.0] {
+            let net = try forecast(resting: value, through: "2026-11-02T23:59:59-05:00")
+            XCTAssertEqual(net, 2565 - 740 - value - 1800 / 86400, accuracy: 0.0001)
+        }
+    }
+
+    func testRemainingRestUsesElapsedTimeAcrossBothDSTTransitions() throws {
+        for (day, offset, hours) in [("2026-03-08", "-04:00", 23.0), ("2026-11-01", "-05:00", 25.0)] {
+            let noon = try XCTUnwrap(ExerciseDateParser.parseTimestamp("\(day)T12:00:00\(offset)"))
+            let entry = DailyEnergy(id: day, energyOn: day, restingKcal: 900, notes: HealthImportMarker.note,
+                                    updatedAt: "\(day)T13:00:00\(offset)", restingThrough: noon)
+            let yesterday = IntakeGrouping.addLocalDateDays(day, days: -1, calendar: calendar)
+            let forecast = try XCTUnwrap(DailyEnergyProjection(
+                date: day, today: day, caloriesIn: 0, dailyEnergy: entry,
+                history: [row(yesterday, resting: 1800)], calendar: calendar
+            ))
+            XCTAssertEqual(forecast.estimatedBurnedKcal, 900 + 1800 * 12 / hours, accuracy: 0.0001)
+        }
     }
 
     func testEstimatesShowWholeKilocalories() throws {
@@ -68,7 +110,7 @@ final class DailyEnergyProjectionTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(projection(active: 292)).burnedValue(locale: locale), "≈2092 kcal")
     }
 
-    func testPreviousSevenLocalDatesAcrossDSTAndYearBoundary() {
+    func testPreviousLocalDatesAcrossDSTAndYearBoundary() {
         let history = (26...31).map { row("2026-10-\($0)", resting: 1800) }
             + [row("2026-11-01", resting: 1800)]
         XCTAssertEqual(projection(history: history)?.baseline.dayCount, 7)
@@ -78,9 +120,23 @@ final class DailyEnergyProjectionTests: XCTestCase {
         XCTAssertEqual(baseline?.kcal, 1800)
     }
 
+    func testMedianRejectsPartialDayOutlierAndIncludesDay28AcrossDST() throws {
+        let baseline = try XCTUnwrap(projection(history: [
+            row("2026-10-04", resting: 29000), row("2026-10-05", resting: 1850),
+            row("2026-10-15", resting: 1870), row("2026-10-27", resting: 1840),
+            row("2026-10-30", resting: 920), row("2026-11-01", resting: 1860)
+        ]))
+        XCTAssertEqual(baseline.baseline.dayCount, 5)
+        XCTAssertEqual(baseline.baseline.kcal, 1850)
+        let full = (1...28).map { offset in
+            row(IntakeGrouping.addLocalDateDays(today, days: -offset, calendar: calendar), resting: 1800)
+        }
+        XCTAssertEqual(projection(history: full)?.baseline.dayCount, 28)
+    }
+
     func testMissingInvalidDuplicateAndOutOfWindowHistoryIsExcluded() throws {
         let history = [
-            row(today, resting: 100), row("2026-11-03", resting: 9000), row("2026-10-25", resting: 9000),
+            row(today, resting: 100), row("2026-11-03", resting: 9000), row("2026-10-04", resting: 9000),
             row("2026-10-26", resting: 0), row("2026-10-27", resting: -1), row("2026-10-28", resting: .nan),
             row("2026-10-29", resting: .infinity), row("2026-10-30", resting: 30000), row("2026-10-31"),
             row("2026-11-01", resting: 1800.5), row("2026-11-01", resting: 9000)

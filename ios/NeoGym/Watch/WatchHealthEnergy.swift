@@ -78,38 +78,74 @@ final class WatchHealthEnergy: WatchEnergyHealthStageReporting, @unchecked Senda
         return (classification.code, classification.source)
     }
 
+    /// A separate, best-effort historical read. The seven-day actuals import and
+    /// HealthKit observer acknowledgement never wait on the forecast.
+    func activityHistory(now: Date, calendar: Calendar) async throws
+        -> (earliest: Date, hours: [EnergyActivityProfile.Hour]) {
+        guard HKHealthStore.isHealthDataAvailable() else { throw WatchHealthError.unavailable }
+        let end = calendar.startOfDay(for: now)
+        let earliest = store.earliestPermittedSampleDate()
+        let start = WatchActivityHistoryStore.firstReadableDay(now: now, earliest: earliest, calendar: calendar)
+        guard start < end else { return (earliest, []) }
+        let predicate = HKQuery.predicateForSamples(withStart: start, end: end,
+                                                    options: [.strictStartDate, .strictEndDate])
+        let query = HKStatisticsCollectionQueryDescriptor(
+            predicate: .quantitySample(type: active, predicate: predicate), options: .cumulativeSum,
+            anchorDate: start, intervalComponents: DateComponents(hour: 1)
+        )
+        let collection = try await query.result(for: store)
+        try Task.checkCancellation()
+        var hours: [EnergyActivityProfile.Hour] = []
+        collection.enumerateStatistics(from: start, to: end) { statistics, _ in
+            guard let quantity = statistics.sumQuantity() else { return }
+            hours.append(.init(start: statistics.startDate, kcal: quantity.doubleValue(for: .kilocalorie())))
+        }
+        // A rolling cutoff can move past midnight while the query is running.
+        return (max(earliest, store.earliestPermittedSampleDate()), hours)
+    }
+
     func dailyEnergyEntries() async throws -> [HealthDailyEnergy] {
         try await dailyEnergyEntries(report: nil)
     }
 
     func dailyEnergyEntries(report: WatchEnergyStageReporter?) async throws -> [HealthDailyEnergy] {
         guard HKHealthStore.isHealthDataAvailable() else { return [] }
-        let start = calendar.date(byAdding: .day, value: -6, to: calendar.startOfDay(for: Date()))!
-        let end = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: Date()))!
+        let today = calendar.startOfDay(for: Date())
+        let start = calendar.date(byAdding: .day, value: -6, to: today)!
+        let end = calendar.date(byAdding: .day, value: 1, to: today)!
         async let activeValues = dailyTotals(type: active, start: start, end: end,
                                               stage: .activeHealthQuery, report: report)
         async let restingValues = dailyTotals(type: resting, start: start, end: end,
                                                stage: .restingHealthQuery, report: report)
-        let activeSamples: [(measuredOn: String, value: Double)]
+        let activeSamples: MetricTotals
         do {
             activeSamples = try await activeValues
         } catch {
             if error is CancellationError { throw error }
             throw WatchHealthSyncFailure(stage: .activeHealthQuery, cause: error)
         }
-        let restingSamples: [(measuredOn: String, value: Double)]
+        let restingSamples: MetricTotals
         do {
             restingSamples = try await restingValues
         } catch {
             if error is CancellationError { throw error }
             throw WatchHealthSyncFailure(stage: .restingHealthQuery, cause: error)
         }
-        return HealthDailyEnergyGrouper.sum(active: activeSamples, resting: restingSamples)
+        return HealthDailyEnergyGrouper.sum(
+            active: activeSamples.days, resting: restingSamples.days,
+            activeThrough: activeSamples.through, restingThrough: restingSamples.through,
+            calendar: calendar
+        )
+    }
+
+    private struct MetricTotals: Sendable {
+        var days: [(measuredOn: String, value: Double)] = []
+        var through: Date?
     }
 
     private func dailyTotals(type: HKQuantityType, start: Date, end: Date,
                              stage: WatchEventStage, report: WatchEnergyStageReporter?) async throws
-        -> [(measuredOn: String, value: Double)] {
+        -> MetricTotals {
         let calendar = self.calendar
         let store = self.store
         return try await WatchEnergyStageTrace(report).run(stage) {
@@ -117,16 +153,24 @@ final class WatchHealthEnergy: WatchEnergyHealthStageReporting, @unchecked Senda
                 let predicate = HKQuery.predicateForSamples(withStart: start, end: end,
                                                             options: [.strictStartDate, .strictEndDate])
                 let query = HKStatisticsCollectionQuery(quantityType: type, quantitySamplePredicate: predicate,
-                                                        options: .cumulativeSum, anchorDate: start,
+                                                        options: [.cumulativeSum, .mostRecent], anchorDate: start,
                                                         intervalComponents: DateComponents(day: 1))
                 query.initialResultsHandler = { query, collection, error in
                     defer { store.stop(query) }
                     if let error { continuation.resume(throwing: error); return }
-                    var values: [(measuredOn: String, value: Double)] = []
+                    var values = MetricTotals()
+                    let readAt = Date()
                     collection?.enumerateStatistics(from: start, to: end) { statistics, _ in
                         guard let quantity = statistics.sumQuantity() else { return }
-                        values.append((DateOnly.formatLocalISO(statistics.startDate, calendar: calendar),
-                                       quantity.doubleValue(for: .kilocalorie())))
+                        values.days.append((DateOnly.formatLocalISO(statistics.startDate, calendar: calendar),
+                                            quantity.doubleValue(for: .kilocalorie())))
+                        // The bucket ends at midnight, not at the last contributing sample.
+                        // Pair today's sum with the sample end from this exact statistics result.
+                        if statistics.startDate <= readAt, readAt < statistics.endDate,
+                           let last = statistics.mostRecentQuantityDateInterval()?.end,
+                           last > statistics.startDate, last <= readAt {
+                            values.through = Date(timeIntervalSince1970: floor(last.timeIntervalSince1970))
+                        }
                     }
                     continuation.resume(returning: values)
                 }

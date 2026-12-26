@@ -4,38 +4,10 @@ import Nhost
 /// Network-only. Each write refreshes the managed session, verifies the cursor
 /// owner and pins that fresh token so an account switch cannot redirect a batch.
 public struct HealthWorkoutRepository: HealthWorkoutStoring {
-    private let client: NhostClient
-    private let ownerUserId: String
+    private let writer: HealthImportWriter
 
     public init(client: NhostClient, ownerUserId: String) {
-        self.client = client
-        self.ownerUserId = ownerUserId
-    }
-
-    private func execute<Response: Decodable & Sendable>(
-        _ type: Response.Type, query: String, variables: [String: JSONValue], operationName: String
-    ) async throws -> Response {
-        do {
-            try Task.checkCancellation()
-            guard !ownerUserId.isEmpty,
-                  let session = try await client.refreshSession(marginSeconds: 60),
-                  session.user?.id == ownerUserId else {
-                throw CancellationError()
-            }
-            try Task.checkCancellation()
-            let response = try await client.graphql.request(
-                type,
-                query: query,
-                variables: variables,
-                operationName: operationName,
-                headers: ["Authorization": "Bearer \(session.accessToken)"]
-            )
-            return try GraphQLResponseMapper.unwrap(response.body, operationName: operationName)
-        } catch let error as CancellationError {
-            throw error
-        } catch {
-            throw GraphQLDomainError.map(error)
-        }
+        writer = HealthImportWriter(client: client, ownerUserId: ownerUserId)
     }
 
     public func upsert(_ snapshots: [HealthWorkoutSnapshot]) async throws {
@@ -46,7 +18,7 @@ public struct HealthWorkoutRepository: HealthWorkoutStoring {
                 "raw": GraphQLScalars.jsonb(snapshot.raw)
             ])
         })
-        let response: UpsertHealthWorkoutsData = try await execute(
+        let response: UpsertHealthWorkoutsData = try await writer.execute(
             UpsertHealthWorkoutsData.self,
             query: Self.upsertMutation,
             variables: ["objects": objects],
@@ -59,7 +31,7 @@ public struct HealthWorkoutRepository: HealthWorkoutStoring {
 
     public func delete(healthkitIds: [String]) async throws {
         guard !healthkitIds.isEmpty else { return }
-        let response: DeleteHealthWorkoutsData = try await execute(
+        let response: DeleteHealthWorkoutsData = try await writer.execute(
             DeleteHealthWorkoutsData.self,
             query: Self.deleteMutation,
             variables: ["ids": .array(healthkitIds.map(GraphQLScalars.uuid))],

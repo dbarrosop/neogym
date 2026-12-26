@@ -229,6 +229,29 @@ final class WatchEnergyTests: XCTestCase {
         }
     }
 
+    func testNewCutoffsSyncEvenWhenBothTotalsAreUnchanged() async throws {
+        let fake = FakeGraphQLService(replies: [
+            .json(.object(["dailyEnergyEntries": .array([
+                row(date: "2026-06-25", notes: HealthImportMarker.note, active: 120, resting: 800)
+            ])])),
+            .json(.object(["updateDailyEnergyEntry": .object(["id": .string("2026-06-25")])]))
+        ])
+        let entry = HealthDailyEnergy(energyOn: "2026-06-25", activeKcal: 120, restingKcal: 800,
+                                      activeThrough: now, restingThrough: now.addingTimeInterval(-1200))
+        let service = WatchEnergyService(graphQL: fake, energy: DailyEnergyRepository(graphQL: fake),
+                                         importer: WatchEnergyFakeImporter(entries: [entry]), calendar: calendar)
+        try await service.syncHealth(now: now)
+        let requests = await fake.requestsSnapshot()
+        XCTAssertEqual(requests.map(\.operationName), ["DailyEnergyHealthRefreshEntries", "UpdateDailyEnergy"])
+        XCTAssertTrue(requests[0].query.contains("activeThrough"))
+        XCTAssertTrue(requests[0].query.contains("restingThrough"))
+        guard case .object(let fields) = requests.last?.variables?["set"] else {
+            return XCTFail("Expected coverage update fields")
+        }
+        XCTAssertEqual(fields["activeThrough"], GraphQLScalars.timestamptz(now))
+        XCTAssertEqual(fields["restingThrough"], GraphQLScalars.timestamptz(now.addingTimeInterval(-1200)))
+    }
+
     func testUnchangedImportedRowSkipsUpdateBeforeReadingSnapshot() async throws {
         let fake = FakeGraphQLService(replies: [
             .json(.object(["dailyEnergyEntries": .array([
@@ -268,6 +291,9 @@ final class WatchEnergyTests: XCTestCase {
         XCTAssertEqual(requests.count, 2)
     }
 
+}
+
+extension WatchEnergyTests {
     func testSnapshotPolicyRetainsDuringBootstrapAndClearsOnBlockingStates() {
         let policy = WatchEnergySnapshotPolicy.self
         XCTAssertTrue(policy.keepsStoredSnapshot(in: .loading, snapshotUserID: "person-1", sessionUserID: nil))

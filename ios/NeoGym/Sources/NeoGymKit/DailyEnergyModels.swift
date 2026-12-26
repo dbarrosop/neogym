@@ -8,6 +8,8 @@ public struct DailyEnergy: Decodable, Identifiable, Sendable, Equatable, Hashabl
     public let restingKcal: Double?
     public let notes: String?
     public let updatedAt: String?
+    public let activeThrough: Date?
+    public let restingThrough: Date?
 
     public init(
         id: String,
@@ -15,7 +17,9 @@ public struct DailyEnergy: Decodable, Identifiable, Sendable, Equatable, Hashabl
         activeKcal: Double? = nil,
         restingKcal: Double? = nil,
         notes: String? = nil,
-        updatedAt: String? = nil
+        updatedAt: String? = nil,
+        activeThrough: Date? = nil,
+        restingThrough: Date? = nil
     ) {
         self.id = id
         self.energyOn = energyOn
@@ -23,6 +27,8 @@ public struct DailyEnergy: Decodable, Identifiable, Sendable, Equatable, Hashabl
         self.restingKcal = restingKcal
         self.notes = notes
         self.updatedAt = updatedAt
+        self.activeThrough = activeThrough
+        self.restingThrough = restingThrough
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -32,6 +38,8 @@ public struct DailyEnergy: Decodable, Identifiable, Sendable, Equatable, Hashabl
         case restingKcal
         case notes
         case updatedAt
+        case activeThrough
+        case restingThrough
     }
 
     public init(from decoder: Decoder) throws {
@@ -42,6 +50,10 @@ public struct DailyEnergy: Decodable, Identifiable, Sendable, Equatable, Hashabl
         restingKcal = try container.decodeDailyEnergyOptionalDouble(forKey: .restingKcal)
         notes = try container.decodeIfPresent(String.self, forKey: .notes)
         updatedAt = try container.decodeIfPresent(String.self, forKey: .updatedAt)
+        activeThrough = (try? container.decode(String.self, forKey: .activeThrough))
+            .flatMap(ExerciseDateParser.parseTimestamp)
+        restingThrough = (try? container.decode(String.self, forKey: .restingThrough))
+            .flatMap(ExerciseDateParser.parseTimestamp)
     }
 }
 
@@ -51,11 +63,17 @@ public struct DailyEnergyFormValues: Sendable, Equatable {
     public let restingKcal: String
     public let notes: String
 
-    public init(energyOn: String, activeKcal: String, restingKcal: String, notes: String) {
+    public let activeThrough: Date?
+    public let restingThrough: Date?
+
+    public init(energyOn: String, activeKcal: String, restingKcal: String, notes: String,
+                activeThrough: Date? = nil, restingThrough: Date? = nil) {
         self.energyOn = energyOn
         self.activeKcal = activeKcal
         self.restingKcal = restingKcal
         self.notes = notes
+        self.activeThrough = activeThrough
+        self.restingThrough = restingThrough
     }
 }
 

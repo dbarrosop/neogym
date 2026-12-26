@@ -78,6 +78,9 @@ function dailyResponse(userId: string, caloriesIn: number, hasEnergy = true) {
           {
             activeKcal: userId === "account-a" ? 777 : 200,
             restingKcal: userId === "account-a" ? 1000 : 600,
+            notes: userId === "account-a" ? "Imported from Apple Health" : null,
+            activeThrough: new Date(`${today}T12:00:00`).toISOString(),
+            updatedAt: new Date(`${today}T12:30:00`).toISOString(),
           },
         ]
       : [],
@@ -99,11 +102,25 @@ function estimateResponse(userId: string, hasEnergy = true) {
   const data = dailyResponse(userId, userId === "account-a" ? 600 : 90, hasEnergy);
   return {
     dailyEnergyEntries: [
-      ...data.dailyEnergyEntries.map((entry) => ({ ...entry, energyOn: today })),
+      ...data.dailyEnergyEntries.map((entry) => ({
+        ...entry,
+        energyOn: today,
+        activeThrough: null,
+        updatedAt: new Date(`${today}T18:00:00`).toISOString(),
+      })),
       {
-        energyOn: addLocalDateDays(today, -1),
+        energyOn: addLocalDateDays(today, -28),
         activeKcal: null,
         restingKcal: userId === "account-a" ? 1600 : 1800,
+        notes: null,
+        updatedAt: new Date(`${today}T00:00:00`).toISOString(),
+      },
+    ],
+    energyActivityProfiles: [
+      {
+        profileOn: today,
+        dayCount: 14,
+        remainingKcal: Array.from({ length: 25 }, (_, hour) => 20 * (24 - hour)),
       },
     ],
     nutritionDays: data.nutritionDays,
@@ -134,6 +151,7 @@ mock.module("@/lib/graphql", () => ({
         return pending ? await pending : structuredClone(dailyResponses.get(owner));
       }
       case "TodayEnergyEstimate":
+        assert.equal(variables["since"], addLocalDateDays(today, -28));
         return structuredClone(estimateResponses.get(owner));
       case "UpdateNutritionLogEntry": {
         const entry = dailyResponses.get(owner)?.nutritionDays[0]?.nutritionLogEntries[0];
@@ -293,7 +311,9 @@ async function accountSwitchWithMissingToday() {
   client.setQueryData(["nutrition", "days", today], cachedDay(dailyResponse("account-a", 600)));
   await settle(render);
   await waitFor(() => estimateText().includes("Estimated net today"));
-  assertEstimate("#intake", 2377, -1777);
+  // Intake uses its own noon sample (240 kcal), not the 12:30 write or the sibling's 18:00 fallback.
+  assertEstimate("#intake", 2617, -2017);
+  assertEstimate("#standalone", 2497, -1897);
   assert(client.getQueryData(intakeKey("account-a")));
   const requestCount = requests.length;
   await signIn(null);
@@ -325,7 +345,7 @@ async function cachedBalancesStayOwnerScoped() {
   client.setQueryData(intakeKey("account-b"), cachedDay(dailyResponse("account-b", 900)));
   client.setQueryData(estimateKey("account-b"), estimateResponse("account-b"));
   await signIn("account-a");
-  assertEstimate("#intake", 2377, -1777);
+  assertEstimate("#intake", 2617, -2017);
   await signIn(null);
   const finish = delayIntake("account-b");
   await signIn("account-b");

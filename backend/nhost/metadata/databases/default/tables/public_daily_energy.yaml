@@ -5,6 +5,8 @@ configuration:
   column_config:
     active_kcal:
       custom_name: activeKcal
+    active_through:
+      custom_name: activeThrough
     created_at:
       custom_name: createdAt
     energy_on:
@@ -15,17 +17,21 @@ configuration:
       custom_name: notes
     resting_kcal:
       custom_name: restingKcal
+    resting_through:
+      custom_name: restingThrough
     updated_at:
       custom_name: updatedAt
     user_id:
       custom_name: userId
   custom_column_names:
     active_kcal: activeKcal
+    active_through: activeThrough
     created_at: createdAt
     energy_on: energyOn
     id: id
     notes: notes
     resting_kcal: restingKcal
+    resting_through: restingThrough
     updated_at: updatedAt
     user_id: userId
   custom_name: dailyEnergy
@@ -55,6 +61,8 @@ insert_permissions:
         - energy_on
         - active_kcal
         - resting_kcal
+        - active_through
+        - resting_through
         - notes
 select_permissions:
   - role: user
@@ -65,6 +73,8 @@ select_permissions:
         - energy_on
         - active_kcal
         - resting_kcal
+        - active_through
+        - resting_through
         - notes
         - created_at
         - updated_at
@@ -79,6 +89,8 @@ update_permissions:
         - energy_on
         - active_kcal
         - resting_kcal
+        - active_through
+        - resting_through
         - notes
       filter:
         user_id:

@@ -189,6 +189,8 @@ public struct DailyEnergyRepository: DailyEnergyRepositoryProtocol {
             "energyOn": GraphQLScalars.date(values.energyOn),
             "activeKcal": values.activeKcal.isEmpty ? .null : .string(values.activeKcal),
             "restingKcal": values.restingKcal.isEmpty ? .null : .string(values.restingKcal),
+            "activeThrough": values.activeThrough.map(GraphQLScalars.timestamptz) ?? .null,
+            "restingThrough": values.restingThrough.map(GraphQLScalars.timestamptz) ?? .null,
             "notes": values.notes.isEmpty ? .null : .string(values.notes)
         ])
     }
@@ -261,6 +263,8 @@ public extension DailyEnergyRepository {
     static let dailyEnergyHealthRefreshEntriesQuery = """
     query DailyEnergyHealthRefreshEntries($since: date!) {
       dailyEnergyEntries(where: { energyOn: { _gte: $since } }, order_by: { energyOn: desc }) {
+        activeThrough
+        restingThrough
         id
         energyOn
         activeKcal

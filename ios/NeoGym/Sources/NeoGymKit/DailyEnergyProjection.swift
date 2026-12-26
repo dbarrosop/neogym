@@ -7,7 +7,9 @@ public struct DailyRestingEnergyBaseline: Codable, Equatable, Sendable {
     public let dayCount: Int
 
     public init?(today: String, history: [DailyEnergy], calendar: Calendar = .current) {
-        let dates = Set((1...7).map { IntakeGrouping.addLocalDateDays(today, days: -$0, calendar: calendar) })
+        let dates = Set((1...EnergyActivityProfile.historyDays).map {
+            IntakeGrouping.addLocalDateDays(today, days: -$0, calendar: calendar)
+        })
         var seen = Set<String>()
         let values = history.compactMap { entry -> Double? in
             guard dates.contains(entry.energyOn), let value = entry.restingKcal,
@@ -16,32 +18,71 @@ public struct DailyRestingEnergyBaseline: Codable, Equatable, Sendable {
             return value
         }
         guard !values.isEmpty else { return nil }
-        kcal = values.reduce(0, +) / Double(values.count)
+        kcal = energyMedian(values)
         dayCount = values.count
     }
 }
 
-/// Full-day resting baseline + activity already recorded, not a forecast of
-/// future meals or activity. Actual daily totals and historical nets stay unchanged.
+/// Calculate once against the reading, not the display clock. A later sync can
+/// carry an unchanged sum; it does not extend the period HealthKit measured.
+struct EnergyProjectionTiming {
+    let activitySecondOfDay: Int?
+    let restingFractionRemaining: Double?
+
+    init?(entry: DailyEnergy, calendar: Calendar) {
+        guard entry.notes == HealthImportMarker.note else { return nil }
+        self.init(day: entry.energyOn, activeThrough: entry.activeKcal == nil ? nil : entry.activeThrough,
+                  restingThrough: entry.restingThrough,
+                  readAt: entry.updatedAt.flatMap(ExerciseDateParser.parseTimestamp), calendar: calendar)
+    }
+
+    init(day: String, activeThrough: Date?, restingThrough: Date?, readAt: Date?, calendar: Calendar) {
+        func sampleEnd(_ date: Date?) -> Date? {
+            guard let date, date <= (readAt ?? .distantFuture),
+                  DateOnly.formatLocalISO(date, calendar: calendar) == day else { return nil }
+            return date
+        }
+
+        // Preserve the write/read-time approximation for activity on older imports.
+        activitySecondOfDay = EnergyActivityProfile.localSecond(
+            at: sampleEnd(activeThrough) ?? readAt, on: day, calendar: calendar
+        )
+        // Rest accrues over elapsed time, not the wall-clock hour used by the activity curve.
+        if let end = sampleEnd(restingThrough),
+           let interval = calendar.dateInterval(of: .day, for: end), end > interval.start {
+            restingFractionRemaining = interval.end.timeIntervalSince(end) / interval.duration
+        } else {
+            restingFractionRemaining = nil
+        }
+    }
+}
+
+/// For imports with coverage, predict only the unmeasured part of each metric.
+/// Never predicts food.
 public struct DailyEnergyProjection: Equatable, Sendable {
     public let estimatedBurnedKcal: Double
     public let estimatedNetKcal: Double
     public let baseline: DailyRestingEnergyBaseline
+    public let remainingActiveKcal: Double
 
     public init?(
         date: String, today: String, caloriesIn: Double, dailyEnergy: DailyEnergy?,
-        history: [DailyEnergy], calendar: Calendar = .current
+        history: [DailyEnergy], activityProfile: EnergyActivityProfile? = nil, calendar: Calendar = .current
     ) {
         guard date == today, let dailyEnergy, dailyEnergy.energyOn == today,
               let baseline = DailyRestingEnergyBaseline(today: today, history: history, calendar: calendar)
         else { return nil }
+        let timing = EnergyProjectionTiming(entry: dailyEnergy, calendar: calendar)
+        let remaining = activityProfile?.remaining(on: today, at: timing?.activitySecondOfDay, calendar: calendar)
         self.init(caloriesIn: caloriesIn, activeKcal: dailyEnergy.activeKcal,
-                  restingKcal: dailyEnergy.restingKcal, baseline: baseline)
+                  restingKcal: dailyEnergy.restingKcal, baseline: baseline, remainingActiveKcal: remaining ?? 0,
+                  restingFractionRemaining: timing?.restingFractionRemaining)
     }
 
     public init?(
         caloriesIn: Double, activeKcal: Double?, restingKcal: Double?,
-        baseline: DailyRestingEnergyBaseline
+        baseline: DailyRestingEnergyBaseline, remainingActiveKcal: Double = 0,
+        restingFractionRemaining: Double? = nil
     ) {
         let active = activeKcal ?? 0
         let resting = restingKcal ?? 0
@@ -49,9 +90,20 @@ public struct DailyEnergyProjection: Equatable, Sendable {
               active.isFinite, active >= 0, active < DailyEnergyValidation.kcalMax,
               resting.isFinite, resting >= 0, resting < DailyEnergyValidation.kcalMax,
               baseline.kcal.isFinite, baseline.kcal > 0, baseline.kcal < DailyEnergyValidation.kcalMax,
-              (1...7).contains(baseline.dayCount) else { return nil }
+              (1...EnergyActivityProfile.historyDays).contains(baseline.dayCount),
+              remainingActiveKcal.isFinite, remainingActiveKcal >= 0,
+              remainingActiveKcal < DailyEnergyValidation.kcalMax else { return nil }
         self.baseline = baseline
-        estimatedBurnedKcal = active + max(resting, baseline.kcal)
+        self.remainingActiveKcal = remainingActiveKcal
+        let projectedResting: Double
+        if resting > 0, let fraction = restingFractionRemaining, (0...1).contains(fraction) {
+            projectedResting = resting + baseline.kcal * fraction
+        } else {
+            // Manual totals may already cover the entire day. A write time alone
+            // cannot tell us how much rest is included in an imported total.
+            projectedResting = max(resting, baseline.kcal)
+        }
+        estimatedBurnedKcal = active + projectedResting + remainingActiveKcal
         estimatedNetKcal = caloriesIn - estimatedBurnedKcal
     }
 
@@ -85,14 +137,17 @@ public extension NutritionOverviewPayload {
     func energyProjection(today: String, calendar: Calendar = .current) -> DailyEnergyProjection? {
         DailyEnergyProjection(
             date: today, today: today, caloriesIn: balance(for: today).caloriesIn,
-            dailyEnergy: energyByDate[today], history: dailyEnergyEntries, calendar: calendar
+            dailyEnergy: energyByDate[today], history: dailyEnergyEntries,
+            activityProfile: activityProfile, calendar: calendar
         )
     }
 }
 
 public extension DailyIntakePayload {
-    func energyProjection(date: String, today: String = DateOnly.todayLocalISO()) -> DailyEnergyProjection? {
+    func energyProjection(date: String, today: String = DateOnly.todayLocalISO(),
+                          calendar: Calendar = AppClock.calendar) -> DailyEnergyProjection? {
         DailyEnergyProjection(date: date, today: today, caloriesIn: loggedTotals.kcal,
-                              dailyEnergy: dailyEnergy, history: energyHistory)
+                              dailyEnergy: dailyEnergy, history: energyHistory,
+                              activityProfile: activityProfile, calendar: calendar)
     }
 }
