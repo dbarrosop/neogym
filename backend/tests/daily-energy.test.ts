@@ -184,14 +184,16 @@ describe("daily energy table", () => {
 		const mutation = `mutation ImportWatchEnergy($objects: [dailyEnergy_insert_input!]!) {
 			insertDailyEnergyEntries(objects: $objects, on_conflict: {
 				constraint: daily_energy_user_date_key,
-				update_columns: [activeKcal, restingKcal],
+				update_columns: [activeKcal, restingKcal, activeThrough, restingThrough],
 				where: { notes: { _eq: "Imported from Apple Health" } }
 			}) { affectedRows: affected_rows }
 		}`;
 		const objects = [
-			{ energyOn: importedDate, activeKcal: "110", restingKcal: null, notes: "Imported from Apple Health" },
+			{ energyOn: importedDate, activeKcal: "110", restingKcal: null, notes: "Imported from Apple Health",
+				activeThrough: `${importedDate}T11:00:00Z`, restingThrough: `${importedDate}T10:00:00Z` },
 			{ energyOn: manualDate, activeKcal: "999", restingKcal: null, notes: "Imported from Apple Health" },
-			{ energyOn: newDate, activeKcal: null, restingKcal: "1300", notes: "Imported from Apple Health" },
+			{ energyOn: newDate, activeKcal: null, restingKcal: "1300", notes: "Imported from Apple Health",
+				restingThrough: `${newDate}T10:40:00Z` },
 		];
 		const upsert = await gqlAsUser<{
 			insertDailyEnergyEntries: { affectedRows: number };
@@ -202,12 +204,13 @@ describe("daily energy table", () => {
 			dailyEnergyEntries: Array<{
 				id: string; energyOn: string; activeKcal: string | null;
 				restingKcal: string | null; notes: string | null;
+				activeThrough: string | null; restingThrough: string | null;
 			}>;
 		}>(`query ReadWatchImport($dates: [date!]!) {
 			dailyEnergyEntries(where: { energyOn: { _in: $dates } }) {
-				id energyOn activeKcal restingKcal notes
+				id energyOn activeKcal restingKcal notes activeThrough restingThrough
 			}
-		}`, { dates: [importedDate, manualDate, newDate] }, TEST_USER_ID);
+		}`, { dates: [importedDate, manualDate, newDate] }, TEST_USER_ID, CONSTELLATION_URL);
 		expect(read.errors).toBeUndefined();
 		const rows = new Map(read.data?.dailyEnergyEntries.map((row) => [row.energyOn, row]));
 		expect(Number(rows.get(importedDate)?.activeKcal)).toBe(110);
@@ -216,12 +219,45 @@ describe("daily energy table", () => {
 		expect(rows.get(manualDate)?.id).toBe(manual.id);
 		expect(Number(rows.get(newDate)?.restingKcal)).toBe(1300);
 		createdDailyEnergyIds.add(rows.get(newDate)!.id);
+		expect(Date.parse(rows.get(importedDate)!.activeThrough!)).toBe(Date.parse(`${importedDate}T11:00:00Z`));
+		expect(rows.get(importedDate)!.restingThrough).toBeNull();
+		expect(rows.get(manualDate)!.activeThrough).toBeNull();
+		expect(Date.parse(rows.get(newDate)!.restingThrough!)).toBe(Date.parse(`${newDate}T10:40:00Z`));
 		const repeat = await gqlAsUser<{ insertDailyEnergyEntries: { affectedRows: number } }>(
 			mutation, { objects }, TEST_USER_ID,
 		);
 		expect(repeat.errors).toBeUndefined();
 		expect(repeat.data?.insertDailyEnergyEntries.affectedRows).toBe(2);
 	});
+	test("legacy writes invalidate stale cutoffs without changing the other metric", async () => {
+		if (!hasuraReachable) return;
+		const date = runDate(303);
+		const { id } = await createDailyEnergy(TEST_USER_ID, date, {
+			activeKcal: "110", restingKcal: "900", notes: "Imported from Apple Health",
+		});
+		const update = async (set: Record<string, unknown>) => {
+			const res = await gqlAsUser<{
+				updateDailyEnergyEntry: { activeThrough: string | null; restingThrough: string | null };
+			}>(`mutation Coverage($id: uuid!, $set: dailyEnergy_set_input!) {
+				updateDailyEnergyEntry(pk_columns: { id: $id }, _set: $set) {
+					activeThrough restingThrough
+				}
+			}`, { id, set }, TEST_USER_ID);
+			expect(res.errors).toBeUndefined();
+			return res.data!.updateDailyEnergyEntry;
+		};
+		const timestamps = { activeThrough: `${date}T11:57:00Z`, restingThrough: `${date}T11:40:00Z` };
+		const both = await update(timestamps);
+		expect(Date.parse(both.activeThrough!)).toBe(Date.parse(timestamps.activeThrough));
+		expect(Date.parse(both.restingThrough!)).toBe(Date.parse(timestamps.restingThrough));
+		expect(await update({ activeKcal: "200" })).toEqual({ ...both, activeThrough: null });
+		await update(timestamps);
+		expect(await update({ restingKcal: "950" })).toEqual({ ...both, restingThrough: null });
+		const empty = { activeThrough: null, restingThrough: null };
+		expect(await update({ energyOn: runDate(304) })).toEqual(empty);
+		expect(await update({ ...timestamps, notes: "Manual" })).toEqual(empty);
+	});
+
 	test("Hasura reachable (skips suite otherwise)", () => {
 		if (!hasuraReachable)
 			console.warn("local Hasura not reachable — skipping daily energy tests");
@@ -450,7 +486,7 @@ describe("daily energy table", () => {
 			dailyEnergyEntries: Array<{ id: string }>;
 		}>(
 			`query ForeignDailyEnergy($id: uuid!) {
-				dailyEnergyEntries(where: { id: { _eq: $id } }) { id }
+				dailyEnergyEntries(where: { id: { _eq: $id } }) { id activeThrough restingThrough }
 			}`,
 			{ id: row.id },
 			OTHER_USER_ID,
@@ -462,7 +498,7 @@ describe("daily energy table", () => {
 			updateDailyEnergyEntry: { id: string } | null;
 		}>(
 			`mutation ForeignUpdate($id: uuid!) {
-				updateDailyEnergyEntry(pk_columns: { id: $id }, _set: { notes: "bad" }) { id }
+				updateDailyEnergyEntry(pk_columns: { id: $id }, _set: { notes: "bad", activeThrough: null, restingThrough: null }) { id }
 			}`,
 			{ id: row.id },
 			OTHER_USER_ID,

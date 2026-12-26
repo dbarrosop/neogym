@@ -113,6 +113,8 @@ const updated: TodayOverviewQuery = {
       restingKcal: 1500,
       notes: "Imported from Apple Health",
       updatedAt: energyUpdatedAt,
+      activeThrough: "2026-06-01T09:30:00Z",
+      restingThrough: "2026-06-01T09:10:00Z",
     },
   ],
   bodyMeasurements: [

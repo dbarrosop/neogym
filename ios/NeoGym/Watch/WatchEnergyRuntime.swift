@@ -453,7 +453,9 @@ extension WatchEnergyRuntime {
             // A newer reading may have arrived while HealthKit or the upload ran.
             latest.activityProfile = profile
             snapshot = latest
-            store.save(latest)
+            let save = store.saveReportingDisplayChange(latest)
+            record(.snapshotSave, save.saved ? .succeeded : .failed, trigger: trigger, attemptID: attemptID)
+            if save.displayValuesChanged { requestComplicationReload(attemptID: attemptID) }
             record(.activityProfile, .succeeded, trigger: trigger, stage: stage, attemptID: attemptID)
         } catch {
             guard !Task.isCancelled, !(error is CancellationError),

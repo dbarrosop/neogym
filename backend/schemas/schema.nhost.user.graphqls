@@ -143,6 +143,14 @@ enum dailyEnergy_select_column {
   column name
   """
   updatedAt
+  """
+  column name
+  """
+  activeThrough
+  """
+  column name
+  """
+  restingThrough
 }
 """
 update columns of table "daily_energy"
@@ -164,6 +172,14 @@ enum dailyEnergy_update_column {
   column name
   """
   notes
+  """
+  column name
+  """
+  activeThrough
+  """
+  column name
+  """
+  restingThrough
 }
 """
 unique or primary key constraints on table "energy_activity_profiles"
@@ -2427,6 +2443,8 @@ type dailyEnergy {
   notes: String
   createdAt: timestamptz!
   updatedAt: timestamptz!
+  activeThrough: timestamptz
+  restingThrough: timestamptz
 }
 """
 aggregated selection of "daily_energy"
@@ -2470,6 +2488,8 @@ type dailyEnergy_max_fields {
   notes: String
   createdAt: timestamptz
   updatedAt: timestamptz
+  activeThrough: timestamptz
+  restingThrough: timestamptz
 }
 """
 aggregate min on columns
@@ -2483,6 +2503,8 @@ type dailyEnergy_min_fields {
   notes: String
   createdAt: timestamptz
   updatedAt: timestamptz
+  activeThrough: timestamptz
+  restingThrough: timestamptz
 }
 """
 response of any mutation on the table "daily_energy"
@@ -15824,6 +15846,8 @@ input dailyEnergy_bool_exp {
   notes: String_comparison_exp
   createdAt: timestamptz_comparison_exp
   updatedAt: timestamptz_comparison_exp
+  activeThrough: timestamptz_comparison_exp
+  restingThrough: timestamptz_comparison_exp
 }
 """
 input type for incrementing numeric columns in table "daily_energy"
@@ -15840,6 +15864,8 @@ input dailyEnergy_insert_input {
   activeKcal: numeric
   restingKcal: numeric
   notes: String
+  activeThrough: timestamptz
+  restingThrough: timestamptz
 }
 """
 on_conflict condition type for table "daily_energy"
@@ -15861,6 +15887,8 @@ input dailyEnergy_order_by {
   notes: order_by
   createdAt: order_by
   updatedAt: order_by
+  activeThrough: order_by
+  restingThrough: order_by
 }
 """
 primary key columns input for table: daily_energy
@@ -15876,6 +15904,8 @@ input dailyEnergy_set_input {
   activeKcal: numeric
   restingKcal: numeric
   notes: String
+  activeThrough: timestamptz
+  restingThrough: timestamptz
 }
 """
 Streaming cursor of the table "dailyEnergy"
@@ -15902,6 +15932,8 @@ input dailyEnergy_stream_cursor_value_input {
   notes: String
   createdAt: timestamptz
   updatedAt: timestamptz
+  activeThrough: timestamptz
+  restingThrough: timestamptz
 }
 input dailyEnergy_updates {
   """

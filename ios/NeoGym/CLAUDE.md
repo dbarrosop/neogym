@@ -265,13 +265,13 @@ imported under another account. If account validation fails transiently while th
 profile remains, a later eligible wake/open retries `/user` and the pending
 import. Ineligible deliveries record a skipped energy refresh; observer-query and
 background-delivery registration failures record only typed stage, source, and
-numeric error code (when available). The End of day page's Refresh control also
+numeric error code (when available). Today's Refresh control also
 retries validation and shows the profile warning; a still-failing or auth-rejected
 read cannot sync. Before Health access is requested, the Allow Health access page
 shows that same profile warning with a local Retry action calling account refresh.
 Allow stays disabled until profile validation succeeds; Health-permission errors
 remain separate notes.
-Signed-in watch pages are vertical: Today, Nutrition, End of day, Account (with an Allow
+Signed-in watch pages are vertical: Today, Nutrition, Account (with an Allow
 Health access page first until access was requested). Nutrition opens its network-only
 day read on selection, not on launch. Keep the signed-in stack keyed by owner and
 check eligibility for each operation. `WatchNutritionModel` reuses `DailyIntakeViewModel`
@@ -351,7 +351,7 @@ automatic send). `ShareLink` cannot prefill Mail's recipient; retain the .txt
 file attachment rather than switching to a `mailto:` body on watchOS. Never
 log or export tokens, user identifiers, email/name, URLs, Health values, or raw
 localized/server error text.
-A snapshot-save failure remains visible on the watch End of day page and does not
+An energy snapshot-save failure remains visible on Watch Today and does not
 request a reload. `WatchRefreshSchedule` coalesces duplicate hourly requests, prefers a
 best-effort 15-minute fallback for pending Health events without advancing
 failure backoff, and asks for 15/30/60-minute retries after backend
@@ -367,7 +367,7 @@ The estimate retains server intake; `WatchLocalEnergyPolicy.overlay` merges a
 pending estimate with a backend read after a failed sync or a newer local read.
 Only energy totals and their timestamp stay local; intake, resting baseline, activity profile,
 plan kcal and 7-day average net always use that fresh backend result (including
-nil values). The watch app's End of day page shows the same
+nil values). Watch Today shows the same
 "Last sync <time>" label for it as for a backend read; no surface marks
 provisional estimates. The app requests `reloadTimelines`
 only when displayed values, owner or pending status change, or after clearing
@@ -390,9 +390,12 @@ foreground refreshes and HealthKit acknowledgements never wait for it.
 Expiration cancels follow-up work and releases
 the task exactly once; neither a completed upload nor a reload request proves
 a WidgetKit render.
-The complication shows "Balance at <time>" once its snapshot is an hour old, from
-a pre-scheduled timeline entry; an unchanged-value read keeps the old time until
-WidgetKit asks for another timeline. Foreground return explicitly awaits the
+The rectangular complication leads with estimated net ("By end of day") and
+shows the actual balance below. Without an estimate it shows the actual balance
+and In/Out. At one hour a timeline entry timestamps the actual balance instead
+of saying "So far" ("Balance at <time>" in the fallback title). An
+unchanged-value read keeps the old time until WidgetKit requests another
+timeline. Foreground return explicitly awaits the
 uncached `/user` revalidation and calls energy refresh even when the account
 name is unchanged, coalescing with the existing account-state-driven refresh.
 The phone's `LiveAppView` owns the lazy `LiveAppRuntime` in the `WindowGroup`
@@ -611,7 +614,11 @@ changes.
 - `HealthKitWorkoutImporter` is read-only (`toShare: []`) and requests only the workout type. It projects workout-level fields, metadata, events, activities and aggregate statistics into private `health_workouts.raw` JSON, upserts by `(user_id, healthkit_uuid)`, and processes anchored HealthKit deletions when the Train tab opens and on Sessions pull-to-refresh. The user-scoped on-device cursor advances only after backend writes succeed. A Sessions pull-to-refresh overlapping an import waits for it and runs another anchored pass; cancelled refreshes do not run a follow-up. Separate route and heart-rate streams are not imported; erasing the local cursor can leave previously deleted backend rows unreconciled (see `docs/developers/health-workouts.md`). Do not turn imported workouts into NeoGym sessions or exports.
 - The watch's read-only HealthKit energy importer sums active and basal/resting
   energy in bounded, DST-safe local-day buckets (`HKStatisticsCollectionQuery`,
-  `.cumulativeSum`, local-midnight anchor, `DateComponents(day: 1)`). The pure
+  `[.cumulativeSum, .mostRecent]`, local-midnight anchor, `DateComponents(day: 1)`).
+  Foreground and background writes pair today's totals with their respective
+  `mostRecentQuantityDateInterval()` ends (`activeThrough`, `restingThrough`),
+  never the bucket end. Apply `1798274955632_daily_energy_coverage` and metadata
+  before deploying clients. The pure
   `HealthDailyEnergyGrouper` drops non-finite/`<= 0` values per metric
   independently and skips only days where both metrics are absent. Watch energy
   sync creates missing dates and refreshes the last 7 local calendar days only
@@ -987,11 +994,13 @@ section records how the iPhone app implements it.
   `MacroSummaryView` grids;
   the daily intake balance is read-only, with calories in from logged snapshots
   and calories out from the same date's `daily_energy` row. Today, Progress ›
-  Energy list/detail, the Log, the watch app's End of day page and the small/medium
+  Energy list/detail, the Log, Watch Today, the rectangular complication and the small/medium
   iPhone Balance widgets also show
-  `DailyEnergyProjection`: prior 28 local dates' median positive resting kcal,
-  floored at resting already recorded today, plus today's recorded active kcal
-  and typical remaining activity for timed Health imports with a recent profile;
+  `DailyEnergyProjection`: measured rest plus the prior 28 local dates' median
+  positive resting kcal prorated over the local-day fraction after the last
+  resting sample (DST-aware), plus today's recorded active kcal and typical
+  remaining activity for timed Health imports with a recent profile. Manual
+  entries or missing rest coverage use max(recorded resting kcal, median);
   estimated net subtracts this from food already logged. Require today's row and
   at least one usable historical resting value, and never replace actual values,
   historical charts or `daily_energy` records. Keep estimate presentation compact:
@@ -1009,16 +1018,20 @@ section records how the iPhone app implements it.
   `EnergyActivityProfile` median uses 7–28 days with activity before and
   after noon; only the aggregate
   syncs via `energyActivityProfiles`; apply migration `1798204252092` and
-  metadata first. Interpolate at the row's local update time or provisional
-  read time. Manual readings, invalid timestamps, or a missing/invalid profile
+  metadata first. Interpolate at the last active sample's local time; fall
+  back to the row's write or provisional read time independently of resting
+  coverage. Manual readings, no valid cutoff, or a missing/invalid profile
   or one outside the last seven dates use recorded activity alone.
   The overview read behind Today reads extra past/current
   `balanceDays` without hiding future logs from browsing, and its cache key
   includes today. Daily intake/watch reads fetch today plus 28 prior energy
   dates and explicitly select today by date. The watch snapshot's optional
-  resting baseline and activity profile survive eligible local provisional updates, but are ignored
-  by complication display/reload identity; the watch complication and Lock Screen
-  widgets stay actuals-only. The watch snapshot's optional plan kcal (circular
+  resting baseline and activity profile survive eligible local provisional updates;
+  the activity cutoff and resting fraction follow the local totals.
+  Watch Today puts the estimated net and burn above actuals, resting/active
+  split, 7-day average net and Refresh. Changes to the rounded estimated net
+  request complication reloads, including on separate profile upload success.
+  iPhone Lock Screen widgets stay actuals-only. Optional plan kcal (circular
   ring) does trigger a reload; its optional 7-day average (watch app only) does
   not. Home Screen widgets follow the design board: balance so far with the
   resting/active bar (Chart 1/Chart 2, 45 % active and 20 % empty-track opacity

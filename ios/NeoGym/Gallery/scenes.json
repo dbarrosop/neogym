@@ -243,7 +243,7 @@
     {
       "id": "watch-today",
       "platform": "watch",
-      "title": "Today \u00b7 balance so far",
+      "title": "Today \u00b7 forecast and balance so far",
       "kind": "watch-page",
       "variant": "populated",
       "appearance": "dark",
@@ -414,7 +414,7 @@
     {
       "id": "watch-end-of-day",
       "platform": "watch",
-      "title": "End of day \u00b7 estimate and average",
+      "title": "Today \u00b7 recorded energy, average and refresh",
       "kind": "watch-page",
       "variant": "populated",
       "appearance": "dark",
@@ -522,7 +522,7 @@
     {
       "id": "watch-end-of-day-pending",
       "platform": "watch",
-      "title": "End of day \u00b7 provisional Health estimate (same Last sync label)",
+      "title": "Today \u00b7 provisional Health estimate (same Last sync label)",
       "kind": "watch-page",
       "variant": "pending",
       "appearance": "dark",
@@ -531,7 +531,7 @@
     {
       "id": "watch-end-of-day-error",
       "platform": "watch",
-      "title": "End of day \u00b7 refresh failure with retained values",
+      "title": "Today \u00b7 refresh failure with retained values",
       "kind": "watch-page",
       "variant": "error",
       "appearance": "dark",

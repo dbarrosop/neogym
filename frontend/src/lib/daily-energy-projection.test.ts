@@ -147,6 +147,63 @@ describe("remaining activity", () => {
     expect(calculateDailyEnergyProjection({ ...imported, dailyEnergy: null })).toBeNull();
   });
 
+  it("uses independent sample ends and ignores later sync times", () => {
+    const local = (time: string) => new Date(`${today}T${time}`).toISOString();
+    const entry = {
+      ...dailyEnergy,
+      restingKcal: 1651,
+      activeKcal: 740,
+      restingThrough: local("21:40:00"),
+      activeThrough: local("21:30:00"),
+      updatedAt: local("22:00:00"),
+    };
+    const reading = { ...imported, dailyEnergy: entry, caloriesIn: 2565 };
+    // 1,651 + 175 remaining rest, plus 740 + 30 remaining activity.
+    const expected = { estimatedBurnedKcal: 2596, estimatedNetKcal: -31 };
+    expect(calculateDailyEnergyProjection(reading)).toMatchObject(expected);
+    expect(
+      calculateDailyEnergyProjection({
+        ...reading,
+        dailyEnergy: { ...entry, updatedAt: local("23:45:00") },
+      }),
+    ).toMatchObject(expected);
+    expect(calculateDailyEnergyProjection({ ...reading, activityProfile: null })).toMatchObject({
+      estimatedBurnedKcal: 2566,
+      estimatedNetKcal: -1,
+    });
+    for (const patch of [
+      { restingThrough: "invalid" },
+      { restingThrough: local("22:01:00") },
+      { restingThrough: new Date(2026, 10, 1, 21).toISOString() },
+      { restingKcal: null },
+    ]) {
+      expect(
+        calculateDailyEnergyProjection({ ...reading, dailyEnergy: { ...entry, ...patch } })
+          ?.estimatedBurnedKcal,
+      ).toBe(2570); // Keep the 30 active kcal even without usable rest coverage.
+    }
+    expect(
+      calculateDailyEnergyProjection({ ...reading, dailyEnergy: { ...entry, notes: "Edited" } })
+        ?.estimatedNetKcal,
+    ).toBe(25);
+    for (const activeThrough of [null, local("22:01:00"), "invalid"]) {
+      expect(
+        calculateDailyEnergyProjection({ ...reading, dailyEnergy: { ...entry, activeThrough } })
+          ?.estimatedBurnedKcal,
+      ).toBe(2590); // Activity falls back to 22:00; rest still uses 21:40.
+    }
+  });
+
+  it("converges on the measured total on either side of the historical median", () => {
+    const end = new Date(`${today}T23:59:59`).toISOString();
+    for (const restingKcal of [1750, 1826]) {
+      const reading = { ...dailyEnergy, restingKcal, restingThrough: end, updatedAt: end };
+      expect(
+        calculateDailyEnergyProjection({ ...input, dailyEnergy: reading })?.estimatedBurnedKcal,
+      ).toBeCloseTo(400 + restingKcal + 1800 / 86400, 5);
+    }
+  });
+
   it("uses the first and final hourly segments and keeps the recorded resting floor", () => {
     for (const [time, extra] of [
       ["00:00:00", 360],

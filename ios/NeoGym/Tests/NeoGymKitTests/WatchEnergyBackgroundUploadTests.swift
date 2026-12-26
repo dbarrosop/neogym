@@ -12,7 +12,8 @@ final class WatchEnergyBackgroundUploadTests: XCTestCase {
 
     func testSingleMutationOnlyUploadsSevenDaysOfValidEnergyAndCannotOverwriteManualRows() throws {
         let entries = [
-            HealthDailyEnergy(energyOn: "2026-06-25", activeKcal: 150, restingKcal: 1400),
+            HealthDailyEnergy(energyOn: "2026-06-25", activeKcal: 150, restingKcal: 1400,
+                              activeThrough: now.addingTimeInterval(-120), restingThrough: now.addingTimeInterval(-1200)),
             HealthDailyEnergy(energyOn: "2026-06-24", restingKcal: 1300),
             HealthDailyEnergy(energyOn: "2026-06-18", activeKcal: 50),
             HealthDailyEnergy(energyOn: "2026-06-23", activeKcal: .nan)
@@ -22,7 +23,7 @@ final class WatchEnergyBackgroundUploadTests: XCTestCase {
         let query = try XCTUnwrap(body["query"] as? String)
         XCTAssertTrue(query.contains("daily_energy_user_date_key"))
         XCTAssertTrue(query.contains("where: { notes: { _eq: \"Imported from Apple Health\" } }"))
-        XCTAssertTrue(query.contains("update_columns: [activeKcal, restingKcal]"))
+        XCTAssertTrue(query.contains("update_columns: [activeKcal, restingKcal, activeThrough, restingThrough]"))
         XCTAssertFalse(query.contains("userId"))
         let variables = try XCTUnwrap(body["variables"] as? [String: Any])
         let rows = try XCTUnwrap(variables["objects"] as? [[String: Any]])
@@ -30,6 +31,10 @@ final class WatchEnergyBackgroundUploadTests: XCTestCase {
         XCTAssertEqual(rows[0]["energyOn"] as? String, "2026-06-25")
         XCTAssertEqual(rows[0]["activeKcal"] as? String, "150")
         XCTAssertEqual(rows[1]["energyOn"] as? String, "2026-06-24")
+        XCTAssertEqual(rows[0]["activeThrough"] as? String, "2026-06-25T11:58:00.000Z")
+        XCTAssertEqual(rows[0]["restingThrough"] as? String, "2026-06-25T11:40:00.000Z")
+        XCTAssertTrue(rows[1]["activeThrough"] is NSNull)
+        XCTAssertTrue(rows[1]["restingThrough"] is NSNull)
         XCTAssertTrue(rows[1]["activeKcal"] is NSNull)
         XCTAssertEqual(rows[1]["notes"] as? String, "Imported from Apple Health")
         XCTAssertFalse(String(decoding: data, as: UTF8.self).contains("Authorization"))

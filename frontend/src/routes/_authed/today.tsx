@@ -156,6 +156,8 @@ const TodayOverviewQuery = graphql(`
       id
       activeKcal
       restingKcal
+      activeThrough
+      restingThrough
       notes
       updatedAt
     }

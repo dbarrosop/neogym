@@ -96,6 +96,8 @@ const DailyIntakeLogQuery = graphql(`
     dailyEnergyEntries(where: { energyOn: { _eq: $date } }, limit: 1) {
       activeKcal
       restingKcal
+      activeThrough
+      restingThrough
       notes
       updatedAt
     }

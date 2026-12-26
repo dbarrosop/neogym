@@ -205,11 +205,11 @@ the credential. Known phone sign-out/account switches clear the local watch PAT;
 a phone sign-out while the watch is offline cannot revoke it instantly. The PAT
 can sign in as the full user until expiry or server revocation; it is distinct
 from a privileged Nhost Cloud dashboard PAT. Watch-only sign-out erases it.
-Signed-in users page vertically between Today (balance so far = consumed minus
-burned, the resting/active bar, In and Out), Nutrition (daily intake, day log
-and quick add), End of day (the ≈ Net/Burned
-estimate, the 7-day average net, and the sync time beside an icon-only Refresh) and Account (a
-locally cached name, revalidated by uncached Auth `GET /user` in the background,
+Signed-in users page vertically between Today (estimated net and burn by
+day end, balance so far, In and Out, resting/active bar, 7-day average net
+and sync time with Refresh), Nutrition (daily intake, day log and quick add)
+and Account (a locally cached name, revalidated by uncached Auth `GET /user`
+in the background,
 "Signed in from iPhone", Health status and watch-only sign-out; blank names
 become “Athlete”). An Allow Health access page comes first until read access has
 been requested; account states without a session use a message layout (icon,
@@ -272,7 +272,7 @@ a destination only if available; the recipient cannot be prefilled by
 contain account details, tokens, URLs, Health values or raw error messages.
 “Accepted” means watchOS accepted a background request, not that it woke the
 app; “Requested” means WidgetKit was asked to reload, not that the watch face
-rendered new data. Snapshot-save failure is shown on the End of day page and logged
+rendered new data. Energy snapshot-save failure is shown on Today and logged
 rather than silently claiming a fresh complication.
 Pages use the same words and numbers as the phone's Today card. Missing backend
 energy leaves the balance and Out unavailable (`—`) until a local provisional
@@ -287,9 +287,12 @@ available and updates a private, backup-excluded file on the watch. Signing
 out, a blocking account state or changing users clears it. Only a summary of
 usual remaining activity by hour, its date and day count sync to the account.
 At least seven days with activity before and after noon must qualify, so a
-new installation may need several days. The estimate uses the median of up to
-28 previous days of resting energy; without a recent activity summary or for
-manual entries it adds only recorded activity. See [Daily energy](../../docs/developers/energy.md).
+new installation may need several days. Today's energy sync also sends the
+last active and resting sample end times when available. The forecast adds
+typical activity after the active reading and prorates the resting median
+from up to 28 previous days over the time after the resting reading. The two
+readings may lag by different amounts. Without a recent activity summary or
+for manual entries it counts only recorded activity. See [Daily energy](../../docs/developers/energy.md).
 WatchKit's
 preferred hourly background task and HealthKit observer delivery are
 best-effort, not a guaranteed hourly schedule. Pending observer deliveries
@@ -308,15 +311,17 @@ interrupted sync is less likely to omit the next request. watchOS may still defe
 the background explicitly awaits the fresh `/user` read then refreshes energy,
 including when the account name did not change; tapping the widget opens the
 app, not an on-visible widget sync. The watch complication's rectangular family
-shows "Balance so far", the balance and "In · Out"; its circular family shows food
-in against today's plan kcal as a ring with a compact number ("1.5k IN"). Both
+leads with "By end of day" and estimated net above the balance so far.
+Without an estimate it shows the recorded balance and "In · Out".
+Its circular family shows food in against today's plan kcal as a ring with
+a compact number ("1.5k IN"). Both
 read the watch app's token-free App Group snapshot after a fresh backend fetch
 or a local Apple Health estimate. On observer delivery, the watch reads local HealthKit
 before its network reconciliation and saves an estimate only when its same-owner,
 same-day backend snapshot says today's row is imported or absent. Manually
 edited rows and older snapshots with unknown provenance are not overlaid;
 intake remains the last known server value. This is provisional until a fresh
-backend read, but no watch surface marks it as provisional: End of day shows
+backend read, but no watch surface marks it as provisional: Today shows
 "Last sync <time>" for it and for backend reads. Phone-side manual
 edits made since the last server read may briefly supersede it. A file-backed
 watchOS background URLSession upload sends one idempotent GraphQL upsert for the
@@ -330,13 +335,13 @@ and snapshot save clear the pending marker. URLSession transfer completion
 cannot prove a WidgetKit render. Full colour tints only the title (accent) and
 ring (Chart 1); tinted faces take the face colour for those, and numbers stay
 white. VoiceOver identifies each metric. The provider reads the latest snapshot
-of any date. The rectangular title changes to its time ("Balance at 13:40") once
-the snapshot is an hour old; a previous day's snapshot shows "—" with "Open NeoGym
-to sync", and no snapshot (never connected, or cleared on sign-out) shows "Not
-connected". The app saves the
-latest successful fetch timestamp even if values are unchanged, but requests
-a WidgetKit reload only for changed displayed values/provisional status or
-cleared snapshots. To avoid exhausting background reload opportunities during
+of any date. After an hour the rectangular view timestamps the actual balance
+("At 13:40 · +251", or "Balance at 13:40" without a forecast). A previous
+day's snapshot shows "—" with "Open NeoGym to sync", and no snapshot (never
+connected, or cleared on sign-out) shows "Not connected". The app saves the
+latest successful fetch timestamp even if values are unchanged. Display
+changes (including a change in rounded estimated net), provisional status
+changes and snapshot clearing request a WidgetKit reload. To avoid exhausting background reload opportunities during
 HealthKit callback bursts, background requests are limited to one per 15 minutes;
 a suppressed request is recorded as coalesced and retained for the next eligible
 wake or foreground return. Foreground updates and session clearing bypass the
@@ -378,6 +383,12 @@ change, check your own `energyActivityProfiles { profileOn dayCount }` before
 opening the watch app. Look for an advanced date after a successful background
 refresh and growth beyond the initial qualifying count over successive days.
 A wake or regular energy upload alone does not confirm a profile upload.
+After installing a coverage-aware build, refresh on the watch and check today's
+own `dailyEnergyEntries` row for `activeThrough` and `restingThrough` alongside
+the two totals and `updatedAt`. Compare those ends with the latest Health samples,
+not the upload time; check before midnight, since a later sync of the completed
+day clears them. Compare the estimated and recorded figures across devices
+after fresh reads of the same totals and profile.
 Tap **Share logs** on the
 paired watch, pick an available destination, and inspect the resulting `.txt`
 attachment for matching same-run observer/refresh attempt IDs, callback-time
@@ -388,9 +399,10 @@ Compare local workout time to export UTC (e.g. 06:19 UTC+2 = 04:19Z). No
 `Background wake` event is required for a HealthKit delivery. A missing
 acknowledgement log can mean watchOS suspended or terminated the app before it
 could record the callback; older timed-out events do not prove a sync completed. Verify that scrolling into
-the widget does not claim a new sync, and that an hour-old snapshot switches to
-"Balance at <time>". Tap the widget to open NeoGym, and check that account
-revalidation is followed by a fresh energy read. With unchanged energy/intake values and the same provisional status, expect a
+the widget does not claim a new sync, and that an hour-old snapshot shows
+the time beside the recorded balance. Tap the widget to open NeoGym and check
+that account
+revalidation is followed by a fresh energy read. With unchanged energy/intake values, rounded forecast and provisional status, expect a
 successful snapshot save but **no** WidgetKit reload request; after a value or
 provisional-status change, expect a reload request or a coalesced background
 request and verify the widget's actual display separately. Leave NeoGym closed

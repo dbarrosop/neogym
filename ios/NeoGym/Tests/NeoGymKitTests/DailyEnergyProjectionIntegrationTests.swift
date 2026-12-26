@@ -35,6 +35,8 @@ final class DailyEnergyProjectionIntegrationTests: XCTestCase {
                 energy("2026-10-05", resting: 1800),
                 .object(["id": .string("current"), "energyOn": .string(today), "activeKcal": .number(400),
                          "restingKcal": .number(1000), "notes": .string(HealthImportMarker.note),
+                         "activeThrough": .string("2026-11-02T11:15:00Z"),
+                         "restingThrough": .string("2026-11-02T11:00:00+00:00"),
                          "updatedAt": .string("2026-11-02T11:30:00Z")])
             ])
         ])
@@ -52,9 +54,10 @@ final class DailyEnergyProjectionIntegrationTests: XCTestCase {
         let card = TodayBalanceSummary(payload: overview, today: today, calendar: calendar)
         let summary = EnergyBalanceOverviewSummary(payload: overview, today: today, calendar: calendar)
         let widget = EnergyBalanceWidgetSnapshot(summary: summary, userMarker: "owner", generatedAt: now)
-        XCTAssertEqual(card.projection?.remainingActiveKcal, 250)
-        XCTAssertEqual(card.projection?.estimatedBurnedKcal, 2450)
-        XCTAssertEqual(widget.estimatedNetKcal, -2450)
+        // 11:15 activity, 11:00 rest, 11:30 upload, noon snapshot.
+        XCTAssertEqual(card.projection?.remainingActiveKcal, 255)
+        XCTAssertEqual(card.projection?.estimatedBurnedKcal, 2630) // 1400 + 975 + 255
+        XCTAssertEqual(widget.estimatedNetKcal, -2630)
         XCTAssertEqual(widget.netKcal, -1400)
         let service = WatchEnergyService(graphQL: fake, energy: DailyEnergyRepository(graphQL: fake),
                                          importer: ProjectionHealthImporter(), calendar: calendar)
@@ -63,16 +66,27 @@ final class DailyEnergyProjectionIntegrationTests: XCTestCase {
         XCTAssertEqual(watch.sevenDayAverageNet, -1400)
         var noProfile = watch
         noProfile.activityProfile = nil
-        XCTAssertTrue(watch.hasSameDisplayValues(as: noProfile))
+        XCTAssertFalse(watch.hasSameDisplayValues(as: noProfile))
+        let suite = "neogym.tests.watch.forecast.\(UUID().uuidString)"
+        defer { UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite) }
+        let store = WatchEnergySnapshotStore(suite: suite)
+        XCTAssertTrue(store.save(noProfile))
+        XCTAssertTrue(store.saveReportingDisplayChange(watch).displayValuesChanged)
+        XCTAssertEqual(store.load(for: today)?.projection, card.projection)
+        XCTAssertFalse(store.saveReportingDisplayChange(watch).displayValuesChanged)
+        XCTAssertTrue(store.saveReportingDisplayChange(noProfile).displayValuesChanged)
         let local = try XCTUnwrap(WatchLocalEnergyPolicy.estimate(
-            from: watch, imported: [HealthDailyEnergy(energyOn: today, activeKcal: 500, restingKcal: 1100)],
+            from: watch, imported: [HealthDailyEnergy(
+                energyOn: today, activeKcal: 500, restingKcal: 1100,
+                activeThrough: now.addingTimeInterval(-360), restingThrough: now.addingTimeInterval(-1200)
+            )],
             ownerID: "owner", today: today, now: now, calendar: calendar
         ))
         let merged = WatchLocalEnergyPolicy.overlay(local: local, onto: watch, syncFailed: true)
         XCTAssertEqual(merged.burnedKcal, 1600)
-        XCTAssertEqual(merged.projection?.estimatedBurnedKcal, 2540) // 1800 + 500 + 240 at noon
+        XCTAssertEqual(merged.projection?.estimatedBurnedKcal, 2767) // 1600 + 925 + 242
         let cleared = WatchLocalEnergyPolicy.overlay(local: local, onto: noProfile, syncFailed: true)
-        XCTAssertEqual(cleared.projection?.estimatedBurnedKcal, 2300)
+        XCTAssertEqual(cleared.projection?.estimatedBurnedKcal, 2525)
         let intake = DailyIntakeViewModel(date: today, repository: repo)
         await intake.load()
         XCTAssertEqual(intake.payload?.energyProjection(date: today, today: today, calendar: calendar), card.projection)
@@ -84,6 +98,8 @@ final class DailyEnergyProjectionIntegrationTests: XCTestCase {
         for request in requests.prefix(3) {
             XCTAssertTrue(request.query.contains(EnergyActivityProfileSelection.fields))
             XCTAssertTrue(request.query.contains("updatedAt"))
+            XCTAssertTrue(request.query.contains("activeThrough"))
+            XCTAssertTrue(request.query.contains("restingThrough"))
             XCTAssertTrue(request.query.contains("notes"))
         }
         XCTAssertTrue(requests[0].query.contains("limit: 29"))
@@ -94,7 +110,7 @@ final class DailyEnergyProjectionIntegrationTests: XCTestCase {
         let payload = try await NutritionFoodMealRepository(graphQL: fake).nutritionOverview()
         XCTAssertNil(payload.activityProfile)
         XCTAssertEqual(payload.balance(for: today).caloriesOut, 1400)
-        XCTAssertEqual(payload.energyProjection(today: today, calendar: calendar)?.estimatedBurnedKcal, 2200)
+        XCTAssertEqual(payload.energyProjection(today: today, calendar: calendar)?.estimatedBurnedKcal, 2375)
     }
 
     func testWatchFetchesLongerEnergyHistoryAndSelectsTodayRatherThanFirstHistoryRow() async throws {
@@ -127,7 +143,7 @@ final class DailyEnergyProjectionIntegrationTests: XCTestCase {
         XCTAssertNil(snapshot.projection)
     }
 
-    func testProvisionalWatchUpdatesKeepBaselineButNeverChangeComplicationMathOrReloadIdentity() throws {
+    func testProvisionalWatchUpdatesKeepBaselineAndChangingForecastReloadsComplication() throws {
         let baseline = try XCTUnwrap(DailyRestingEnergyBaseline(today: today, history: [
             DailyEnergy(id: "prior", energyOn: "2026-11-01", restingKcal: 1800)
         ]))
@@ -137,7 +153,14 @@ final class DailyEnergyProjectionIntegrationTests: XCTestCase {
         let withoutBaseline = WatchEnergySnapshot(userID: "owner", localDate: today, consumedKcal: 2000,
                                                   burnedKcal: 1400, activeKcal: 400, restingKcal: 1000,
                                                   updatedAt: now, rowSource: .imported)
-        XCTAssertTrue(original.hasSameDisplayValues(as: withoutBaseline))
+        XCTAssertFalse(original.hasSameDisplayValues(as: withoutBaseline))
+        let closeBaseline = try XCTUnwrap(DailyRestingEnergyBaseline(today: today, history: [
+            DailyEnergy(id: "prior", energyOn: "2026-11-01", restingKcal: 1800.3)
+        ]))
+        let sameVisibleNet = WatchEnergySnapshot(userID: "owner", localDate: today, consumedKcal: 2000,
+                                                 burnedKcal: 1400, activeKcal: 400, restingKcal: 1000,
+                                                 updatedAt: now, rowSource: .imported, restingBaseline: closeBaseline)
+        XCTAssertTrue(original.hasSameDisplayValues(as: sameVisibleNet))
         let local = try XCTUnwrap(WatchLocalEnergyPolicy.estimate(
             from: original, imported: [HealthDailyEnergy(energyOn: today, activeKcal: 600, restingKcal: 1100)],
             ownerID: "owner", today: today, now: now

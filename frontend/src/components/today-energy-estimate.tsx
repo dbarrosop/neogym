@@ -22,6 +22,8 @@ const TodayEnergyEstimateQuery = graphql(`
       energyOn
       activeKcal
       restingKcal
+      activeThrough
+      restingThrough
       notes
       updatedAt
     }

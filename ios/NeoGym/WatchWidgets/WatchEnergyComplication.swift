@@ -59,7 +59,7 @@ private struct WatchEnergyComplication: Widget {
                 .containerBackground(.background, for: .widget)
         }
         .configurationDisplayName("Balance")
-        .description("Today's balance so far with food in and energy out, or food in against your plan.")
+        .description("Estimated net by end of day and balance so far, or food in against your plan.")
         .supportedFamilies([.accessoryRectangular, .accessoryCircular])
     }
 }
@@ -77,9 +77,8 @@ private struct ComplicationView: View {
     }
 }
 
-/// Mirrors the iPhone Lock Screen widget: balance so far, then in and out. Full
-/// colour uses the accent for the title; tinted faces tint only the title, and the
-/// numbers stay white.
+/// The forecast leads when available, otherwise show the recorded balance
+/// with In and Out. Tinted faces tint only the title, not the numbers.
 private struct RectangularBalance: View {
     let content: WatchComplicationContent
 
@@ -88,10 +87,10 @@ private struct RectangularBalance: View {
             switch content {
             case let .balance(display, isStale):
                 title(display.watchTitle(isStale: isStale)) { balanceGlyph }
-                Text(display.balanceWithUnit)
+                Text(display.watchHeadline)
                     .font(.system(size: 20, weight: .bold))
                     .foregroundStyle(.white)
-                Text(display.inOut)
+                Text(display.watchDetail(isStale: isStale))
                     .font(.system(size: 13))
                     .foregroundStyle(.secondary)
             case .waitingForToday:
@@ -139,8 +138,7 @@ private struct RectangularBalance: View {
     private var accessibilityLabel: String {
         switch content {
         case let .balance(display, isStale):
-            let time = isStale ? ". Last updated \(display.updatedTime)" : ""
-            return "\(display.balanceAccessibility). \(display.inOutAccessibility)\(time)"
+            return display.watchAccessibility(isStale: isStale)
         case .waitingForToday:
             return "No balance yet today. Open NeoGym to sync"
         case .notConnected:
@@ -205,10 +203,15 @@ private struct CircularIntake: View {
 private extension WatchEnergySnapshot {
     /// Face gallery and placeholder values; never written to the App Group.
     static var sample: WatchEnergySnapshot {
-        WatchEnergySnapshot(
-            userID: "preview", localDate: DateOnly.todayLocalISO(), consumedKcal: 1_461,
+        let today = DateOnly.todayLocalISO()
+        let yesterday = IntakeGrouping.addLocalDateDays(today, days: -1)
+        let baseline = DailyRestingEnergyBaseline(today: today, history: [
+            DailyEnergy(id: "preview", energyOn: yesterday, restingKcal: 1_781)
+        ])
+        return WatchEnergySnapshot(
+            userID: "preview", localDate: today, consumedKcal: 1_461,
             burnedKcal: 1_210, activeKcal: 531, restingKcal: 679, updatedAt: .now,
-            rowSource: .imported, pendingBackend: false, planKcal: 2_243
+            rowSource: .imported, pendingBackend: false, restingBaseline: baseline, planKcal: 2_243
         )
     }
 }

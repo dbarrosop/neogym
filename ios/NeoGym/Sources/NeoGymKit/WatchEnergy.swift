@@ -17,11 +17,12 @@ public struct WatchEnergySnapshot: Codable, Equatable, Sendable {
     public let rowSource: WatchEnergyRowSource?
     /// A locally read estimate awaiting authoritative backend reconciliation.
     public let pendingBackend: Bool?
-    /// Optional for backwards-compatible snapshots. The complication ignores this baseline.
+    /// Older snapshots without a baseline still render the recorded balance.
     public let restingBaseline: DailyRestingEnergyBaseline?
     /// Forecast-only. Keep the curve to re-evaluate it at provisional Health readings.
     public var activityProfile: EnergyActivityProfile?
     public let activitySecondOfDay: Int?
+    public let restingFractionRemaining: Double?
     /// Today's selected nutrition plan kcal, for the circular complication's ring.
     public let planKcal: Double?
     /// The phone's 7-day net rule from the last backend read (watch app only).
@@ -29,11 +30,12 @@ public struct WatchEnergySnapshot: Codable, Equatable, Sendable {
 
     public var projection: DailyEnergyProjection? {
         guard burnedKcal != nil, let restingBaseline else { return nil }
-        let useProfile = rowSource == .imported || (rowSource == .missing && pendingBackend == true)
-        let remaining = useProfile ? activityProfile?.remaining(on: localDate, at: activitySecondOfDay) : nil
+        let imported = rowSource == .imported || (rowSource == .missing && pendingBackend == true)
+        let remaining = imported ? activityProfile?.remaining(on: localDate, at: activitySecondOfDay) : nil
         return DailyEnergyProjection(caloriesIn: consumedKcal, activeKcal: activeKcal,
                                      restingKcal: restingKcal, baseline: restingBaseline,
-                                     remainingActiveKcal: remaining ?? 0)
+                                     remainingActiveKcal: remaining ?? 0,
+                                     restingFractionRemaining: imported ? restingFractionRemaining : nil)
     }
 
     /// Calories in minus calories out. A missing energy row is unknown, not zero.
@@ -51,12 +53,14 @@ public struct WatchEnergySnapshot: Codable, Equatable, Sendable {
     }
 
     /// Ignore the fetch timestamp when deciding whether the widget's values
-    /// changed; an unchanged read does not need another WidgetKit reload.
+    /// changed. Compare the displayed whole-kcal forecast, not the raw history:
+    /// the baseline, cutoff or activity curve may change without changing net.
     public func hasSameDisplayValues(as other: Self) -> Bool {
         userID == other.userID && localDate == other.localDate
             && consumedKcal == other.consumedKcal && burnedKcal == other.burnedKcal
             && activeKcal == other.activeKcal && restingKcal == other.restingKcal
             && pendingBackend == other.pendingBackend && planKcal == other.planKcal
+            && projection?.estimatedNetKcal.rounded() == other.projection?.estimatedNetKcal.rounded()
     }
 
     public init(
@@ -65,7 +69,7 @@ public struct WatchEnergySnapshot: Codable, Equatable, Sendable {
         rowSource: WatchEnergyRowSource? = nil, pendingBackend: Bool? = nil,
         restingBaseline: DailyRestingEnergyBaseline? = nil, planKcal: Double? = nil,
         sevenDayAverageNet: Double? = nil, activityProfile: EnergyActivityProfile? = nil,
-        activitySecondOfDay: Int? = nil
+        activitySecondOfDay: Int? = nil, restingFractionRemaining: Double? = nil
     ) {
         self.userID = userID
         self.localDate = localDate
@@ -79,6 +83,7 @@ public struct WatchEnergySnapshot: Codable, Equatable, Sendable {
         self.restingBaseline = restingBaseline
         self.activityProfile = activityProfile
         self.activitySecondOfDay = activitySecondOfDay
+        self.restingFractionRemaining = restingFractionRemaining
         self.planKcal = planKcal
         self.sevenDayAverageNet = sevenDayAverageNet
     }
@@ -118,7 +123,7 @@ public enum WatchLocalEnergyPolicy {
             rowSource: server.rowSource, pendingBackend: true,
             restingBaseline: server.restingBaseline, planKcal: server.planKcal,
             sevenDayAverageNet: server.sevenDayAverageNet, activityProfile: server.activityProfile,
-            activitySecondOfDay: local.activitySecondOfDay
+            activitySecondOfDay: local.activitySecondOfDay, restingFractionRemaining: local.restingFractionRemaining
         )
     }
 
@@ -132,6 +137,8 @@ public enum WatchLocalEnergyPolicy {
               let form = day.formValues() else { return nil }
         let active = Double(form.activeKcal)
         let resting = Double(form.restingKcal)
+        let timing = EnergyProjectionTiming(day: today, activeThrough: form.activeThrough,
+                                            restingThrough: form.restingThrough, readAt: now, calendar: calendar)
         return WatchEnergySnapshot(
             userID: ownerID, localDate: today, consumedKcal: snapshot.consumedKcal,
             burnedKcal: (active ?? 0) + (resting ?? 0), activeKcal: active,
@@ -139,7 +146,7 @@ public enum WatchLocalEnergyPolicy {
             pendingBackend: true, restingBaseline: snapshot.restingBaseline,
             planKcal: snapshot.planKcal, sevenDayAverageNet: snapshot.sevenDayAverageNet,
             activityProfile: snapshot.activityProfile,
-            activitySecondOfDay: EnergyActivityProfile.localSecond(at: now, on: today, calendar: calendar)
+            activitySecondOfDay: timing.activitySecondOfDay, restingFractionRemaining: timing.restingFractionRemaining
         )
     }
 }
@@ -262,6 +269,7 @@ public struct WatchEnergyService: Sendable {
                                       uniquingKeysWith: { first, _ in first })
         let consumed = intakeByDate[today] ?? 0
         let energyEntry = energyByDate[today]
+        let timing = energyEntry.flatMap { EnergyProjectionTiming(entry: $0, calendar: calendar) }
         let burned = energyEntry.map { ($0.activeKcal ?? 0) + ($0.restingKcal ?? 0) }
         let average = RollingCalorieNetAverage(endingOn: today, intakeByDate: intakeByDate,
                                                energyByDate: energyByDate, calendar: calendar)
@@ -274,9 +282,8 @@ public struct WatchEnergyService: Sendable {
             restingBaseline: DailyRestingEnergyBaseline(today: today, history: data.dailyEnergyEntries, calendar: calendar),
             planKcal: plan?.macroTotals.kcal, sevenDayAverageNet: average?.averageNet,
             activityProfile: data.energyActivityProfiles?.first,
-            activitySecondOfDay: EnergyActivityProfile.localSecond(
-                at: energyEntry?.updatedAt.flatMap(ExerciseDateParser.parseTimestamp), on: today, calendar: calendar
-            )
+            activitySecondOfDay: timing?.activitySecondOfDay,
+            restingFractionRemaining: timing?.restingFractionRemaining
         )
     }
 
@@ -316,8 +323,9 @@ public struct WatchEnergyService: Sendable {
             guard let values = sample.formValues(notes: "Imported from Apple Health") else { continue }
             if let row = existing[sample.energyOn] {
                 guard row.notes == "Imported from Apple Health" else { continue }
-                // Avoid needless mutation/reload for unchanged statistics.
-                guard row.activeKcal != Double(values.activeKcal) || row.restingKcal != Double(values.restingKcal) else {
+                // A new sample end can change the forecast even if the rounded total is unchanged.
+                guard row.activeKcal != Double(values.activeKcal) || row.restingKcal != Double(values.restingKcal)
+                    || row.activeThrough != values.activeThrough || row.restingThrough != values.restingThrough else {
                     continue
                 }
                 do {
@@ -400,6 +408,8 @@ public struct WatchEnergyService: Sendable {
       }
       dailyEnergyEntries(where: { energyOn: { _gte: $energySince, _lte: $date } }, order_by: { energyOn: desc }) {
         updatedAt
+        activeThrough
+        restingThrough
         id
         energyOn
         activeKcal

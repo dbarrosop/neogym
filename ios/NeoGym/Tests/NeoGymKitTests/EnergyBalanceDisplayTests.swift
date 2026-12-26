@@ -77,10 +77,26 @@ final class EnergyBalanceDisplayTests: XCTestCase {
         XCTAssertEqual(display.periodHeader, "Today so far · 13:40")
         XCTAssertEqual(display.inlineText, "+251 kcal so far")
         XCTAssertEqual(display.inlineAccessibility, display.balanceAccessibility)
-        XCTAssertEqual(display.watchTitle(isStale: false), "Balance so far")
-        XCTAssertEqual(display.watchTitle(isStale: true), "Balance at 13:40")
+        XCTAssertEqual(display.watchTitle(isStale: false), "By end of day")
+        XCTAssertEqual(display.watchTitle(isStale: true), "By end of day")
+        XCTAssertEqual(display.watchHeadline, "≈ −851 kcal")
+        XCTAssertEqual(display.watchDetail(isStale: false), "So far +251")
+        XCTAssertEqual(display.watchDetail(isStale: true), "At 13:40 · +251")
+        XCTAssertEqual(display.watchAccessibility(isStale: true),
+                       "Estimated net by end of day, −851 kilocalories. Balance today so far, +251 kilocalories. Last updated 13:40")
         XCTAssertEqual(display.splitAccessibility, "Out so far: resting 679 and active 531 kilocalories")
         XCTAssertEqual(display.planAccessibility, "Food in, 1,461 of 2,243 planned kilocalories")
+    }
+
+    func testWatchFallsBackToActualsWithoutAnEstimate() {
+        let display = Self.display(Self.input(estimatedNet: nil, estimatedBurned: nil),
+                                   at: Self.date("2026-11-15", 13, 45))
+        XCTAssertEqual(display.watchTitle(isStale: false), "Balance so far")
+        XCTAssertEqual(display.watchTitle(isStale: true), "Balance at 13:40")
+        XCTAssertEqual(display.watchHeadline, "+251 kcal")
+        XCTAssertEqual(display.watchDetail(isStale: false), "In 1,461 · Out 1,210")
+        XCTAssertEqual(display.watchAccessibility(isStale: false),
+                       "Balance today so far, +251 kilocalories. In 1,461 kilocalories, out 1,210 kilocalories")
     }
 
     func testMissingEnergyIsUnknownNotZero() {
@@ -90,6 +106,8 @@ final class EnergyBalanceDisplayTests: XCTestCase {
         XCTAssertFalse(display.hasEnergy)
         XCTAssertEqual(display.balance, "—")
         XCTAssertEqual(display.inOut, "In 1,461 · Out —")
+        XCTAssertEqual(display.watchHeadline, "— kcal")
+        XCTAssertEqual(display.watchDetail(isStale: true), display.inOut)
         XCTAssertNil(display.split)
         XCTAssertNil(display.endOfDayNet)
         XCTAssertEqual(display.sevenDayAverage, "—")

@@ -280,13 +280,13 @@ Weight / body fat / notes per measurement date. Always private.
 
 ### `daily_energy` — pattern **A (private per-user)**
 
-Active/resting kcal notes per energy date. Always private. The database additionally enforces one row per `(user_id, energy_on)`, at least one kcal value, and `0 <= active_kcal/resting_kcal < 30000`.
+Active/resting kcal, optional sample end times and notes per energy date. Always private. The database additionally enforces one row per `(user_id, energy_on)`, at least one kcal value, and `0 <= active_kcal/resting_kcal < 30000`.
 
 | Role | Action | Columns | Filter / Check | Enforces |
 |---|---|---|---|---|
-| `user` | `select` | `id`, `user_id`, `energy_on`, `active_kcal`, `resting_kcal`, `notes`, `created_at`, `updated_at` | filter: `user_id eq self`; aggregations allowed | A user sees and aggregates only their own daily energy rows. |
-| `user` | `insert` | `energy_on`, `active_kcal`, `resting_kcal`, `notes` | check: `user_id eq self`; `set: user_id = self` | A user can log daily energy only for themselves. `user_id` is forced to self and cannot be supplied by the client. |
-| `user` | `update` | `energy_on`, `active_kcal`, `resting_kcal`, `notes` | filter: `user_id eq self`; check: `null` | Edit your own daily energy rows. `user_id` cannot be reassigned. |
+| `user` | `select` | `id`, `user_id`, `energy_on`, `active_kcal`, `resting_kcal`, `active_through`, `resting_through`, `notes`, `created_at`, `updated_at` | filter: `user_id eq self`; aggregations allowed | A user sees and aggregates only their own daily energy rows. |
+| `user` | `insert` | `energy_on`, `active_kcal`, `resting_kcal`, `active_through`, `resting_through`, `notes` | check: `user_id eq self`; `set: user_id = self` | A user can log daily energy only for themselves. `user_id` is forced to self and cannot be supplied by the client. |
+| `user` | `update` | `energy_on`, `active_kcal`, `resting_kcal`, `active_through`, `resting_through`, `notes` | filter: `user_id eq self`; check: `null` | Edit your own daily energy rows. `user_id` cannot be reassigned. |
 | `user` | `delete` | — | filter: `user_id eq self` | Delete your own daily energy rows. |
 
 ### `energy_activity_profiles` — pattern **A (private per-user)**

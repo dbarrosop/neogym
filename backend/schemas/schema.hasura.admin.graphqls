@@ -1046,6 +1046,10 @@ enum dailyEnergy_select_column {
   """
   column name
   """
+  activeThrough
+  """
+  column name
+  """
   createdAt
   """
   column name
@@ -1063,6 +1067,10 @@ enum dailyEnergy_select_column {
   column name
   """
   restingKcal
+  """
+  column name
+  """
+  restingThrough
   """
   column name
   """
@@ -1083,6 +1091,10 @@ enum dailyEnergy_update_column {
   """
   column name
   """
+  activeThrough
+  """
+  column name
+  """
   createdAt
   """
   column name
@@ -1100,6 +1112,10 @@ enum dailyEnergy_update_column {
   column name
   """
   restingKcal
+  """
+  column name
+  """
+  restingThrough
   """
   column name
   """
@@ -6005,11 +6021,13 @@ columns and relationships of "daily_energy"
 """
 type dailyEnergy {
   activeKcal: numeric
+  activeThrough: timestamptz
   createdAt: timestamptz!
   energyOn: date!
   id: uuid!
   notes: String
   restingKcal: numeric
+  restingThrough: timestamptz
   updatedAt: timestamptz!
   """
   An object relationship
@@ -6052,11 +6070,13 @@ aggregate max on columns
 """
 type dailyEnergy_max_fields {
   activeKcal: numeric
+  activeThrough: timestamptz
   createdAt: timestamptz
   energyOn: date
   id: uuid
   notes: String
   restingKcal: numeric
+  restingThrough: timestamptz
   updatedAt: timestamptz
   userId: uuid
 }
@@ -6065,11 +6085,13 @@ aggregate min on columns
 """
 type dailyEnergy_min_fields {
   activeKcal: numeric
+  activeThrough: timestamptz
   createdAt: timestamptz
   energyOn: date
   id: uuid
   notes: String
   restingKcal: numeric
+  restingThrough: timestamptz
   updatedAt: timestamptz
   userId: uuid
 }
@@ -28438,11 +28460,13 @@ input dailyEnergy_bool_exp {
   _not: dailyEnergy_bool_exp
   _or: [dailyEnergy_bool_exp!]
   activeKcal: numeric_comparison_exp
+  activeThrough: timestamptz_comparison_exp
   createdAt: timestamptz_comparison_exp
   energyOn: date_comparison_exp
   id: uuid_comparison_exp
   notes: String_comparison_exp
   restingKcal: numeric_comparison_exp
+  restingThrough: timestamptz_comparison_exp
   updatedAt: timestamptz_comparison_exp
   user: users_bool_exp
   userId: uuid_comparison_exp
@@ -28459,11 +28483,13 @@ input type for inserting data into table "daily_energy"
 """
 input dailyEnergy_insert_input {
   activeKcal: numeric
+  activeThrough: timestamptz
   createdAt: timestamptz
   energyOn: date
   id: uuid
   notes: String
   restingKcal: numeric
+  restingThrough: timestamptz
   updatedAt: timestamptz
   user: users_obj_rel_insert_input
   userId: uuid
@@ -28481,11 +28507,13 @@ Ordering options when selecting data from "daily_energy".
 """
 input dailyEnergy_order_by {
   activeKcal: order_by
+  activeThrough: order_by
   createdAt: order_by
   energyOn: order_by
   id: order_by
   notes: order_by
   restingKcal: order_by
+  restingThrough: order_by
   updatedAt: order_by
   user: users_order_by
   userId: order_by
@@ -28501,11 +28529,13 @@ input type for updating data in table "daily_energy"
 """
 input dailyEnergy_set_input {
   activeKcal: numeric
+  activeThrough: timestamptz
   createdAt: timestamptz
   energyOn: date
   id: uuid
   notes: String
   restingKcal: numeric
+  restingThrough: timestamptz
   updatedAt: timestamptz
   userId: uuid
 }
@@ -28527,11 +28557,13 @@ Initial value of the column from where the streaming should start
 """
 input dailyEnergy_stream_cursor_value_input {
   activeKcal: numeric
+  activeThrough: timestamptz
   createdAt: timestamptz
   energyOn: date
   id: uuid
   notes: String
   restingKcal: numeric
+  restingThrough: timestamptz
   updatedAt: timestamptz
   userId: uuid
 }

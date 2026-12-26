@@ -23,6 +23,24 @@ final class HealthDailyEnergyGrouperTests: XCTestCase {
         XCTAssertEqual(entries[1].restingKcal, 1450.75)
     }
 
+    func testCutoffsStayWithTheirLocalDayAndValidMetric() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 7200)!
+        let active = try XCTUnwrap(ExerciseDateParser.parseTimestamp("2026-06-24T22:30:00Z"))
+        let resting = active.addingTimeInterval(-600)
+        let entries = HealthDailyEnergyGrouper.sum(
+            active: [("2026-06-25", 10), ("2026-06-24", 500)],
+            resting: [("2026-06-25", 20), ("2026-06-24", 1800)],
+            activeThrough: active, restingThrough: resting, calendar: calendar
+        )
+        XCTAssertEqual(entries.map(\.activeThrough), [active, nil])
+        XCTAssertEqual(entries.map(\.restingThrough), [resting, nil])
+        let filtered = HealthDailyEnergy(energyOn: "2026-06-25", activeKcal: 0.001, restingKcal: 20,
+                                         activeThrough: active, restingThrough: resting).formValues()
+        XCTAssertNil(filtered?.activeThrough)
+        XCTAssertEqual(filtered?.restingThrough, resting)
+    }
+
     func testKeepsActiveOnlyRestingOnlyAndCombinedDays() {
         let entries = HealthDailyEnergyGrouper.sum(
             active: [

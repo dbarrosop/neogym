@@ -79,6 +79,7 @@ function dailyResponse(userId: string, caloriesIn: number, hasEnergy = true) {
             activeKcal: userId === "account-a" ? 777 : 200,
             restingKcal: userId === "account-a" ? 1000 : 600,
             notes: userId === "account-a" ? "Imported from Apple Health" : null,
+            activeThrough: new Date(`${today}T12:00:00`).toISOString(),
             updatedAt: new Date(`${today}T12:30:00`).toISOString(),
           },
         ]
@@ -104,6 +105,7 @@ function estimateResponse(userId: string, hasEnergy = true) {
       ...data.dailyEnergyEntries.map((entry) => ({
         ...entry,
         energyOn: today,
+        activeThrough: null,
         updatedAt: new Date(`${today}T18:00:00`).toISOString(),
       })),
       {
@@ -309,8 +311,8 @@ async function accountSwitchWithMissingToday() {
   client.setQueryData(["nutrition", "days", today], cachedDay(dailyResponse("account-a", 600)));
   await settle(render);
   await waitFor(() => estimateText().includes("Estimated net today"));
-  // Use the time of each balance's own totals: 230 kcal remaining at 12:30, 120 at 18:00.
-  assertEstimate("#intake", 2607, -2007);
+  // Intake uses its own noon sample (240 kcal), not the 12:30 write or the sibling's 18:00 fallback.
+  assertEstimate("#intake", 2617, -2017);
   assertEstimate("#standalone", 2497, -1897);
   assert(client.getQueryData(intakeKey("account-a")));
   const requestCount = requests.length;
@@ -343,7 +345,7 @@ async function cachedBalancesStayOwnerScoped() {
   client.setQueryData(intakeKey("account-b"), cachedDay(dailyResponse("account-b", 900)));
   client.setQueryData(estimateKey("account-b"), estimateResponse("account-b"));
   await signIn("account-a");
-  assertEstimate("#intake", 2607, -2007);
+  assertEstimate("#intake", 2617, -2017);
   await signIn(null);
   const finish = delayIntake("account-b");
   await signIn("account-b");

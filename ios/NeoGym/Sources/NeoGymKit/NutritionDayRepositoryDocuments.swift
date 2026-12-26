@@ -17,6 +17,8 @@ public extension NutritionFoodMealRepository {
         restingKcal
         notes
         updatedAt
+        activeThrough
+        restingThrough
       }
     }
     fragment OverviewDay on nutritionDays {
@@ -224,6 +226,8 @@ public extension NutritionFoodMealRepository {
         restingKcal
         notes
         updatedAt
+        activeThrough
+        restingThrough
       }
       nutritionPlans(order_by: [{ name: asc }]) {
         id

@@ -33,6 +33,8 @@ export interface DailyEnergyBalanceEntry {
   restingKcal?: DailyEnergyNumericValue;
   notes?: string | null;
   updatedAt?: string | null;
+  activeThrough?: string | null;
+  restingThrough?: string | null;
 }
 
 export interface DailyEnergyProjectionEntry extends DailyEnergyBalanceEntry {
@@ -100,8 +102,13 @@ export function calculateDailyEnergyProjection({
   if (active === null || resting === null) {
     return null;
   }
-  const remaining = remainingActivityKcal(dailyEnergy, activityProfile);
-  const estimatedBurnedKcal = active + remaining + Math.max(resting, restingMedianKcal);
+  const timing = energyProjectionTiming(dailyEnergy);
+  const remaining = remainingActivityKcal(dailyEnergy.energyOn, timing.activity, activityProfile);
+  const projectedResting =
+    resting > 0 && timing.restingFractionRemaining !== null
+      ? resting + restingMedianKcal * timing.restingFractionRemaining
+      : Math.max(resting, restingMedianKcal);
+  const estimatedBurnedKcal = active + projectedResting + remaining;
   return {
     estimatedBurnedKcal,
     estimatedNetKcal: caloriesIn - estimatedBurnedKcal,
@@ -132,31 +139,57 @@ export const DAILY_ENERGY_KCAL_MAX = 30_000;
 const energyTimestamp = z.string().datetime({ offset: true, local: true });
 const remainingCurve = z.array(z.number().nonnegative().lt(DAILY_ENERGY_KCAL_MAX)).length(25);
 
+function parseEnergyTime(value: string | null | undefined): Date | null {
+  const parsed = energyTimestamp.safeParse(value);
+  if (!parsed.success) {
+    return null;
+  }
+  const time = new Date(parsed.data);
+  return Number.isFinite(time.getTime()) ? time : null;
+}
+
+// Mirror NeoGymKit's EnergyProjectionTiming. Never advance the cutoffs with the display clock.
+function energyProjectionTiming(entry: DailyEnergyProjectionEntry) {
+  if (entry.notes !== HEALTH_IMPORT_NOTE) {
+    return { activity: null, restingFractionRemaining: null };
+  }
+  const updatedAt = parseEnergyTime(entry.updatedAt);
+  function sampleEnd(value: string | null | undefined) {
+    const time = parseEnergyTime(value);
+    return time && (!updatedAt || time <= updatedAt) && formatLocalDate(time) === entry.energyOn
+      ? time
+      : null;
+  }
+  const active = entry.activeKcal == null ? null : sampleEnd(entry.activeThrough);
+  const resting = sampleEnd(entry.restingThrough);
+  // Elapsed time between local midnights includes short and long DST days.
+  const start = new Date(`${entry.energyOn}T00:00:00`).getTime();
+  const end = new Date(`${addLocalDateDays(entry.energyOn, 1)}T00:00:00`).getTime();
+  return {
+    activity: active ?? updatedAt,
+    restingFractionRemaining:
+      resting && resting.getTime() > start ? (end - resting.getTime()) / (end - start) : null,
+  };
+}
+
 function remainingActivityKcal(
-  entry: DailyEnergyProjectionEntry,
+  day: string,
+  cutoff: Date | null,
   profile: EnergyActivityProfile | null | undefined,
 ): number {
   if (
-    entry.notes !== HEALTH_IMPORT_NOTE ||
+    !cutoff ||
+    formatLocalDate(cutoff) !== day ||
     !profile ||
     !isValidLocalDate(profile.profileOn) ||
-    profile.profileOn < addLocalDateDays(entry.energyOn, -6) ||
-    profile.profileOn > entry.energyOn ||
+    profile.profileOn < addLocalDateDays(day, -6) ||
+    profile.profileOn > day ||
     !Number.isInteger(profile.dayCount) ||
     profile.dayCount < 7 ||
     profile.dayCount > 28
   ) {
     return 0;
   }
-  const timestamp = energyTimestamp.safeParse(entry.updatedAt);
-  if (!timestamp.success) {
-    return 0;
-  }
-  const updatedAt = new Date(timestamp.data);
-  if (formatLocalDate(updatedAt) !== entry.energyOn) {
-    return 0;
-  }
-
   const curve = remainingCurve.safeParse(profile.remainingKcal).data;
   if (
     !curve?.[0] ||
@@ -165,9 +198,8 @@ function remainingActivityKcal(
   ) {
     return 0;
   }
-  // Recorded activity only covers the period up to the row's last write, not the current clock.
-  const hour = updatedAt.getHours();
-  const fraction = updatedAt.getMinutes() / 60 + updatedAt.getSeconds() / 3600;
+  const hour = cutoff.getHours();
+  const fraction = cutoff.getMinutes() / 60 + cutoff.getSeconds() / 3600;
   const start = curve[hour] ?? 0;
   const end = curve[hour + 1] ?? 0;
   return start + fraction * (end - start);

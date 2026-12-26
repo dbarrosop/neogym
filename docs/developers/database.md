@@ -161,6 +161,8 @@ erDiagram
         date energy_on "UNIQUE per (user_id, energy_on)"
         numeric active_kcal "nullable; CHECK 0 <= active_kcal < 30000"
         numeric resting_kcal "nullable; CHECK 0 <= resting_kcal < 30000"
+        timestamptz active_through "nullable; latest active sample end"
+        timestamptz resting_through "nullable; latest resting sample end"
         text notes "nullable"
     }
 
